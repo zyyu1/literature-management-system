@@ -1,6 +1,6 @@
 # P0-STORE-2 — per-device data model on Nutstore (Design draft for user review, DEC-58)
 
-Status: **DRAFT**, not yet decided. Authority: A114 (DEC-57=A). Nothing here authorizes code, live requests, real data or persistence.
+Status: **ACCEPTED as the direction** (DEC-58, 2026-11-29). Q1–Q3 are answered below; the storage facts still need the R7 probe. Authority: A114 (DEC-57=A). Nothing here authorizes code, live requests, real data or persistence.
 
 ## 1. Goal and constraint
 Notes and annotations must sync across the user's devices through Nutstore without silently losing an edit. Nutstore cannot arbitrate concurrent writes to one file (A114), so the model must make sure that **no file is ever written by two devices**.
@@ -56,3 +56,9 @@ The test account's local client syncs `LMS-P0STORE`. The app vault folder must e
 - **Q2.** Is whole-note granularity enough, or should text be merged automatically (much more complex)?
 - **Q3.** Should the vault folder be excluded from the Nutstore desktop sync client?
 - **Q4.** Next step: write the R7 probe spec (G1) now, or first refine this model?
+
+## 7. DEC-58 answers (user, 2026-11-29)
+- **Q1:** keep both versions and show a conflict marker. Nothing is ever dropped silently.
+- **Q2:** the merge unit is the whole note; there is no automatic text merge.
+- **Q3:** the app's Nutstore vault folder is **excluded from the desktop sync client**. Only the app reads and writes it, over WebDAV.
+- **Q4:** write the R7 probe spec next: [R7_PER_DEVICE_PROBE](../handoffs/P0-STORE/R7_PER_DEVICE_PROBE.md).

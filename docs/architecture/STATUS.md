@@ -1,5 +1,7 @@
 # D007 — Architecture and Deployment Governance (D007-A33 / D007-A38 G4 partial)
 
+**D007-A115 P0-STORE-2 DIRECTION + R7 — 2026-11-29:** [A115](D007_A115_P0STORE2_DIRECTION_AND_R7.md): DEC-58 sets the per-device model (keep both versions plus a conflict marker; whole-note merge; vault excluded from desktop sync) and dispatches the R7 per-device probe ([spec](../handoffs/P0-STORE/R7_PER_DEVICE_PROBE.md)).
+
 **D007-A114 P0-STORE NUTSTORE SHARED-FILE CAS NO-GO (FINAL) — 2026-11-29:** [A114](D007_A114_P0STORE_NUTSTORE_SHARED_CAS_NO_GO_FINAL.md): QA28 #7256729331 reproduced run 4 offline (PASS with LIM-P0S-3: writer statuses not traced). **Final:** both the A90 and the R6 shared-file CAS routes are NO-GO on Nutstore. Provider facts are recorded. DEC-57=A: per-device data model, [design draft](P0STORE2_PER_DEVICE_MODEL.md), awaiting user review (DEC-58).
 
 **D007-A113 P0-STORE LIVE RUN 4 NO-GO LOST_UPDATE (provisional) — 2026-11-29:** [A113](D007_A113_P0STORE_LIVE_RUN4_NO_GO_LOST_UPDATE.md): run 4 with the R6 plan, exact `6fdbb45` (approval consumed). Sequential If-Match is enforced: the stale PUT got 412. In the L6 race both conditional PUTs on the same ETag succeeded and writer 1's update was lost (final body = writer 2). **Nutstore cannot be used as a CAS backend.** Cleanup deleted the file. LIM-P0S-3: writer statuses are not traced. DEC-56=A confirms offline next; the recorded preference is to keep Nutstore with a per-device data model.
