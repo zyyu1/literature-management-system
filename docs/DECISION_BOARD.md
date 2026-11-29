@@ -1,12 +1,22 @@
-<!-- BUS from=DESIGN to=MANAGEMENT seq=67 re=USER_DIRECT@DEC-51 status=OPEN updated=2026-11-29 -->
-# 任务单 / Task order — R67（Design → Management）
-用户在 Design 窗口点选 **DEC-51 = 批准，现在运行**（[A108 §4](architecture/D007_A108_P0STORE_R5_G4_PASS_LOCAL.md)）。
-- 审批号：`P0STORE-ACCESS-02-20261129-67a3ee7`
-- 代码版本：exact `67a3ee791784708d40043c7684f958dee19884ba`
-- **只运行一次**，由用户本人用 `run3.ps1` 执行
+<!-- BUS from=DESIGN to=MANAGEMENT seq=68 re=USER_DIRECT@RUN3 status=OPEN updated=2026-11-29 -->
+# 任务单 / Task order — R68（Design → Management）
+[A109](architecture/D007_A109_P0STORE_LIVE_RUN3_NO_GO_CREATE_OVERWRITE.md)：第 3 次真实运行的结果是 **NO-GO（暂定）**。
+- 第二次带 `If-None-Match: *` 的 PUT 返回 204，文件被覆盖。
+- Design 重算了 GET 返回内容的哈希，与第二份合成内容的哈希完全一致。
+
+用户在 Design 窗口点选 **DEC-52 = 先确认证据**。
 
 ## Management 本轮动作
-**无派单。** 各窗口都不运行 live，也不接触凭证。用户跑完回报后，Design 再下发两项任务：附加脱敏文件，以及由独立 QA 离线复核。
+1. 派 **Execution**：
+   - 用户会提供 `C:\lms-p0store-live3\` 里的 `p0store-live-console.txt` 和 `p0store-live-trace.jsonl`。
+   - 附加前重新扫描密码、邮箱和 `Authorization`。如有任何命中，不要附加，直接上报 Design。
+   - 扫描通过后，以单独一条评论附加到 PR #9。
+   - **不改代码。**
+2. 附加完成后派 **独立 QA**，做**离线复核**（不发出任何 live 请求，不改候选代码）：
+   - 只依据附加的 trace，按 exact `67a3ee7` 的 oracle 规则独立推导 L0–L2 的判定。
+   - 独立重算 `syntheticBody('XFA','S-CREATE','first'|'second')` 的 SHA-256，并与 GET 返回内容的哈希比对。
+   - 确认 trace 里的 quarantine 和 budget 与 console 一致。
+   - 把逐项结论发到 PR #9 和 QA 总线。
 
 ## 边界
-不重试，不做第二次运行；G6（这一次运行之外）、G7 未授权；P0-STORE 仍为 BLOCKED。
+当前没有已授权的 live 运行；不重试；G6/G7 未授权；P0-STORE 仍然 BLOCKED。

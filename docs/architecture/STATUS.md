@@ -1,5 +1,7 @@
 # D007 — Architecture and Deployment Governance (D007-A33 / D007-A38 G4 partial)
 
+**D007-A109 P0-STORE LIVE RUN 3 NO-GO (provisional) — 2026-11-29:** [A109](D007_A109_P0STORE_LIVE_RUN3_NO_GO_CREATE_OVERWRITE.md): run 3 at exact `67a3ee7` (approval consumed) passed auth and MKCOL. The second `If-None-Match: *` PUT returned 204 and overwrote the file; Design recomputed the GET body SHA and it equals the second synthetic body. **NO-GO evidence: create exclusivity is not enforced.** L3–L6 were not reached. One synthetic file is quarantined. DEC-52=A: confirm via an independent offline QA re-derivation; the user's recorded preference is an R6 update-CAS probe.
+
 **D007-A108 P0-STORE R5 G4 PASS_LOCAL — 2026-11-29:** [A108](D007_A108_P0STORE_R5_G4_PASS_LOCAL.md): QA25 #7254766053 at exact `67a3ee791784708d40043c7684f958dee19884ba`: precondition matrix 7/7, regression 16/16, byte proof and audit 3 edits, mutants 28+3; P0/P1/P2=0. P1-13 and WP-04 Q4-12 are carried forward under A103 (guard timeout). **G4 PASS_LOCAL; ACCESS02_RUN3_REQUEST_READY**; [run3.ps1](../handoffs/P0-STORE/run3.ps1), approval id `P0STORE-ACCESS-02-20261129-67a3ee7`. **DEC-51 APPROVED**: one run, which the user is running now.
 
 **D007-A107 P0-STORE R5 G2 ACCEPTED — 2026-11-29:** [A107](D007_A107_P0STORE_R5_G2_ACCEPTED.md): G2 #7254429490 at exact `67a3ee791784708d40043c7684f958dee19884ba`: suite 99/99, upstream green, P1-17 5/5, audit 33/308, mutants 28/28. Run-2 redacted files attached (#7254426282). **G2 ACCEPTED**; DEC-50=A releases the targeted G3.
