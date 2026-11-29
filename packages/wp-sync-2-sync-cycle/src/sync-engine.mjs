@@ -1036,8 +1036,9 @@ export class SyncEngine {
         }
       }
     } catch (error) {
-      fail('SYNC_RESTORE_FAILED', 'the local store could not be replayed into a replica', {
-        cause: typeof error.code === 'string' ? error.code : 'SYNC_ERROR',
+      const cause = typeof error.code === 'string' ? error.code : 'SYNC_ERROR';
+      fail('SYNC_RESTORE_FAILED', `the local store could not be replayed into a replica (${cause})`, {
+        cause,
       });
     }
     this.#seen = this.#store.seen();

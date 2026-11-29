@@ -161,6 +161,10 @@ export const MUTANTS = [
       file: 'src/sync-engine.mjs',
       from: '    if (this.#state === ENGINE_STATE.AUTH_REQUIRED) return Promise.reject(new AuthRequiredError());\n',
       to: '    if (false) return Promise.reject(new AuthRequiredError());\n',
+    }, {
+      file: 'src/sync-engine.mjs',
+      from: '    if (this.#state === ENGINE_STATE.AUTH_REQUIRED) throw new AuthRequiredError();\n',
+      to: '    if (false) throw new AuthRequiredError();\n',
     }],
     files: ['test/s2-08-auth-security.test.mjs'],
     expect: /S2-08 a 401 stops every cycle/,

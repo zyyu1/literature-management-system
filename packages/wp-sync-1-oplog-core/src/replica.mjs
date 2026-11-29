@@ -274,6 +274,51 @@ export class Replica {
     return report;
   }
 
+  /**
+   * Restore this replica's own op log after a crash (additive WP-SYNC-2 support). The ops must be this
+   * device's own ops, contiguous from seq 1; `pending` is the subset not yet packed into a segment.
+   * Applies every op in seq order, restores `lastSeq` and the queue; existing API is unchanged.
+   */
+  restoreLocal(ops, options = {}) {
+    if (!Array.isArray(ops)) fail('REPLICA_RESTORE_INPUT_INVALID', 'ops must be an array of local ops');
+    const sorted = [...ops].sort((left, right) => left.seq - right.seq);
+    const seen = new Set();
+    for (const op of sorted) {
+      if (!op || typeof op !== 'object') fail('REPLICA_RESTORE_INPUT_INVALID', 'every restored op must be an object');
+      if (op.deviceId !== this.deviceId) {
+        fail('REPLICA_RESTORE_FOREIGN_OP', 'restored ops must belong to this device', { opId: op.opId });
+      }
+      if (!Number.isSafeInteger(op.seq) || op.seq < 1) {
+        fail('REPLICA_RESTORE_INPUT_INVALID', 'restored op seq must be a positive integer', { opId: op.opId });
+      }
+      if (seen.has(op.seq)) fail('REPLICA_RESTORE_DUPLICATE_SEQ', 'two restored ops share a seq', { seq: op.seq });
+      seen.add(op.seq);
+      if (op.seq !== this.lastSeq + 1) {
+        fail('REPLICA_RESTORE_SEQ_GAP', 'restored ops must be contiguous from seq 1', {
+          expected: this.lastSeq + 1, actual: op.seq,
+        });
+      }
+      this.clock.receive(op.hlc);
+      const result = this.graph.apply(op);
+      if (result.status !== 'applied' && result.status !== 'pending') {
+        fail('REPLICA_RESTORE_APPLY_FAILED', 'a restored op was not applied', {
+          opId: op.opId, status: result.status,
+        });
+      }
+      this.#registerSeq(op);
+      this.lastSeq = op.seq;
+    }
+    const pending = options.pending ?? [];
+    if (!Array.isArray(pending)) fail('REPLICA_RESTORE_INPUT_INVALID', 'pending must be an array');
+    for (const op of pending) {
+      if (!op || op.deviceId !== this.deviceId) {
+        fail('REPLICA_RESTORE_FOREIGN_OP', 'pending ops must belong to this device', { opId: op?.opId });
+      }
+    }
+    this.outbox = [...pending];
+    return { restored: sorted.length, pending: this.outbox.length };
+  }
+
   /** Deterministic observable state; identical across replicas that applied the same op set. */
   state() {
     return this.graph.state();
