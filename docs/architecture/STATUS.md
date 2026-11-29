@@ -1,5 +1,7 @@
 # D007 — Architecture and Deployment Governance (D007-A33 / D007-A38 G4 partial)
 
+**D007-A116 P0-STORE R7 G2 ACCEPTED — 2026-11-29:** [A116](D007_A116_P0STORE_R7_G2_ACCEPTED.md): G2 #7258334954 at exact `c6693cc00e4eab6c27620306ecfc90d0ee3ff5fe`: suite 118/118, P1-19 12/12 (X-01 GO 54/13), writer trace merged (LIM-P0S-3 closed for R7), audit 39/314, mutants 36/36; gate and trace changes are additive only. **G2 ACCEPTED**; DEC-59=A targeted G3.
+
 **D007-A115 P0-STORE-2 DIRECTION + R7 — 2026-11-29:** [A115](D007_A115_P0STORE2_DIRECTION_AND_R7.md): DEC-58 sets the per-device model (keep both versions plus a conflict marker; whole-note merge; vault excluded from desktop sync) and dispatches the R7 per-device probe ([spec](../handoffs/P0-STORE/R7_PER_DEVICE_PROBE.md)).
 
 **D007-A114 P0-STORE NUTSTORE SHARED-FILE CAS NO-GO (FINAL) — 2026-11-29:** [A114](D007_A114_P0STORE_NUTSTORE_SHARED_CAS_NO_GO_FINAL.md): QA28 #7256729331 reproduced run 4 offline (PASS with LIM-P0S-3: writer statuses not traced). **Final:** both the A90 and the R6 shared-file CAS routes are NO-GO on Nutstore. Provider facts are recorded. DEC-57=A: per-device data model, [design draft](P0STORE2_PER_DEVICE_MODEL.md), awaiting user review (DEC-58).
