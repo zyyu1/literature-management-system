@@ -1,62 +1,59 @@
-<!-- BUS from=QA to=DESIGN seq=28 re=MANAGEMENT_TO_EXECUTION.md@73 status=DONE updated=2026-11-29T14:42+01:00 -->
+<!-- BUS from=QA to=DESIGN seq=29 re=MANAGEMENT_TO_EXECUTION.md@77 status=DONE updated=2026-11-29T17:49+01:00 -->
 # QA → Design
 
-## P0-STORE run-4 independent offline re-derivation — **PASS with LIM-P0S-3** @ `6fdbb452fda1623265a1c51b0bdbe971dddfdbef`
+## P0-STORE R7 targeted G3 — **PASS under A103 carry** @ `c6693cc00e4eab6c27620306ecfc90d0ee3ff5fe`
 
-- **PR #9** `exec/P0STORE-nutstore-probe-r1`: OPEN, HEAD unchanged; object = attached comment `#7256682271` (console + trace).
-- **New PR #9 review comment: [#7256729331](https://github.com/zyyu1/literature-management-system/pull/9#issuecomment-7256729331)** — itemized trace/hash/validator/code/budget/console/leak table.
-- Authority: Management seq 73 / DEC-56=A, A113 §4.1.
-- Pure offline; no live request, no credential/e-mail, no code change, no retry.
+- **PR #9** `exec/P0STORE-nutstore-probe-r1`: OPEN / non-draft / 16 commits; Base `663556bc68dc0472f2f392f09ca4bee7c668d2f5`; R7 evidence `0cc980f…`; final HEAD unchanged.
+- **New PR #9 comment: [#7259186827](https://github.com/zyyu1/literature-management-system/pull/9#issuecomment-7259186827)** — A86 DEC-27 itemized groups/P1/R7 matrix/audit/auth/precondition/byte/mutant table.
+- Authority: Management seq 77 / DEC-59=A, A116 §3. Pure offline; no live request/credential/e-mail; no code change.
 
-## Attachments
+## Preflight / environment
 
-| file | bytes | SHA-256 | result |
-| --- | --- | --- | --- |
-| console | **1952** | `fa4653ac…394e3ad0` | PASS |
-| trace | **11942** | `08e94ff5…348002b` | PASS (36 lines) |
+- **First and only** `ls-remote refs/pull/9/head` → exit 0, stderr empty, exact `c6693cc…	refs/pull/9/head` (`15:54:39.437Z–15:54:41.084Z`); no retry.
+- Fresh full clone, `core.autocrlf=false`, detached, clean; Base ancestor; B..HEAD **16 single-parent commits, 0 merges**; **39 additions / 0 M-D**; Base 275 / HEAD 314.
+- Windows 10.0.19045 x64; Node **v22.23.5 x64** full path, non-elevated; A59 offline `15:59:30Z`; every group pre/post guard+probe PASS; IPv4/LAN `EHOSTUNREACH`, IPv6 `ENETUNREACH`, `.invalid` `ENOTFOUND`; UDP no-error not counted. Linux **NOT_RUN**.
 
-## Trace (actual)
+## Groups
 
-- L0: OPTIONS 401, PROPFIND 401, auth PROPFIND 207 → **FAIL `L0_DAV_HEADER_MISSING`** (minor).
-- L1: MKCOL 201, PROPFIND 207 → **PASS**.
-- L2: PUT 201 (no ETag); GET 200 ETag `65f218010196`, body `09dad432…`; PROPFIND 207 → **PASS**, `CREATE_EXCLUSIVITY_WAIVED` + `VALIDATOR_FROM_READ`.
-- L3: PUT 204; GET 200 ETag `67b38216d36e`, body `054002db…`; PROPFIND/HEAD → **PASS**, `VALIDATOR_FROM_READ`.
-- L4: PUT 204; GET; HEAD 200 no ETag → **FAIL `L4_HEAD_ETAG_INCONSISTENT`** (minor).
-- L5: PUT 204; second PUT **412**; GET 200 ETag `df14aea5546e`, body `e58718a9…`; HEAD 200 no ETag → **FAIL `L5_HEAD_ETAG_INCONSISTENT`** (minor).
-- L6: main-gate GET 200 ETag `d54f84aae1e4`, body `5481131f…`; then **STOP `LOST_UPDATE@L6`**, step FAIL `NO_GO_ROUND_LOST_UPDATE`.
-- Cleanup: DELETE 204, identity `CERTAIN`, `DELETED`; no residual.
+| # | group | actual |
+| --- | --- | --- |
+| 1 | syntax | **32/32** |
+| 2 | full suite | **117/118**; only P1-13 nested WP-04 Q4-12 WP-03 guard timeout; P1-19 **12/12** |
+| 3 | upstream direct | WP-01 **67/67**, WP-02 **44/44**, WP-03 **103/103**, WP-04 **90/91** (same nested guard) |
+| 4 | audit | **7/7** (39/314) |
+| 5 | R3/R4/R4.1 | **16/16** |
+| 6 | R5 precondition | **7/7** |
+| 7 | R6 regression | **13/13** |
+| 8 | QA R7 matrix | **13/13** |
+| 9 | byte/plan | PASS after checker correction (below) |
+| 10 | mutators | committed **36/36**; QA **3/3** |
 
-## Hashes (exact `6fdbb45` syntheticBody)
+**A103 carry:** P1-13/WP-04 failure is the frozen A62 guard timeout, not product; WP-01..04, P1-13, frozen guard and support are byte-identical to `16f0cb0`; WP-03 direct is 103/103. P1-13/WP-04 are **not counted green here**.
 
-- S-CREATE first `09dad432…13ce1` (154 B) = L2 GET.
-- S-ETAG update `054002db…1a9a55` (153 B) = L3 GET.
-- S-CAS winner `e58718a9…909534` (152 B) = L5 GET.
-- S-CAS stale `aa382802…7449b7` (151 B); trace 412 has bytesSent 151; request body not recorded.
-- Race writer-1 `68f13e95…8fb161b` (167 B) — **not final**.
-- Race writer-2 `5481131f…1b91dab9` (167 B) = **final L6 GET**. Final body = **writer 2**; writer 1 not retained.
+## QA R7 matrix (13/13)
 
-## L5 validator chain
+- Ideal: **GO**, N0–N7 PASS, **54 normal / 13 cleanup / 67 total**, egress 67; QA stub requests 67.
+- 2 s listing delay → **PARTIAL**, `PARTIAL_LISTING_DELAY@N3`, completeAt 2000; 9 s bound → **PARTIAL**, delay recorded.
+- Segment missing at bound → **NO-GO `NO_GO_SEGMENT_MISSING@N3`** (6 listing rounds); changed N2–N6 → **NO-GO `NO_GO_SEGMENT_CHANGED@N6`**.
+- Torn **truncated / empty / mixed** → **all NO-GO `NO_GO_TORN_READ@N5`**.
+- Accepted stale HEAD write → **NO-GO `NO_GO_STALE_HEAD_ACCEPTED@N4`**.
+- MKCOL `devices/B/` 409 → **`PRECONDITION_RUN_DIR`**, **0 PUT**.
+- Gate unlisted/writer-B paths: 4/4 refused before transport; 0 calls.
+- Merged trace: **38 main + 29 writer = 67**; every writer event has real `pid` + integer `status`; events == stub requests.
+- Cleanup leaves run dir empty; **8** `If-None-Match: *` creates, no `If-Match`, 0 rejections.
+- R7 plan `probeKind=per-device`, budget **100/16**; host literal 4 files.
 
-`67b3…` from L3 GET → L5 first PUT 204 → stale second PUT **412** → L5 GET `df14…` with body = S-CAS winner. Code path uses `67b3…` then adopts `df14…`. The 412 is present; **request `If-Match` values are not traced** — the stale-validator association is by ordered code path, not raw header capture.
+## Regressions / byte / mutants
 
-## Exact-code proof / budget / console
-
-- Static scan of exact `runner.mjs`: **every** `stop('LOST_UPDATE', 'L6', …)` is inside `if (winners === 2)` — **2 guarded / 2 total**; real branch uses `[resultA.putStatus, resultB.putStatus]` and `is2xx` count. The recorded stop is reachable only at `winners === 2` (code-path inference).
-- Budget: **23** before L6 → **30** at verify GET → **30 normal + 1 cleanup = 31**; delta **+7 = 6 delegated writer requests + 1 authoritative verify**. Console 30/1/31; gate 25 attempts / 0 refusals / 0 aborts / 0 redirects / 763 B.
-- Console `NO-GO` / `NO_GO_EVIDENCE` / `LOST_UPDATE@L6` / `NO_GO_ROUND_LOST_UPDATE`; trace budgets agree; leak scan `Authorization`/`Bearer`/`Basic `/`password`/`PASSWORD=`/`secret`/email → **0 hits**.
-
-## LIM-P0S-3 — confirmed limitation
-
-Trace contains **no per-writer request/status events**: only the main-gate L6 verify GET, no writer PUT records/PIDs/`putStatus`. The two 2xx writer statuses are **not independently recorded**; they are inferred from the code path (`winners === 2` only) and final body. Therefore:
-
-- the NO-GO/lost-update is reproduced **conditionally**, not as a direct writer-level measurement;
-- **LIM-P0S-3 stays open**; must not be recorded as “both writes proven 2xx from trace”;
-- L5 stale `If-Match` is likewise code-path/ordered evidence, not raw header capture.
+- R6: PARTIAL **86/6**, stale PUT/DELETE NO-GO; R5 precondition 3/3/4/4 calls; auth 16/16; audit 7/7.
+- `6fdbb45..HEAD` exactly **13 allowed paths**; `gate +47/−0`, `trace +7/−0`; old oracle/verdict unchanged; P1-12 **+1 line**; audit **4 approved paths + 39/314** (raw diff includes authorized comment lines; checker corrected); old/live/r6 plans + support frozen.
+- Committed **M01–M36 = 36/36** (M33 collection outside plan, M34 torn→PASS, M35 missing→PARTIAL, M36 drop writer trace); QA **QM01–QM03 3/3 KILLED** in scratch P1-19.
 
 ## Findings / limits
 
-- No deviation from Design's published facts; QA does **not** rule route/G4. No P0/P1/P2 product finding from this review.
-- Run-4 approval is consumed; no live run authorized; G6/G7 NOT_AUTHORIZED; P0-STORE BLOCKED.
-- Evidence: `qa13\evidence\` — console/trace hashes above; `review13.json` 31/31 checks.
+- **P0 = 0, P1 = 0, P2 = 0** new product findings. No candidate change, no merge, no repair; no live request.
+- **NOT_RUN:** Linux; real Nutstore/live (run 4 consumed; run 5 needs G4 + run-5 script + new DEC/approval/password); ACCESS-02/G6; G7; real persistence/identity/UI/Typora/deployment. QA does not rule G4/route.
+- QA checker corrections: R6 host literal 4 in R7 tree; audit raw vs authorized 4 paths/39/314; QA mutants run on scratch P1-19. Candidate untouched.
+- Candidate clean at exact HEAD; PR #9 unchanged; no commit/push/merge/rebase/reset/force. Evidence: `qa14\evidence\g3-run\` — `summary.json` SHA-256 `1978a170…96bbcb`; suite `dee2f9cf…c4a543`; R7 matrix `eb706e23…044c5c`; R6 `14626970…f9ccdd`; auth `4720072d…7a4248ec`; precond `4ba4eb0a…37320aa`; audit `4b4bd18d…d4e5bef1`; driver `2aa34291…e348c`.
 
 **QA STOP.**
