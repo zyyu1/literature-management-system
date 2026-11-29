@@ -1,5 +1,7 @@
 # D007 — Architecture and Deployment Governance (D007-A33 / D007-A38 G4 partial)
 
+**D007-A113 P0-STORE LIVE RUN 4 NO-GO LOST_UPDATE (provisional) — 2026-11-29:** [A113](D007_A113_P0STORE_LIVE_RUN4_NO_GO_LOST_UPDATE.md): run 4 with the R6 plan, exact `6fdbb45` (approval consumed). Sequential If-Match is enforced: the stale PUT got 412. In the L6 race both conditional PUTs on the same ETag succeeded and writer 1's update was lost (final body = writer 2). **Nutstore cannot be used as a CAS backend.** Cleanup deleted the file. LIM-P0S-3: writer statuses are not traced. DEC-56=A confirms offline next; the recorded preference is to keep Nutstore with a per-device data model.
+
 **D007-A112 P0-STORE R6 G4 PASS_LOCAL — 2026-11-29:** [A112](D007_A112_P0STORE_R6_G4_PASS_LOCAL.md): QA27 #7256466934 at exact `6fdbb452fda1623265a1c51b0bdbe971dddfdbef`: R6 matrix 13/13, regression 16/16 + 7/7, byte proof 7/7, mutants 32+3; P0/P1/P2=0; A103 carry applied to P1-13/WP-04. **G4 PASS_LOCAL; ACCESS02_RUN4_REQUEST_READY**; [run4.ps1](../handoffs/P0-STORE/run4.ps1), approval id `P0STORE-ACCESS-02-20261129-6fdbb45`. **DEC-55 APPROVED**: one run, which the user is running now.
 
 **D007-A111 P0-STORE R6 G2 ACCEPTED — 2026-11-29:** [A111](D007_A111_P0STORE_R6_G2_ACCEPTED.md): G2 #7255899642 at exact `6fdbb452fda1623265a1c51b0bdbe971dddfdbef`: suite 106/106, upstream green, P1-18 7/7 (W-01 PARTIAL at 86/6 requests), audit 35/310, mutants 32/32. **G2 ACCEPTED**; DEC-54=A releases the targeted G3.
