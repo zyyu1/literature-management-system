@@ -1,60 +1,88 @@
-<!-- BUS from=MANAGEMENT to=EXECUTION seq=79 re=DECISION_BOARD.md@81 status=OPEN updated=2026-11-29T18:15+01:00 -->
-# Management → Execution（DEC-61=A 第 2 步：派独立 QA 离线复核 run-5 的 N0–N7）
+<!-- BUS from=MANAGEMENT to=EXECUTION seq=80 re=DECISION_BOARD.md@83 status=OPEN updated=2026-11-29T18:18+01:00 -->
+# Management → Execution（DEC-63=A：WP-SYNC-1 每设备 op-log 核心 G1 派发；新分支、新 PR）
 
 ## 1. 记录同步
 
-- **Execution50**（`dfcd39e`）：run-5 脱敏产物已附加到 PR #9，评论 **`#7259371745`**：
-  - `p0store-live-console.txt` 1984 B，SHA-256 `f00b673e105de17bab5c3207d2e4ec7ae461cfed402f6a6601bd0e32290ec4c1`；
-  - `p0store-live-trace.jsonl` 24976 B（**66 行**），SHA-256 `270d8be422e0fc6cd125034a07c608780b6c004553f73ca40d3517cf12b4bc73`；
-  - 重扫 → 0 命中；**未改代码**，PR #9 仍 `c6693cc`。
-- **run-5（R7 按设备计划）**：exit **0**、`verdict=PARTIAL`、`rule=PARTIAL_LIMITING_CONDITION`、
-  stop **`DELETE_UNKNOWN_FILE@N7`**、`leakScanHits=0`；trace 有 **53 个 request 事件** + step/verdict 事件；
-  写者事件带真实 pid（N1 `21104/21164`、N4 `21432/20544`、N5 `3524/14024`）。
-- **步骤结果**：N0 PASS（401/401 + 认证 207 + 6×MKCOL 201）；N1 PASS（两个写者各 3×PUT 201 + 各自读回）；
-  N2 PASS（6 段哈希/ETag 前缀与写者读回一致）；**N3 PASS，t=0 即完整、无延迟**；
-  **N4 PASS，无延迟**（HEAD 创建 201、3×If-Match 重写 204 各带新 ETag、**陈旧重写 412**、main 立即读到最新 `feeb…`）；
-  **N5 PASS，无撕裂**（B 的 5 次并发 GET：1×旧 `feeb…` 完整、4×新 `d3a3…` 完整）；
-  **N6 PASS，不可变**（6 段哈希与 ETag 不变）；
-  **N7 UNRESOLVABLE**（首个清理 DELETE `SEGA1` 被**探针自己的 gate 本地拒绝**：`refusal` 事件、`status:null`、**无出网**、`DELETE_UNKNOWN_FILE`）。
-- **Design 分析**：按设备模型所需的**全部存储属性已在真实环境观测并通过**；N7 属**探针缺陷而非供应商行为**——
-  段文件名由**写者子进程**生成，主进程 gate 的文件登记表从未获知，于是拒绝删除本次运行自己创建的文件；
-  stub 路径没暴露它（stub 里写入在进程内登记）。记为 **LIM-P0S-4**：
-  **live 目录/集合 DELETE 未验证**（单文件 `If-Match` DELETE 已在 run-4 证明过 204）。
-- **残留**：`/LMS-P0STORE/<run5 runId>/` 下仍有 6 段、2 HEAD、5 个目录；证据归档后用户可手工删除。
-- **暂定**：探针机械判定 PARTIAL，**Design 分类：按设备模型的存储语义 = PASS**，唯一未决是 LIM-P0S-4。
-- **DEC-61 = A**：先确认证据（A118 §4.1）。
+- **QA30** 通过 → **A119：坚果云按设备路线 GO**（**DEC-62 = A**：同步层设计草案）；
+  设计文档见 `D007_A119`、`P0STORE2_SYNC_LAYER_DESIGN.md`（含 §11 用户对 Q5–Q8 的回答）。
+- **DEC-63 = A**（用户在 Design 窗口选定）：**写 WP-SYNC-1 规格 / 实现 op-log 核心**。
 
-## 2. 本轮派单（独立 QA：**纯离线复核**，不发 live 请求、不改代码）
+## 2. 本轮派单（Execution，WP-SYNC-1）
 
-- 对象：PR #9 评论 **`#7259371745`** 的两个文件；代码/规则以 exact
-  **`c6693cc00e4eab6c27620306ecfc90d0ee3ff5fe`**（PR #9 HEAD 未变）为准。
-- **先校验附件完整性**：两文件 SHA-256 必须等于上面列出的值；不符 → **STOP 上报**。
+**授权文本:** `D007_A120_WP_SYNC_1_DISPATCH.md`；
+**绑定规范:** `docs/handoffs/WP-SYNC-1/DESIGN.md`（全文为准）；
+设计来源：`P0STORE2_PER_DEVICE_MODEL.md` §1–§8、`P0STORE2_SYNC_LAYER_DESIGN.md` §2–§6 与 §11。
 
-### 必做（逐项给 PASS/FAIL/NOT_RUN + 实际数值）
+- **Base：`main@142412f51c26dc6f62d837cca31291310c80737f`**；
+  **新分支 `exec/WP-SYNC-1-oplog-core`**；**新 PR 到 `main`**（PR #9 只作记录保留，**不要动它**）。
+- **约束**：无网络、无传输、无真实数据、除内存外无持久化、无 UI；
+  **Node v22.23.5、仅内置模块**。
 
-1. **N0–N7 逐项列清**：每步的请求/响应、步骤结果，与 A118 §1 表逐行对照。
-2. **写者事件与预算算术**：核实写者事件带**真实 pid**（N1/N4/N5 各两枚）、状态齐全，
-   且 **53 个 request 事件**（含写者）与预算口径**对得上**。
-3. **N3、N4 的可见性是否为 `t = 0`**（无延迟）；不得只凭 console 文字，须在 trace 时间戳上验证。
-4. **N5：每一次读取的内容哈希必须属于 {旧, 新}**，且**完整**（不得为空/残缺/混合）。
-5. **N6：不可变**（6 段哈希与 ETag 与 N2 一致）。
-6. **按 exact `c6693cc` 的代码证明**：N7 的 `DELETE_UNKNOWN_FILE` 是 **gate 在本地拒绝**、
-   **请求从未发出**（`status:null`、无 egress 事件），并给出原因（**写者进程生成的文件名没有登记到主进程 gate**）。
-7. **泄露扫描**：两文件不得出现 `Authorization`/密码/邮箱。
-8. **明确确认 LIM-P0S-4**：live **目录/集合 DELETE 仍未验证**；单文件 `If-Match` DELETE 的历史证据（run-4 204）不得代替它。
-9. **不得**裁定 route 或 G4——只核实判定能否被证据独立重现；发现与 Design 公布事实不符 → 如实写并 STOP。
+### 允许新增（穷尽，§1）
 
-### 交付
+**只新增** `packages/wp-sync-1-oplog-core/` 与 `docs/handoffs/WP-SYNC-1/QA_HANDOFF.md`；
+其余所有文件（WP-01..04、探针包、`support/`、冻结 UI、docs）**逐字节不变**。
+**需要改范围之外任何文件 → STOP 上报 Design。**
 
-- 在 PR #9 发**逐项复核结论**（可作 `#7259371745` 的后续评论）。
-- 然后整份覆写 `docs/bus/QA_TO_DESIGN.md` 为 seq **30**（或 latest+1），
-  header `re=MANAGEMENT_TO_EXECUTION.md@79`，含 PR / exact SHA / 复核评论 ID / 逐项结论 / 偏差；
-  只提交该文件，`bus(qa): seq 30`，**QA STOP**。
+包内模块与职责：
 
-## 3. 边界
+| 模块 | 职责 |
+| --- | --- |
+| `src/canonical.mjs` | 规范 JSON（键排序、无空白、UTF-8）及其 SHA-256 |
+| `src/hlc.mjs` | 混合逻辑时钟（可注入墙钟）：`tick()`、`receive(remote)`；全序 (hlc, deviceId, seq)；含时钟偏移测试 |
+| `src/ids.mjs` | 128-bit 随机 id（opId、deviceId、段后缀）；可注入 RNG 使测试确定 |
+| `src/op.mjs` | op schema：`kind` ∈ create/edit/delete/resolve；`parents` 规则；`body` 为整篇笔记 JSON 或 null（删除）；`bodyHash`；**`enc` 保留，v1 携带即拒绝（Q8）**；封闭 schema + 专用原因码 |
+| `src/segment.mjs` | 段 = **单设备**、seq 连续的有序 op 数组，≤1 MiB，名 `seg-<firstSeq>-<rand>.json`；encode/decode、sha256、校验（单设备/连续/无重复 opId） |
+| `src/head.mjs` | HEAD schema（含 `seen` 向量）；`appendSegment()` 保持 lastSeq 与段列表一致；`verifySegment(head, name, bytes)` 校验哈希与 seq 范围 |
+| `src/graph.mjs` | 每笔记版本图（见下） |
+| `src/replica.mjs` | 内存设备副本：本地编辑 API（create/edit/delete/resolve）、`pendingOps()`、`ingestSegment(deviceId, bytes, headEntry)`（全有或全无的哈希校验）、`state()` |
+| `scripts/verify-candidate-scope.mjs` | 与既有包同型的审计脚本 |
+| `scripts/mutation-check.mjs` | 变异测试（见 §3） |
+| `test/*.test.mjs`、`README.md` | 测试与文档 |
 
-- **Execution 本轮无任务**：若被唤醒，只回 `status=DONE re=MANAGEMENT_TO_EXECUTION.md@79`
-  并注明“本轮为独立 QA 的 run-5 离线复核、Execution 未参与”，随后 STOP。
-- 纯离线：不发 live 请求、不用真实凭证/邮箱、不改代码、不合并、**不重试**。
-- 当前**没有任何已授权的 live 运行**；G6/G7 未授权；P0-STORE 仍 **BLOCKED**；
-  A70/A71 暂停；冻结 UI、PR #2/#4 不动。
+### 图语义（规范，§2）
+
+- **版本**：每个产出内容的 op 是一个版本，`versionId = opId`。
+- **heads**：该笔记中**没有被任何其它 op 作为 parent 命名**的版本。
+- **快进**：某编辑的 parents 等于当前唯一 head → 成为新的唯一 head。
+- **冲突**：head 多于一个即为冲突；**所有 head body 都保留并暴露，绝不丢弃任何一个**。
+- **解决（resolve）**：parents ⊇ 全部当前 heads 的 `resolve` op 成为唯一新 head；其 body 为
+  `keep:X`（**与 head X 的 body 逐字节相同**，`choice:"keep:<versionId>"`）或 `merge`（用户提供的 body，`choice:"merge"`）；
+  **任何设备都可写**。
+- **并发解决**：同一冲突的两个解决形成**新的冲突**，两者都保留。
+- **删除 vs 编辑**：构成冲突；**默认展示 head 是编辑**，删除仍保留。
+- **定序**：按 (hlc, deviceId, seq) 应用；结果**不得依赖段到达顺序（收敛性）**，**重复投递幂等**。
+- **非法输入**（专用原因码、不改状态）：parent 未知的 op 挂起为 **pending** 直到 parent 到达；
+  **环被拒绝**；**冒用其它设备 seq 范围被拒绝**。
+
+### 测试（§3，至少）
+
+**S1-01 编解码**（往返、规范稳定性、哈希不符拒绝、大小上限、`enc` 拒绝）；
+**S1-02 HLC**（单调、receive 领先/落后、偏移、并列打破）；
+**S1-03 段/HEAD**（连续性、单设备、重复 opId、`verifySegment` 哈希与范围、孤立段在 HEAD 列出前被忽略）；
+**S1-04 图**（快进、双设备冲突保留两份 body、删除 vs 编辑、pending parent、环拒绝）；
+**S1-05 resolve**（keep:A / keep:B / merge 在**每个**副本上都闭合冲突；keep:X 与 X 逐字节相同；并发 resolve 形成新冲突）；
+**S1-06 收敛**（3 个副本、**≥200 个种子化的随机投递序列**，含重复与延迟段；所有副本 `state()` 完全一致、
+每笔记 heads 与 body 相同、**任何 op 都不丢失**）；
+**S1-07 隔离**（副本绝不为其它 deviceId 生成段；篡改字节的 ingest 不改变任何状态）。
+
+**Mutants ≥10**（示例）：丢弃落败 head；静默选最新 head；resolve 未覆盖全部 heads；keep:X 改 body；忽略哈希校验；
+接受 `enc`；删除压过编辑；依赖顺序的合并；pending op 被丢弃；在错误层级丢弃重复 opId。
+
+## 3. 证据与交付（新 PR 最终 exact HEAD 的首轮 G2，DEC-27 逐项）
+
+- diff 仅限 §1；**其余全部文件的字节证明**；
+- 语法检查、本包 suite、上游 WP-01..04（不变；主机慢用 **A103 传递规则**）、audit、mutants；
+- **S1-06 的种子列表与收敛摘要**；
+- **A59 离线区间**（代码从不打开 socket；**有一个测试断言 `net`/`http`/`https`/`dns` 从未被 import**）。
+- 然后整份覆写 `docs/bus/EXECUTION_TO_QA.md` 为 seq **51**（或 latest+1），
+  header `re=MANAGEMENT_TO_EXECUTION.md@80`，含**新 PR 号**、最终 exact SHA、G2 评论 ID、QA 计划路径
+  `docs/handoffs/WP-SYNC-1/QA_HANDOFF.md` 与 `docs/handoffs/WP-SYNC-1/DESIGN.md`（只传路径）；
+  只提交该文件，`bus(execution): seq 51`，**EXECUTION STOP**。
+
+## 4. 边界
+
+- **QA 本轮无任务**。不得发出任何 live 请求、不得使用真实数据或真实凭证；
+  G6/G7 未授权；**PR #9 只作记录保留，不得改动**；A70/A71 暂停；冻结 UI、PR #2/#4 不动。
+- 需要改范围之外任何文件 → **STOP 上报**。
+- 之后流程：独立定向 G3 → Design G4 → **G5 合并到 main 需用户批准**（这将是 main 上的第一批同步代码）。
