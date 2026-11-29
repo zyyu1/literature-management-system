@@ -67,6 +67,25 @@ adopts a validator only from a GET whose body hash matches the body just written
 `CREATE_EXCLUSIVITY_WAIVED` / `VALIDATOR_FROM_READ`; GO is impossible, so the best R6 outcome is
 PARTIAL. The old live plan and the frozen example plan are unchanged.
 
+The separate R7 plan (`plans/live-nutstore-plan-r7.json`) is the per-device probe: `probeKind:
+"per-device"`, the listed `devices/{A,B}/…` directories, eight manifest files (two HEADs and six
+unique-name segments) and the amended budget `maxRequests:100` / `reservedCleanup:16` (normal ceiling
+84). Its N0–N7 step family is implemented next to the untouched L0–L12 path: N0 preflight plus six
+MKCOLs; N1 concurrent unique-name segment creates with one owner read-back each; N2 main re-read; N3
+PROPFIND Depth 1 listing completeness at 0/2/10 s; N4 each writer's single-owner HEAD create, A's
+three sequential If-Match rewrites, one deliberately stale If-Match write and a main-process
+visibility read; N5 a 64 KiB HEAD rewrite racing five reader GETs; N6 immutability; N7 cleanup of the
+eight files with the observed validators, then the five listed collections deepest-first, then a final
+empty/gone PROPFIND. The gate extension is limited to MKCOL on the five listed directories, PROPFIND
+Depth 1 on them and cleanup-only deepest-first DELETE on those collections; the PUT rules are
+unchanged.
+The N1 segment creates and the first N4 HEAD create send `If-None-Match: *`; the oracle never depends
+on a 412 for them (a 2xx plus a matching read-back is the criterion). The two writers run as separate
+OS processes with exact delegated budgets, each writes its own redacted trace file, and the main
+process merges those request events into the main trace with `writer` and `pid`. The stub-only smoke
+of the ideal per-device server is `GO` with exactly **54 normal / 13 cleanup** requests (67 total),
+inside the 84/16 ceiling.
+
 ## Components
 
 | File | Role |
@@ -74,15 +93,18 @@ PARTIAL. The old live plan and the frozen example plan are unchanged.
 | `src/plan.mjs` | Closed-schema frozen-plan loader: L0–L12, per-step id/methods/synthetic target/expected oracle/request estimate, host+port+path-prefix pinning, file manifest (the only write/delete allowlist), budget, caps, timing. Unknown keys, extra/duplicate/missing/reordered steps, forbidden verbs, over-cap budgets and non-loopback test plans are rejected with dedicated codes. Live mode accepts only the one pinned host, with a runtime `{runId}` placeholder, `runId:null`, no committed approval id, and the required `credentialUserEnvVar` key; local plans may omit that key and keep `probe`. |
 | `src/gate.mjs` | The only network path. `https:` only; pinned host/port/prefix; verbs `PROPFIND` (Depth 0/1 only), `GET`, `HEAD`, `PUT`, `OPTIONS`, `MKCOL` (the single run directory only) and per-file `DELETE`; canonical path; manifest-only writes; conditional-write requirement; rolling 30-minute budget of 100 with 12 pre-reserved cleanup slots; 20 files / 1 MiB per file / 20 MiB total / 2 writers; strict TLS; redirect never followed; zero egress on refusal. |
 | `src/secret.mjs` | The password and the optional live user name are read only at run time from the environment variables named by the plan. The user is validated before the password, and both are redacted in clear, `user:password`, base64 and Basic-header forms. Missing/malformed values refuse before a gate or socket exists. |
-| `src/runner.mjs` | Executes L0–L12. L6 is a real cross-process race (two OS child processes per round, file barrier, both PIDs recorded). L8 sends the body, destroys the socket and resolves only from authoritative GET/PROPFIND, never by retry. STOP handling cleans up only certain identities and quarantines the rest. Live authorization runs the R3 checks plus the R4 user-before-password check; the resolved live plan gets a fresh run id, a redacted pre-flight print, the runtime Basic identity and an authenticated-401/403 stop with no cleanup. R5 adds the L0 parent (non-207) and L1 MKCOL (non-201/200) precondition STOPs. |
+| `src/runner.mjs` | Executes L0–L12. L6 is a real cross-process race (two OS child processes per round, file barrier, both PIDs recorded). L8 sends the body, destroys the socket and resolves only from authoritative GET/PROPFIND, never by retry. STOP handling cleans up only certain identities and quarantines the rest. Live authorization runs the R3 checks plus the R4 user-before-password check; the resolved live plan gets a fresh run id, a redacted pre-flight print, the runtime Basic identity and an authenticated-401/403 stop with no cleanup. R5 adds the L0 parent (non-207) and L1 MKCOL (non-201/200) precondition STOPs. R7 adds the N0–N7 per-device dispatch: two writer processes with exact delegated budgets, per-writer trace files merged with `writer`/`pid`, and the amended cleanup. |
 | `src/oracle.mjs` | Pure per-step PASS/FAIL/UNRESOLVABLE classification plus anomaly recording (weak validator, delayed visibility, unresolvable late ACK). |
+| `src/oracle-r7.mjs` | R7-only pure oracle for N0–N7: GO/PARTIAL/INCONCLUSIVE/NO-GO evidence, missing/changed segments, torn N5 reads and accepted stale HEAD writes; the old oracle is untouched. |
 | `src/verdict.mjs` | A90 §6 / A92 four-verdict rules (GO / PARTIAL / INCONCLUSIVE / NO-GO) with fixed precedence and root-cause-first `REASON@STEP` reasons. |
-| `src/trace.mjs` | Redacted JSONL trace: method, path template + synthetic id, status, validator hash prefix, body SHA-256, duration and budget counters only. Headers, concrete paths, host names and bodies never enter it, and a line that would contain the credential is refused. |
+| `src/verdict-r7.mjs` | R7-only verdict with the same four classes and fixed precedence; PARTIAL for measurable listing/HEAD visibility or unverifiable cleanup, INCONCLUSIVE for any STOP before N5 or unusable validators. |
+| `src/trace.mjs` | Redacted JSONL trace: method, path template + synthetic id, status, validator hash prefix, body SHA-256, duration and budget counters only. Headers, concrete paths, host names and bodies never enter it, and a line that would contain the credential is refused. R7 adds exactly two optional `request` fields, `writer` (1/2) and `pid` (positive integer); everything else is unchanged. |
 | `support/mock-webdav.mjs` | TEST-ONLY loopback HTTPS WebDAV mock with 11 personalities and request/byte counters. |
 | `support/harness.mjs` | TEST-ONLY harness. It evaluates the frozen A62 egress precondition at module load, before any test body, socket or child. |
 | `plans/example-plan.json` | The frozen local example plan: loopback placeholder host `127.0.0.1`, fake run id, fake file ids, 13 steps. |
 | `plans/live-nutstore-plan.json` | The committed live-readiness plan: the one pinned live host, port 443, `/dav/LMS-P0STORE/` parent, `{runId}` placeholders, `runId:null`, `accessApprovalId:null`, `credentialUserEnvVar:"P0STORE_WEBDAV_USER"`, no pinned CA. It never runs live in this slice. |
 | `plans/live-nutstore-plan-r6.json` | The R6 update-CAS variant: byte-identical to the live plan except the R6 planId plus `createExclusivity:"waived"` and `validatorSource:"read-after-write"`. |
+| `plans/live-nutstore-plan-r7.json` | The R7 per-device plan: `probeKind:"per-device"`, the five `devices/**` collections, eight manifest files and the amended `100/16` budget. It never runs live in this slice. |
 | `scripts/mutation-check.mjs` | Guards first, copies the package + the one frozen dependency into a scratch tree outside the repository, applies one exact mutation per mutant and requires a named failing test. |
 | `scripts/verify-candidate-scope.mjs` | Separate read-only candidate audit; not discovered by `node --test`. |
 
@@ -189,6 +211,16 @@ outside the pinned namespace stop immediately.
 6. **Trace templates.** File requests log the frozen path template plus the synthetic file id.
    Non-file targets log the fixed labels `{run-directory}` and `{probe-parent}`; no host or concrete
    path is ever traced.
+7. **R7 unique segment names.** The R7 plan commits six distinct random-hex segment names; the run
+   directory is a fresh 32-hex run id, so every full path is unique per run and a name collision is
+   impossible. This keeps `{runId}`-based trace templates and the immutable manifest without mutating
+   the validated plan at run time.
+8. **R7 two HEADs.** Each writer creates its own `HEAD.json` in N4; only device A's HEAD is the CAS
+   and torn-read subject, while device B's HEAD exists for the single-writer layout and N7 cleanup.
+9. **R7 writer processes.** Live runs spawn one OS process per writer per round (file barrier, exact
+   delegated budget, real pid in the merged trace). The stub suite uses the same declarative action
+   executor in-process behind `allowTestHooks`, because a stub transport cannot cross a process
+   boundary; the request shapes, per-writer trace files and merge path are identical.
 
 ## Exact commands
 
@@ -201,8 +233,8 @@ result.
 ```powershell
 cd packages/p0store-nutstore-probe
 Get-ChildItem -Recurse -Filter *.mjs | ForEach-Object { node --check $_.FullName }   # every package .mjs
-node --test                                                                          # guard + P1-01..P1-18
-node scripts/mutation-check.mjs                                                      # guard + 32 named mutants
+node --test                                                                          # guard + P1-01..P1-19
+node scripts/mutation-check.mjs                                                      # guard + 36 named mutants
 node scripts/verify-candidate-scope.mjs                                              # read-only candidate audit
 ```
 
@@ -254,6 +286,7 @@ and must point into a writable directory (the runner does not create it).
 | `test/p1-16-auth-identity.test.mjs` | P1-16 U-01…U-10: user env validation, redaction, exact Basic identity, authenticated-401 stop, unauthenticated-401 continuation, local `probe` |
 | `test/p1-17-precondition.test.mjs` | P1-17 V-01…V-05: live L0 parent 404 / L1 MKCOL 409 precondition STOPs, 201 continuation, R4.1 401 precedence, local/mock unchanged |
 | `test/p1-18-update-cas.test.mjs` | P1-18 W-01…W-07: R6 waiver/read validator, 86 normal + 6 cleanup, NO-GO stale write/delete, mismatched read, old-plan regression, schema, PUT-ETag suppression |
+| `test/p1-19-per-device.test.mjs` | P1-19 X-01…X-10: ideal per-device GO with the exact 54 normal / 13 cleanup counts, 2 s listing delay → PARTIAL, missing segment → NO-GO, altered segment → NO-GO, torn N5 read → NO-GO, accepted stale HEAD write → NO-GO, MKCOL 409 → `PRECONDITION_RUN_DIR` with no PUT and INCONCLUSIVE, merged writer trace with writer/pid and closed-schema rejection, gate collection negatives, deepest-first cleanup, plus the old-live and R6 regressions |
 
 Every test imports `support/harness.mjs` first (P1-13 imports the frozen A62 guard directly and calls
 it at module load). Every socket is loopback-only. P1-13 spawns the four upstream suites with
@@ -267,7 +300,7 @@ query timeout under load.
 plus `wp-01-synthetic-auth-api/support/platform-precondition.mjs` into a scratch tree **outside the
 repository**. It runs the union baseline once, then one exact mutation per mutant and requires a named
 failing test (a crash or timeout is classified separately and is not "killed"). It prints
-`MUTATION_SUMMARY killed=N/N` and exits non-zero unless every mutant is killed. Thirty-two mutants:
+`MUTATION_SUMMARY killed=N/N` and exits non-zero unless every mutant is killed. Thirty-six mutants:
 
 | Id | Mutation |
 | --- | --- |
@@ -303,12 +336,16 @@ failing test (a crash or timeout is classified separately and is not "killed"). 
 | M30 | adopt a validator from a mismatched read-after-write body |
 | M31 | R6 waiver yields GO despite the new anomalies |
 | M32 | skip read-after-write validator adoption |
+| M33 | accept an R7 collection outside the plan-listed directories (another writer's path) |
+| M34 | treat a torn N5 read as PASS |
+| M35 | treat a segment missing at the 10 s listing bound as PARTIAL |
+| M36 | drop the merged writer trace events |
 
 ## Candidate scope and count-neutral negatives
 
 `scripts/verify-candidate-scope.mjs` pins Base
-`663556bc68dc0472f2f392f09ca4bee7c668d2f5`, 275 Base paths, exactly 35 whitelisted additions (34
-package paths plus `docs/handoffs/P0-STORE/QA_HANDOFF.md`) and 310 HEAD paths, proves single-parent
+`663556bc68dc0472f2f392f09ca4bee7c668d2f5`, 275 Base paths, exactly 39 whitelisted additions (38
+package paths plus `docs/handoffs/P0-STORE/QA_HANDOFF.md`) and 314 HEAD paths, proves single-parent
 linear history, byte- and mode-identical Base paths at HEAD, the 94-file protected inventory
 (WP-01..04 packages, both fixtures, `tools/offline`), a clean checkout and a worktree equal to HEAD.
 It accepts no argument or switch that re-targets or relaxes it.

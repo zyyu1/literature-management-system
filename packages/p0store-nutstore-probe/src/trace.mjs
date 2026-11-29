@@ -15,6 +15,7 @@ const EVENT_KEYS = Object.freeze({
   request: Object.freeze([
     'type', 'step', 'seq', 'method', 'pathTemplate', 'syntheticId', 'status',
     'validatorHashPrefix', 'bodySha256', 'bytesSent', 'aborted', 'redirect', 'durationMs', 'budget',
+    'writer', 'pid',
   ]),
   refusal: Object.freeze(['type', 'step', 'method', 'code', 'pathTemplate']),
   stop: Object.freeze(['type', 'rule', 'step', 'detail']),
@@ -73,6 +74,12 @@ function checkShape(event) {
   if (!allowed) traceFail('TRACE_EVENT_TYPE_UNKNOWN', String(event.type));
   for (const key of Object.keys(event)) {
     if (!allowed.includes(key)) traceFail('TRACE_EVENT_FIELD_UNKNOWN', `${event.type}.${key}`);
+  }
+  if (event.writer !== undefined && event.writer !== 1 && event.writer !== 2) {
+    traceFail('TRACE_WRITER_INVALID', String(event.writer));
+  }
+  if (event.pid !== undefined && (!Number.isSafeInteger(event.pid) || event.pid <= 0)) {
+    traceFail('TRACE_PID_INVALID', String(event.pid));
   }
 }
 

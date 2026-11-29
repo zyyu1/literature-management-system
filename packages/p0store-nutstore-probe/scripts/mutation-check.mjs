@@ -43,6 +43,7 @@ export const BASELINE_FILES = Object.freeze([
   'test/p1-16-auth-identity.test.mjs',
   'test/p1-17-precondition.test.mjs',
   'test/p1-18-update-cas.test.mjs',
+  'test/p1-19-per-device.test.mjs',
 ]);
 
 export const MUTANTS = Object.freeze([
@@ -306,7 +307,7 @@ export const MUTANTS = Object.freeze([
       to: '  if (false) fail(\'LIVE_PATH_PREFIX_MISMATCH\', String(value.pathPrefix));\n',
     }, {
       file: 'src/plan.mjs',
-      from: '  validateFiles(value.files, filePlan);\n',
+      from: '  validateFiles(value.files, filePlan, { r7 });\n',
       to: '  // validateFiles intentionally skipped by M20\n',
     }, {
       file: 'src/runner.mjs',
@@ -451,6 +452,57 @@ export const MUTANTS = Object.freeze([
     }],
     files: ['test/p1-18-update-cas.test.mjs'],
     expect: /P1-18 W-01/,
+  },
+  {
+    id: 'M33',
+    what: 'accept an R7 collection outside the plan-listed directories (another writer\'s path)',
+    edits: [
+      {
+        file: 'src/gate.mjs',
+        from: '          if (!allowed) refuse(\'MKCOL_NOT_RUN_DIRECTORY\', resolved.path);\n',
+        to: '          if (false) refuse(\'MKCOL_NOT_RUN_DIRECTORY\', resolved.path);\n',
+      },
+      {
+        file: 'src/gate.mjs',
+        from: '          if (!r7Directories.has(resolved.path)) refuse(\'R7_DIRECTORY_NOT_LISTED\', resolved.path);\n',
+        to: '          if (false) refuse(\'R7_DIRECTORY_NOT_LISTED\', resolved.path);\n',
+      },
+    ],
+    files: ['test/p1-19-per-device.test.mjs'],
+    expect: /P1-19 X-09/,
+  },
+  {
+    id: 'M34',
+    what: 'treat a torn N5 read as PASS',
+    edits: [{
+      file: 'src/runner.mjs',
+      from: '      obs.n5.torn = torn;\n      obs.n5.pass = pass && !torn;\n',
+      to: '      obs.n5.torn = false;\n      obs.n5.pass = true;\n',
+    }],
+    files: ['test/p1-19-per-device.test.mjs'],
+    expect: /P1-19 X-05/,
+  },
+  {
+    id: 'M35',
+    what: 'treat a segment missing at the 10 s listing bound as PARTIAL',
+    edits: [{
+      file: 'src/oracle-r7.mjs',
+      from: '          noGo.push(NO_GO_REASONS.SEGMENT_MISSING_N3);\n',
+      to: '          partial.push(\'PARTIAL_SEGMENT_MISSING@N3\');\n',
+    }],
+    files: ['test/p1-19-per-device.test.mjs'],
+    expect: /P1-19 X-03/,
+  },
+  {
+    id: 'M36',
+    what: 'drop the merged writer trace events',
+    edits: [{
+      file: 'src/runner.mjs',
+      from: '    if (event.type === \'request\') mainTrace.record(event);\n',
+      to: '    if (false) mainTrace.record(event);\n',
+    }],
+    files: ['test/p1-19-per-device.test.mjs'],
+    expect: /P1-19 X-08/,
   },
 ]);
 

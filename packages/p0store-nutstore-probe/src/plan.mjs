@@ -22,6 +22,17 @@ export const MAX_WRITERS = 2;
 export const STEP_IDS = Object.freeze([
   'L0', 'L1', 'L2', 'L3', 'L4', 'L5', 'L6', 'L7', 'L8', 'L9', 'L10', 'L11', 'L12',
 ]);
+export const R7_STEP_IDS = Object.freeze(['N0', 'N1', 'N2', 'N3', 'N4', 'N5', 'N6', 'N7']);
+export const R7_STEP_SPEC = Object.freeze({
+  N0: Object.freeze({ oracle: 'N0_PER_DEVICE_SETUP', methods: Object.freeze(['OPTIONS', 'PROPFIND', 'MKCOL']), maxRequests: 9 }),
+  N1: Object.freeze({ oracle: 'N1_SEGMENT_CREATE', methods: Object.freeze(['PUT', 'GET']), maxRequests: 12 }),
+  N2: Object.freeze({ oracle: 'N2_SEGMENT_READ', methods: Object.freeze(['GET']), maxRequests: 6 }),
+  N3: Object.freeze({ oracle: 'N3_LISTING', methods: Object.freeze(['PROPFIND']), maxRequests: 6 }),
+  N4: Object.freeze({ oracle: 'N4_HEAD_CAS', methods: Object.freeze(['PUT', 'GET']), maxRequests: 14 }),
+  N5: Object.freeze({ oracle: 'N5_TORN_READ', methods: Object.freeze(['PUT', 'GET']), maxRequests: 6 }),
+  N6: Object.freeze({ oracle: 'N6_IMMUTABILITY', methods: Object.freeze(['GET']), maxRequests: 6 }),
+  N7: Object.freeze({ oracle: 'N7_CLEANUP', methods: Object.freeze(['DELETE', 'PROPFIND']), maxRequests: 14 }),
+});
 
 // Frozen step semantics. `oracle` names the exact A90 §4 pass oracle; `methods` is the complete set
 // of verbs the step may use; `maxRequests` is the A90 §4 estimate (or one above it where the row
@@ -66,7 +77,9 @@ const PLAN_KEYS = Object.freeze([
 ]);
 // R4: this key is optional for local/mock plans (the frozen example omits it and keeps `probe`) and
 // required only by the live branch; the closed schema accepts no other additions.
-const PLAN_OPTIONAL_KEYS = Object.freeze(['credentialUserEnvVar', 'createExclusivity', 'validatorSource']);
+const PLAN_OPTIONAL_KEYS = Object.freeze([
+  'credentialUserEnvVar', 'createExclusivity', 'validatorSource', 'probeKind', 'directories',
+]);
 const BUDGET_KEYS = Object.freeze(['maxRequests', 'reservedCleanup', 'windowMs']);
 const LIMIT_KEYS = Object.freeze(['maxFiles', 'maxFileBytes', 'maxTotalBytes', 'maxWriters']);
 const TIMING_KEYS = Object.freeze(['readAfterWriteMs', 'abortAfterBodyDelayMs']);
@@ -81,6 +94,7 @@ const APPROVAL_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{7,127}$/;
 const FILE_ID_RE = /^[A-Z][A-Z0-9]{1,15}$/;
 const SAFE_PATH_RE = /^\/[A-Za-z0-9._~/-]*$/;
 const SAFE_NAME_RE = /^(?:[A-Za-z0-9._~-]+\/)?[A-Za-z0-9._~-]+$/;
+const SAFE_R7_NAME_RE = /^(?:[A-Za-z0-9._~-]+\/)+[A-Za-z0-9._~-]+$/;
 const HOSTNAME_RE = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*$/;
 
 export class PlanError extends Error {
@@ -189,7 +203,8 @@ function validateTiming(timing) {
   requireInteger(abortAfterBodyDelayMs, 0, 5000, 'INVALID_ABORT_DELAY', 'timing.abortAfterBodyDelayMs');
 }
 
-function validateFiles(files, plan) {
+function validateFiles(files, plan, options = {}) {
+  const r7 = options.r7 === true;
   if (!Array.isArray(files)) fail('INVALID_FILES', 'files must be an array');
   if (files.length > plan.limits.maxFiles) fail('FILE_CAP_OVER', `${files.length} > ${plan.limits.maxFiles}`);
   const ids = new Set();
@@ -201,8 +216,12 @@ function validateFiles(files, plan) {
     if (typeof file.id !== 'string' || !FILE_ID_RE.test(file.id)) fail('FILE_DUPLICATE_ID', `${where}.id`);
     if (ids.has(file.id)) fail('FILE_DUPLICATE_ID', file.id);
     ids.add(file.id);
-    if (typeof file.name !== 'string' || !SAFE_NAME_RE.test(file.name) || file.name.includes('..') || file.name.startsWith('/')) {
+    if (typeof file.name !== 'string' || !(r7 ? SAFE_R7_NAME_RE : SAFE_NAME_RE).test(file.name)
+      || file.name.includes('..') || file.name.startsWith('/')) {
       fail('FILE_INVALID_NAME', `${where}.name`);
+    }
+    if (r7 && !/^devices\/[AB]\//.test(file.name)) {
+      fail('FILE_INVALID_NAME', `${where}.name is outside devices/{A|B}/`);
     }
     if (file.name.length > 256) fail('FILE_INVALID_NAME', 'name is longer than 256 bytes');
     for (const segment of file.name.split('/')) {
@@ -214,8 +233,11 @@ function validateFiles(files, plan) {
     if (typeof file.template !== 'string' || file.template.length === 0 || file.template.length > 512) {
       fail('FILE_INVALID_TEMPLATE', `${where}.template`);
     }
-    if (!file.template.includes('{runId}') || !file.template.includes('{fileId}')) {
-      fail('FILE_INVALID_TEMPLATE', `${where}.template must contain {runId} and {fileId}`);
+    if (!file.template.includes('{runId}')) {
+      fail('FILE_INVALID_TEMPLATE', `${where}.template must contain {runId}`);
+    }
+    if (!r7 && !file.template.includes('{fileId}')) {
+      fail('FILE_INVALID_TEMPLATE', `${where}.template must contain {fileId}`);
     }
     const rendered = renderPathTemplate(file.template, plan.runId, file.id);
     assertPlanPath(rendered, 'FILE_INVALID_TEMPLATE', `${where}.template`);
@@ -227,7 +249,10 @@ function validateFiles(files, plan) {
   if (total > plan.limits.maxTotalBytes) fail('TOTAL_SIZE_CAP_OVER', `${total} > ${plan.limits.maxTotalBytes}`);
 }
 
-function validateSteps(steps) {
+function validateSteps(steps, options = {}) {
+  const r7 = options.r7 === true;
+  const ids = r7 ? R7_STEP_IDS : STEP_IDS;
+  const specs = r7 ? R7_STEP_SPEC : STEP_SPEC;
   if (!Array.isArray(steps)) fail('STEPS_NOT_ARRAY', 'steps');
   const rawIds = [];
   for (const [index, step] of steps.entries()) {
@@ -236,26 +261,26 @@ function validateSteps(steps) {
     rawIds.push(step.id);
   }
   for (const id of rawIds) {
-    if (!STEP_IDS.includes(id)) fail('STEP_EXTRA', id);
+    if (!ids.includes(id)) fail('STEP_EXTRA', id);
   }
   const seen = new Set();
   for (const id of rawIds) {
     if (seen.has(id)) fail('STEP_DUPLICATE', id);
     seen.add(id);
   }
-  for (const id of STEP_IDS) {
+  for (const id of ids) {
     if (!seen.has(id)) fail('STEP_MISSING', id);
   }
   rawIds.forEach((id, index) => {
-    if (id !== STEP_IDS[index]) fail('STEP_ORDER', `steps[${index}] is ${id}, expected ${STEP_IDS[index]}`);
+    if (id !== ids[index]) fail('STEP_ORDER', `steps[${index}] is ${id}, expected ${ids[index]}`);
   });
-  if (rawIds.length !== STEP_IDS.length) fail('STEP_COUNT', String(rawIds.length));
+  if (rawIds.length !== ids.length) fail('STEP_COUNT', String(rawIds.length));
 
   steps.forEach((step, index) => {
     const where = `steps[${index}]`;
     const id = step.id;
     closedObject(step, STEP_KEYS, where);
-    const spec = STEP_SPEC[id];
+    const spec = specs[id];
     if (!Array.isArray(step.methods) || step.methods.length === 0) fail('STEP_METHODS', `${where}.methods`);
     const methods = new Set();
     for (const method of step.methods) {
@@ -290,7 +315,8 @@ export function planTotals(plan) {
   };
 }
 
-function validateTotals(value) {
+function validateTotals(value, options = {}) {
+  const specs = options.r7 === true ? R7_STEP_SPEC : STEP_SPEC;
   const totals = planTotals(value);
   if (totals.requests >= MAX_REQUESTS) fail('BUDGET_PLANNED_AT_CAP', String(totals.requests));
   if (totals.normalRequests > totals.nonReservedCeiling) {
@@ -300,7 +326,7 @@ function validateTotals(value) {
     fail('BUDGET_PLANNED_OVER_CLEANUP_RESERVE', `${totals.cleanupRequests} > ${value.budget.reservedCleanup}`);
   }
   for (const step of value.steps) {
-    if (step.requests > STEP_SPEC[step.id].maxRequests) {
+    if (step.requests > specs[step.id].maxRequests) {
       fail('STEP_REQUEST_OVER', `${step.id}:${step.requests}`);
     }
   }
@@ -324,6 +350,20 @@ function deepFreeze(value) {
 // the literal {runId} placeholder until the runner resolves them after authorization. The committed
 // file can never carry an approval id, and system trust is mandatory (pinnedCaFile null).
 function validateLivePlan(value) {
+  const r7 = Object.hasOwn(value, 'probeKind');
+  if (r7) {
+    if (value.probeKind !== 'per-device') fail('PLAN_REJECTED', 'probeKind must be per-device');
+    if (Object.hasOwn(value, 'createExclusivity') || Object.hasOwn(value, 'validatorSource')) {
+      fail('PLAN_REJECTED', 'R6 waiver keys are not valid with probeKind');
+    }
+    const expectedDirs = ['devices', 'devices/A', 'devices/A/ops', 'devices/B', 'devices/B/ops'];
+    if (!Array.isArray(value.directories) || value.directories.length !== expectedDirs.length
+      || expectedDirs.some((dir) => !value.directories.includes(dir))) {
+      fail('PLAN_REJECTED', 'per-device plan requires the listed devices directories');
+    }
+  } else if (Object.hasOwn(value, 'directories')) {
+    fail('PLAN_REJECTED', 'directories are per-device only');
+  }
   if (value.credentialUserEnvVar !== LIVE_USER_ENV) {
     fail('PLAN_REJECTED', `live plan requires credentialUserEnvVar=${LIVE_USER_ENV}`);
   }
@@ -353,6 +393,15 @@ function validateLivePlan(value) {
     fail('INVALID_PROBE_PARENT', 'probeParent must be a non-root collection path ending in /');
   }
   validateBudget(value.budget);
+  // R7 uses the amended budget only: maxRequests 100 with 16 pre-reserved cleanup slots, so the
+  // normal ceiling is 84. No other live plan may claim the R7 reserve.
+  if (r7) {
+    if (value.budget.maxRequests !== MAX_REQUESTS || value.budget.reservedCleanup !== 16) {
+      fail('PLAN_REJECTED', 'per-device plan requires maxRequests 100 and reservedCleanup 16');
+    }
+  } else if (value.budget.reservedCleanup === 16) {
+    fail('PLAN_REJECTED', 'reservedCleanup 16 is per-device only');
+  }
   validateLimits(value.limits);
   validateTiming(value.timing);
 
@@ -365,9 +414,9 @@ function validateLivePlan(value) {
     pathPrefix: value.pathPrefix.split('{runId}').join(placeholderRunId),
     runDirectory: value.runDirectory.split('{runId}').join(placeholderRunId),
   };
-  validateFiles(value.files, filePlan);
-  validateSteps(value.steps);
-  validateTotals(value);
+  validateFiles(value.files, filePlan, { r7 });
+  validateSteps(value.steps, { r7 });
+  validateTotals(value, { r7 });
   return deepFreeze(structuredClone(value));
 }
 
@@ -380,8 +429,9 @@ export function validatePlan(value, options = {}) {
   if (typeof value.planId !== 'string' || !PLAN_ID_RE.test(value.planId)) fail('INVALID_PLAN_ID', String(value.planId));
   if (value.mode !== 'local-mock' && value.mode !== 'live') fail('INVALID_MODE', String(value.mode));
   if (value.mode === 'live') return validateLivePlan(value);
-  if (Object.hasOwn(value, 'createExclusivity') || Object.hasOwn(value, 'validatorSource')) {
-    fail('PLAN_REJECTED', 'R6 waiver keys are live-only');
+  if (Object.hasOwn(value, 'createExclusivity') || Object.hasOwn(value, 'validatorSource')
+    || Object.hasOwn(value, 'probeKind') || Object.hasOwn(value, 'directories')) {
+    fail('PLAN_REJECTED', 'R6/R7 live keys are live-only');
   }
   if (Object.hasOwn(value, 'credentialUserEnvVar')
     && (typeof value.credentialUserEnvVar !== 'string' || !ENV_RE.test(value.credentialUserEnvVar))) {

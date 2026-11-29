@@ -11,7 +11,7 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import {
-  loadPlanFile, validatePlan, planTotals,
+  loadPlanFile, validatePlan, planTotals, R7_STEP_IDS,
   LIVE_HOST, LIVE_PORT, LIVE_PROBE_PARENT, LIVE_PATH_PREFIX_TEMPLATE,
   LIVE_RUN_DIRECTORY_TEMPLATE, LIVE_CREDENTIAL_ENV,
 } from './plan.mjs';
@@ -20,6 +20,7 @@ import { loadSecret, loadCredentialUser } from './secret.mjs';
 import { createTrace } from './trace.mjs';
 import { evaluateStep, isNoGo, NO_GO_REASONS } from './oracle.mjs';
 import { computeVerdict } from './verdict.mjs';
+import { computeR7Verdict } from './verdict-r7.mjs';
 
 export const PHASE1_LOCAL_MOCK_ONLY = 'LOCAL_MOCK_ONLY';
 export const PHASE3_LIVE_READINESS = 'P0_STORE_PHASE3_LIVE_READINESS';
@@ -232,6 +233,727 @@ function parsePropfindEtag(xml) {
     .replaceAll('&amp;', '&');
 }
 
+// ---- R7 per-device probe (A115 §4, R7_PER_DEVICE_PROBE §2-§4) -----------------------------
+//
+// N0 is the R3-R5 preflight plus the run-directory and `devices/` collection creates. N1, N4 and N5
+// are executed by two writer identities (writer 1 = device A, writer 2 = device B): in a live run
+// each is a separate OS process with its own delegated budget and its own redacted trace file; the
+// main process merges those request events into the main trace with `writer` and `pid`. N2, N3, N6
+// and N7 are main-process observations and cleanup. The old L0-L12 path above is untouched.
+
+function r7TraceBudget(budget) {
+  return {
+    normal: budget.normal,
+    cleanup: budget.cleanup,
+    total: budget.total,
+    maxRequests: budget.maxRequests,
+    reservedCleanup: budget.reservedCleanup,
+    nonReservedCeiling: budget.nonReservedCeiling,
+  };
+}
+
+function r7Observation(result) {
+  return {
+    status: result.status,
+    etag: result.etag,
+    validatorHashPrefix: result.validatorHashPrefix,
+    bodySha256: result.bodySha256,
+    bytes: Buffer.isBuffer(result.body) ? result.body.length : 0,
+  };
+}
+
+// Executes one declarative writer action list through the writer's own gate and records every request
+// in that writer's trace with `writer` and `pid`. The child process and the in-process stub hook use
+// exactly this function, so their request shapes and trace lines cannot drift apart.
+async function executeR7WriterActions({
+  gate, trace, writerId, pid, stepId, actions,
+}) {
+  const observations = {};
+  let seq = 0;
+  for (const action of actions) {
+    const method = action.op === 'get' ? 'GET' : 'PUT';
+    const request = { method, fileId: action.fileId, writerId };
+    if (method === 'PUT') {
+      request.body = Buffer.from(action.bodyBase64, 'base64');
+      if (action.ifNoneMatch === '*') request.ifNoneMatch = '*';
+      const prior = action.ifMatchTag === undefined ? null : observations[action.ifMatchTag];
+      if (prior && typeof prior.etag === 'string' && prior.etag.length > 0) request.ifMatch = prior.etag;
+      if (typeof action.ifMatch === 'string' && action.ifMatch.length > 0) request.ifMatch = action.ifMatch;
+    }
+    let result;
+    try {
+      result = await gate.request(request);
+    } catch (error) {
+      if (error instanceof GateRefusal || error instanceof BudgetRefusal) {
+        trace.record({
+          type: 'refusal', step: stepId, method, code: error.code || 'REFUSED',
+        });
+      }
+      throw error;
+    }
+    seq += 1;
+    const event = {
+      type: 'request',
+      step: stepId,
+      seq,
+      method: result.method,
+      pathTemplate: result.pathTemplate,
+      status: result.status,
+      validatorHashPrefix: result.validatorHashPrefix === undefined ? null : result.validatorHashPrefix,
+      bodySha256: result.bodySha256 === undefined ? null : result.bodySha256,
+      bytesSent: result.bytesSent,
+      aborted: result.aborted,
+      redirect: result.redirect,
+      durationMs: result.durationMs,
+      budget: r7TraceBudget(result.budget),
+      writer: writerId,
+      pid,
+    };
+    if (result.syntheticId !== null && result.syntheticId !== undefined) event.syntheticId = result.syntheticId;
+    trace.record(event);
+    observations[action.tag] = r7Observation(result);
+  }
+  return observations;
+}
+
+// Merge one writer trace file into the main trace in that writer's seq order. Only request events are
+// copied; they already carry writer/pid, and the trace module re-validates the closed schema.
+function mergeR7WriterTrace(mainTrace, writerTracePath) {
+  const text = fs.readFileSync(writerTracePath, 'utf8');
+  for (const line of text.split('\n')) {
+    if (line.length === 0) continue;
+    const event = JSON.parse(line);
+    if (event.type === 'request') mainTrace.record(event);
+  }
+}
+
+async function runR7Probe({
+  plan, gate, secret, preflight, runId, traceFilePath, accessApprovalId, childEnv, simulateWriters, ca,
+}) {
+  const trace = createTrace({ filePath: traceFilePath, secret });
+  const tracePhase = `${PHASE3_LIVE_READINESS} approval=${accessApprovalId}`;
+  trace.record({
+    type: 'run', planId: plan.planId, mode: 'live', phase: tracePhase,
+  });
+  const cleanup = [];
+  const quarantine = [];
+  let mainSeq = 0;
+  let stop = null;
+  let completedN5 = false;
+
+  const obs = {
+    n0: { pass: false },
+    n1: { pass: false, segments: [] },
+    n2: { pass: false, missing: false, changed: false },
+    n3: { complete: false, completeAt: null },
+    n4: {
+      pass: false, staleAccepted: false, staleStatus: null, headDelay: 0,
+    },
+    n5: { pass: false, torn: false },
+    n6: { pass: false, changed: false, missing: false },
+    n7: {
+      cleanupVerified: false, cleanupOk: false, children: null, finalStatus: null,
+    },
+    stop: null,
+    completedN5: false,
+  };
+
+  function halt(rule, stepId, detail = null) {
+    if (stop === null) stop = { rule: typeof rule === 'string' ? rule : 'REFUSED', step: stepId, detail };
+  }
+
+  function classifyR7(stepId, result, authenticated = true) {
+    if (result.redirect === true) { halt('REDIRECT', stepId); return; }
+    if (result.error) {
+      halt(isTlsError(result.error) ? 'TLS_OR_HOST' : 'SERVER_ERROR', stepId,
+        typeof result.error.code === 'string' ? result.error.code : null);
+      return;
+    }
+    if (authenticated && (result.status === 401 || result.status === 403)) { halt('UNEXPECTED_401', stepId); return; }
+    if (result.status === 429) { halt('THROTTLE', stepId); return; }
+    if (Number.isInteger(result.status) && result.status >= 500) halt('SERVER_ERROR', stepId);
+  }
+
+  // The writer processes report their observations back; the main process still owns STOP
+  // classification, so a redirect, auth failure, throttle, server error or lost transport in a
+  // writer round stops the run exactly like the same status on a main-process request.
+  function classifyWriterRound(stepId, specs) {
+    for (const spec of specs) {
+      if (stop !== null) return;
+      for (const observation of Object.values(spec.observations || {})) {
+        const status = observation.status;
+        if (status === null || status === undefined) { halt('SERVER_ERROR', stepId, 'WRITER_STATUS_NULL'); return; }
+        if (status >= 300 && status < 400) { halt('REDIRECT', stepId); return; }
+        if (status === 401 || status === 403) { halt('UNEXPECTED_401', stepId); return; }
+        if (status === 429) { halt('THROTTLE', stepId); return; }
+        if (status >= 500) { halt('SERVER_ERROR', stepId); return; }
+      }
+    }
+  }
+
+  async function request(stepId, fields, options = {}) {
+    if (stop !== null) return null;
+    const label = options.label === undefined ? null : options.label;
+    const authenticated = options.authenticated !== false;
+    let result;
+    try {
+      result = await gate.request(fields);
+    } catch (error) {
+      if (!(error instanceof GateRefusal) && !(error instanceof BudgetRefusal)) throw error;
+      trace.record({
+        type: 'refusal', step: stepId, method: String(fields.method), code: error.code || 'REFUSED',
+      });
+      halt(error.code || 'REFUSED', stepId, typeof error.code === 'string' ? error.code : null);
+      return null;
+    }
+    mainSeq += 1;
+    const event = {
+      type: 'request',
+      step: stepId,
+      seq: mainSeq,
+      method: result.method,
+      pathTemplate: result.pathTemplate,
+      status: result.status,
+      validatorHashPrefix: result.validatorHashPrefix === undefined ? null : result.validatorHashPrefix,
+      bodySha256: result.bodySha256 === undefined ? null : result.bodySha256,
+      bytesSent: result.bytesSent,
+      aborted: result.aborted,
+      redirect: result.redirect,
+      durationMs: result.durationMs,
+      budget: r7TraceBudget(result.budget),
+    };
+    const syntheticId = label === null ? result.syntheticId : label;
+    if (syntheticId !== null && syntheticId !== undefined) event.syntheticId = syntheticId;
+    trace.record(event);
+    classifyR7(stepId, result, authenticated);
+    return result;
+  }
+
+  async function runSimulatedWriterRound(stepId, specs) {
+    const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'p0store-r7-'));
+    const pids = { 1: process.pid, 2: process.pid + 1 };
+    try {
+      await Promise.allSettled(specs.map(async (spec) => {
+        const writerTracePath = path.join(scratch, `writer-${spec.writerId}.jsonl`);
+        const writerTrace = createTrace({ filePath: writerTracePath, secret });
+        writerTrace.record({
+          type: 'run', planId: plan.planId, mode: 'live', phase: `${tracePhase} writer=${spec.writerId}`,
+        });
+        try {
+          spec.observations = await executeR7WriterActions({
+            gate,
+            trace: writerTrace,
+            writerId: spec.writerId,
+            pid: pids[spec.writerId],
+            stepId,
+            actions: spec.actions,
+          });
+        } finally {
+          writerTrace.close();
+        }
+        spec.tracePath = writerTracePath;
+        spec.pid = pids[spec.writerId];
+      })).then((settled) => {
+        const failure = settled.find((entry) => entry.status === 'rejected');
+        if (failure !== undefined) throw failure.reason;
+      });
+      for (const spec of specs) mergeR7WriterTrace(trace, spec.tracePath);
+      return specs;
+    } finally {
+      fs.rmSync(scratch, { recursive: true, force: true });
+    }
+  }
+
+  async function runProcessWriterRound(stepId, specs) {
+    const barrierDir = fs.mkdtempSync(path.join(os.tmpdir(), 'p0store-r7-'));
+    const children = [];
+    try {
+      if (ca !== null) {
+        fs.writeFileSync(path.join(barrierDir, 'ca.pem'), Buffer.isBuffer(ca) ? ca : Buffer.from(String(ca)));
+      }
+      for (const spec of specs) {
+        const tracePath = path.join(barrierDir, `writer-${spec.writerId}.jsonl`);
+        const readyPath = path.join(barrierDir, `ready-${spec.writerId}.json`);
+        const goPath = path.join(barrierDir, `go-${spec.writerId}`);
+        const resultPath = path.join(barrierDir, `result-${spec.writerId}.json`);
+        fs.writeFileSync(path.join(barrierDir, `writer-${spec.writerId}.json`), JSON.stringify({
+          plan,
+          writerId: spec.writerId,
+          stepId,
+          budgetTokens: spec.actions.length,
+          barrierDir,
+          tracePath,
+          readyPath,
+          goPath,
+          resultPath,
+          timeoutMs: DEFAULT_BARRIER_TIMEOUT_MS,
+          actions: spec.actions,
+        }));
+        spec.tracePath = tracePath;
+        spec.resultPath = resultPath;
+        spec.readyPath = readyPath;
+        spec.goPath = goPath;
+      }
+      // The parent remains the single budget authority: it pays exactly for the tokens it delegates
+      // to the writer processes before either child can spend one. The children get exact per-writer
+      // budgets, so an asymmetric round (N4: A 9, B 2) never over-reserves the parent.
+      for (const spec of specs) {
+        for (let index = 0; index < spec.actions.length; index += 1) gate.budget.tryAcquire('normal');
+      }
+      for (const spec of specs) {
+        children.push(spawn(process.execPath, [SELF_PATH, 'r7-writer', path.join(barrierDir, `writer-${spec.writerId}.json`)], {
+          stdio: 'ignore', windowsHide: true, env: childEnv,
+        }));
+      }
+      const ready = await Promise.all(specs.map((spec, index) => waitForFileOrExit(spec.readyPath, children[index])));
+      if (!ready.every(Boolean)) {
+        halt('R7_WRITER_BARRIER', stepId, 'WRITER_NOT_READY');
+        return null;
+      }
+      for (const spec of specs) fs.writeFileSync(spec.goPath, 'go');
+      const exits = await Promise.all(children.map((child) => waitForExit(child)));
+      if (!exits.every((exit) => exit.ok)) {
+        halt('R7_WRITER_BARRIER', stepId, 'WRITER_EXIT');
+        return null;
+      }
+      for (const spec of specs) {
+        const parsed = JSON.parse(fs.readFileSync(spec.resultPath, 'utf8'));
+        if (parsed.error !== undefined && parsed.error !== null) {
+          halt('R7_WRITER_ERROR', stepId, String(parsed.error).slice(0, 200));
+          return null;
+        }
+        spec.observations = parsed.observations;
+        spec.pid = parsed.pid;
+        mergeR7WriterTrace(trace, spec.tracePath);
+      }
+      return specs;
+    } finally {
+      for (const child of children) { if (child.exitCode === null) child.kill(); }
+      fs.rmSync(barrierDir, { recursive: true, force: true });
+    }
+  }
+
+  async function writerRound(stepId, specs) {
+    if (stop !== null) return null;
+    try {
+      if (simulateWriters === true) return await runSimulatedWriterRound(stepId, specs);
+      return await runProcessWriterRound(stepId, specs);
+    } catch (error) {
+      if (error instanceof GateRefusal || error instanceof BudgetRefusal) {
+        halt(error.code || 'REFUSED', stepId, typeof error.code === 'string' ? error.code : null);
+      } else {
+        halt('R7_WRITER_ERROR', stepId, 'WRITER_EXCEPTION');
+      }
+      return null;
+    }
+  }
+
+  const segments = plan.files.filter((file) => file.id.startsWith('SEG'));
+  const segmentBodies = new Map();
+  const segmentState = new Map();
+
+  function ownerOf(file) {
+    return file.id.startsWith('SEGA') ? 1 : 2;
+  }
+
+  function segmentBody(file) {
+    if (!segmentBodies.has(file.id)) {
+      segmentBodies.set(file.id, Buffer.from(JSON.stringify({
+        synthetic: true,
+        owner: ownerOf(file),
+        segment: file.id,
+        nonce: crypto.randomBytes(16).toString('hex'),
+        pad: 'p'.repeat(1800),
+      })));
+    }
+    return segmentBodies.get(file.id);
+  }
+
+  // ---- N0: R3-R5 preflight plus the run-directory and devices collections -------------------
+  const optionsProbe = await request('N0', { method: 'OPTIONS', target: 'probe-parent', auth: false }, { authenticated: false });
+  const unauthProof = await request('N0', { method: 'PROPFIND', target: 'probe-parent', depth: '0', auth: false }, { authenticated: false });
+  const authProof = await request('N0', { method: 'PROPFIND', target: 'probe-parent', depth: '0' });
+  if (stop === null) {
+    if (!optionsProbe || optionsProbe.status !== 401) halt('PRECONDITION_PARENT_MISSING', 'N0', 'OPTIONS_NOT_401');
+    else if (!unauthProof || unauthProof.status !== 401) halt('PRECONDITION_PARENT_MISSING', 'N0', 'PROPFIND_NOT_401');
+    else if (!authProof || authProof.status === 401) halt('UNEXPECTED_401', 'N0');
+    else if (authProof.status !== 207) halt('PRECONDITION_PARENT_MISSING', 'N0', 'PROPFIND_NOT_207');
+  }
+  if (stop === null) {
+    const runDirectory = await request('N0', { method: 'MKCOL', target: 'run-directory' });
+    if (!runDirectory || runDirectory.status !== 201) halt('PRECONDITION_RUN_DIR', 'N0', 'RUN_DIRECTORY');
+  }
+  if (stop === null) {
+    for (const directory of plan.directories) {
+      const made = await request('N0', { method: 'MKCOL', path: `${plan.pathPrefix}${directory}` }, { label: directory });
+      if (!made || made.status !== 201) { halt('PRECONDITION_RUN_DIR', 'N0', directory); break; }
+    }
+  }
+  obs.n0.pass = stop === null;
+
+  // ---- N1: each writer creates three unique-name segments and reads every one back ----------
+  if (stop === null) {
+    const specs = [1, 2].map((writerId) => {
+      const owned = segments.filter((file) => ownerOf(file) === writerId);
+      const actions = [];
+      for (const file of owned) {
+        actions.push({
+          op: 'put', fileId: file.id, ifNoneMatch: '*', bodyBase64: segmentBody(file).toString('base64'), tag: `${file.id}.put`,
+        });
+        actions.push({ op: 'get', fileId: file.id, tag: `${file.id}.get` });
+      }
+      return { writerId, actions, observations: null };
+    });
+    const done = await writerRound('N1', specs);
+    if (done !== null && stop === null) classifyWriterRound('N1', done);
+    if (done !== null && stop === null) {
+      const byWriter = new Map(done.map((spec) => [spec.writerId, spec.observations]));
+      let pass = true;
+      for (const file of segments) {
+        const observations = byWriter.get(ownerOf(file));
+        const bodyHash = sha256Hex(segmentBody(file));
+        const put = observations ? observations[`${file.id}.put`] : null;
+        const read = observations ? observations[`${file.id}.get`] : null;
+        const good = Boolean(put && is2xx(put.status) && read && read.status === 200 && read.bodySha256 === bodyHash);
+        obs.n1.segments.push({
+          fileId: file.id,
+          writer: ownerOf(file),
+          putStatus: put ? put.status : null,
+          readStatus: read ? read.status : null,
+          readback: good,
+        });
+        if (!good) { pass = false; continue; }
+        segmentState.set(file.id, { sha256: bodyHash, etag: read.etag });
+      }
+      obs.n1.pass = pass && segmentState.size === segments.length;
+    }
+  }
+
+  // ---- N2: main re-reads every acknowledged segment -----------------------------------------
+  if (stop === null) {
+    let pass = true;
+    let missing = false;
+    let changed = false;
+    for (const file of segments) {
+      const read = await request('N2', { method: 'GET', fileId: file.id });
+      if (stop !== null) break;
+      const state = segmentState.get(file.id);
+      if (!read || read.status !== 200) { missing = true; pass = false; continue; }
+      if (state && read.bodySha256 !== state.sha256) { changed = true; pass = false; }
+    }
+    obs.n2.missing = missing;
+    obs.n2.changed = changed;
+    obs.n2.pass = pass && stop === null;
+  }
+
+  // ---- N3: listing completeness at t = 0 / 2 s / 10 s, stopping at the first complete round --
+  if (stop === null) {
+    const t0 = Date.now();
+    for (const delay of plan.timing.readAfterWriteMs) {
+      const wait = delay - (Date.now() - t0);
+      if (wait > 0) await sleep(wait);
+      let roundComplete = true;
+      for (const device of ['A', 'B']) {
+        const directory = `devices/${device}/ops`;
+        const listing = await request('N3', {
+          method: 'PROPFIND', path: `${plan.pathPrefix}${directory}`, depth: '1',
+        }, { label: directory });
+        if (stop !== null) break;
+        const hrefs = listing && listing.status === 207 ? parseHrefs(listing.body.toString('utf8')) : [];
+        const expected = segments.filter((file) => file.name.startsWith(`${directory}/`));
+        const listed = expected.every((file) => hrefs.some((href) => {
+          const clean = href.endsWith('/') ? href.slice(0, -1) : href;
+          return clean === `${plan.pathPrefix}${file.name}` || clean.endsWith(`/${file.name.split('/').pop()}`);
+        }));
+        if (!listing || listing.status !== 207 || !listed) roundComplete = false;
+      }
+      if (stop !== null) break;
+      if (roundComplete) { obs.n3.complete = true; obs.n3.completeAt = delay; break; }
+    }
+  }
+
+  // ---- N4: A creates and CAS-rewrites HEAD, B creates its own HEAD, A sends a stale write ----
+  let head = null;
+  let headB = null;
+  if (stop === null) {
+    const createBody = Buffer.from(JSON.stringify({ synthetic: true, writer: 1, head: 'A-create' }));
+    const rewriteBodies = [1, 2, 3].map((round) => Buffer.from(JSON.stringify({ synthetic: true, writer: 1, head: `A-rewrite-${round}` })));
+    const staleBody = Buffer.from(JSON.stringify({ synthetic: true, writer: 1, head: 'A-stale' }));
+    const headBBody = Buffer.from(JSON.stringify({ synthetic: true, writer: 2, head: 'B-create' }));
+    const specs = [
+      {
+        writerId: 1,
+        actions: [
+          {
+            op: 'put', fileId: 'HEADA', ifNoneMatch: '*', bodyBase64: createBody.toString('base64'), tag: 'HEADA.create',
+          },
+          { op: 'get', fileId: 'HEADA', tag: 'HEADA.read0' },
+          {
+            op: 'put', fileId: 'HEADA', ifMatchTag: 'HEADA.read0', bodyBase64: rewriteBodies[0].toString('base64'), tag: 'HEADA.put1',
+          },
+          { op: 'get', fileId: 'HEADA', tag: 'HEADA.read1' },
+          {
+            op: 'put', fileId: 'HEADA', ifMatchTag: 'HEADA.read1', bodyBase64: rewriteBodies[1].toString('base64'), tag: 'HEADA.put2',
+          },
+          { op: 'get', fileId: 'HEADA', tag: 'HEADA.read2' },
+          {
+            op: 'put', fileId: 'HEADA', ifMatchTag: 'HEADA.read2', bodyBase64: rewriteBodies[2].toString('base64'), tag: 'HEADA.put3',
+          },
+          { op: 'get', fileId: 'HEADA', tag: 'HEADA.read3' },
+          {
+            op: 'put', fileId: 'HEADA', ifMatchTag: 'HEADA.read0', bodyBase64: staleBody.toString('base64'), tag: 'HEADA.stale',
+          },
+        ],
+        observations: null,
+      },
+      {
+        writerId: 2,
+        actions: [
+          {
+            op: 'put', fileId: 'HEADB', ifNoneMatch: '*', bodyBase64: headBBody.toString('base64'), tag: 'HEADB.create',
+          },
+          { op: 'get', fileId: 'HEADB', tag: 'HEADB.read' },
+        ],
+        observations: null,
+      },
+    ];
+    const done = await writerRound('N4', specs);
+    if (done !== null && stop === null) classifyWriterRound('N4', done);
+    if (done !== null && stop === null) {
+      const a = done.find((spec) => spec.writerId === 1).observations;
+      const b = done.find((spec) => spec.writerId === 2).observations;
+      let pass = true;
+      const create = a['HEADA.create'];
+      const read0 = a['HEADA.read0'];
+      if (!create || !is2xx(create.status)) pass = false;
+      if (!read0 || read0.status !== 200 || read0.bodySha256 !== sha256Hex(createBody)
+        || typeof read0.etag !== 'string' || read0.etag.length === 0) {
+        pass = false;
+      } else {
+        head = { sha256: read0.bodySha256, etag: read0.etag };
+      }
+      for (let round = 1; pass && round <= 3; round += 1) {
+        const put = a[`HEADA.put${round}`];
+        const read = a[`HEADA.read${round}`];
+        if (!put || !is2xx(put.status)) { pass = false; break; }
+        if (!read || read.status !== 200 || read.bodySha256 !== sha256Hex(rewriteBodies[round - 1])
+          || typeof read.etag !== 'string' || read.etag.length === 0) {
+          pass = false;
+          break;
+        }
+        head = { sha256: read.bodySha256, etag: read.etag };
+      }
+      const headBCreate = b['HEADB.create'];
+      const headBRead = b['HEADB.read'];
+      if (!headBCreate || !is2xx(headBCreate.status) || !headBRead || headBRead.status !== 200
+        || typeof headBRead.etag !== 'string' || headBRead.etag.length === 0) {
+        pass = false;
+      } else {
+        headB = { sha256: headBRead.bodySha256, etag: headBRead.etag };
+      }
+      const stale = a['HEADA.stale'];
+      obs.n4.staleStatus = stale ? stale.status : null;
+      if (stale && is2xx(stale.status)) {
+        obs.n4.staleAccepted = true;
+      } else if (!stale || stale.status !== 412) {
+        pass = false;
+      }
+      // Main-process HEAD visibility at the same 0 / 2 s / 10 s schedule; a mismatch is retried
+      // within the bound, so a measurable but bounded delay is PARTIAL, not a failure.
+      let headDelay = null;
+      if (pass && head !== null && stop === null) {
+        const startedAt = Date.now();
+        for (const delay of plan.timing.readAfterWriteMs) {
+          const wait = delay - (Date.now() - startedAt);
+          if (wait > 0) await sleep(wait);
+          const mainRead = await request('N4', { method: 'GET', fileId: 'HEADA' });
+          if (stop !== null) break;
+          if (mainRead && mainRead.status === 200 && mainRead.bodySha256 === head.sha256) {
+            headDelay = delay;
+            if (typeof mainRead.etag === 'string' && mainRead.etag.length > 0) head.etag = mainRead.etag;
+            break;
+          }
+        }
+      }
+      if (headDelay === null) pass = false;
+      obs.n4.headDelay = headDelay === null ? 0 : headDelay;
+      obs.n4.pass = pass;
+    }
+  }
+
+  // ---- N5: A rewrites the 64 KiB HEAD while B reads it five times ---------------------------
+  if (stop === null && head !== null) {
+    const newBody = Buffer.alloc(65536, 0x6e);
+    const newHash = sha256Hex(newBody);
+    const oldHash = head.sha256;
+    const specs = [
+      {
+        writerId: 1,
+        actions: [{
+          op: 'put', fileId: 'HEADA', ifMatch: head.etag, bodyBase64: newBody.toString('base64'), tag: 'HEADA.torn-put',
+        }],
+        observations: null,
+      },
+      {
+        writerId: 2,
+        actions: [1, 2, 3, 4, 5].map((index) => ({ op: 'get', fileId: 'HEADA', tag: `HEADA.torn-read-${index}` })),
+        observations: null,
+      },
+    ];
+    const done = await writerRound('N5', specs);
+    if (done !== null && stop === null) classifyWriterRound('N5', done);
+    if (done !== null && stop === null) {
+      const a = done.find((spec) => spec.writerId === 1).observations;
+      const b = done.find((spec) => spec.writerId === 2).observations;
+      const put = a['HEADA.torn-put'];
+      let pass = Boolean(put && is2xx(put.status));
+      let torn = false;
+      for (let index = 1; index <= 5; index += 1) {
+        const read = b[`HEADA.torn-read-${index}`];
+        if (!read || read.status !== 200 || read.bytes === 0) { torn = true; pass = false; continue; }
+        if (read.bodySha256 !== oldHash && read.bodySha256 !== newHash) { torn = true; pass = false; continue; }
+        if (read.bodySha256 === newHash && typeof read.etag === 'string' && read.etag.length > 0) head.etag = read.etag;
+      }
+      obs.n5.torn = torn;
+      obs.n5.pass = pass && !torn;
+      completedN5 = true;
+    }
+  }
+
+  // ---- N6: the six segments are immutable ---------------------------------------------------
+  if (stop === null) {
+    let pass = true;
+    let changed = false;
+    let missing = false;
+    for (const file of segments) {
+      const read = await request('N6', { method: 'GET', fileId: file.id });
+      if (stop !== null) break;
+      const state = segmentState.get(file.id);
+      if (!read || read.status !== 200) { missing = true; pass = false; continue; }
+      if (!state || read.bodySha256 !== state.sha256) { changed = true; pass = false; }
+    }
+    obs.n6.changed = changed;
+    obs.n6.missing = missing;
+    obs.n6.pass = pass && stop === null;
+  }
+
+  // ---- N7: file deletes with observed validators, then deepest-first listed collections -----
+  if (stop === null) {
+    let cleanupOk = true;
+    const cleanupEntry = (fileId, action, status) => {
+      const result = status !== null && (is2xx(status) || status === 404) ? 'DELETED' : 'FAILED';
+      if (result !== 'DELETED') cleanupOk = false;
+      const entry = {
+        fileId, action, status, identity: 'CERTAIN', result,
+      };
+      cleanup.push(entry);
+      trace.record({ type: 'cleanup', ...entry });
+    };
+    const deleteFile = async (fileId, etag) => {
+      if (typeof etag !== 'string' || etag.length === 0) {
+        cleanupOk = false;
+        quarantine.push({ fileId, reason: 'NO_AUTHORITATIVE_VALIDATOR' });
+        trace.record({ type: 'quarantine', fileId, reason: 'NO_AUTHORITATIVE_VALIDATOR' });
+        const entry = {
+          fileId, action: 'NONE', status: null, identity: 'UNCERTAIN', result: 'QUARANTINED',
+        };
+        cleanup.push(entry);
+        trace.record({ type: 'cleanup', ...entry });
+        return;
+      }
+      const deleted = await request('N7', {
+        method: 'DELETE', fileId, ifMatch: etag, cleanup: true,
+      });
+      cleanupEntry(fileId, 'DELETE', deleted ? deleted.status : null);
+    };
+    for (const file of segments) {
+      if (stop !== null) break;
+      const state = segmentState.get(file.id);
+      await deleteFile(file.id, state ? state.etag : null);
+    }
+    if (stop === null) await deleteFile('HEADA', head ? head.etag : null);
+    if (stop === null) await deleteFile('HEADB', headB ? headB.etag : null);
+    const directories = [...plan.directories].sort((left, right) => {
+      const depth = right.split('/').length - left.split('/').length;
+      return depth !== 0 ? depth : right.localeCompare(left);
+    });
+    for (const directory of directories) {
+      if (stop !== null) break;
+      const deleted = await request('N7', {
+        method: 'DELETE', path: `${plan.pathPrefix}${directory}`, cleanup: true,
+      }, { label: directory });
+      cleanupEntry(directory, 'DELETE_COLLECTION', deleted ? deleted.status : null);
+    }
+    if (stop === null) {
+      const final = await request('N7', { method: 'PROPFIND', target: 'run-directory', depth: '1' });
+      const finalHrefs = final && final.status === 207 ? parseHrefs(final.body.toString('utf8')) : [];
+      const children = final && final.status === 207 ? childHrefs(finalHrefs, plan.runDirectory).length : null;
+      const gone = Boolean(final && final.status === 404);
+      obs.n7.cleanupOk = cleanupOk;
+      obs.n7.finalStatus = final ? final.status : null;
+      obs.n7.children = children;
+      obs.n7.cleanupVerified = cleanupOk && stop === null && (gone || (final && final.status === 207 && children === 0));
+    } else {
+      obs.n7.cleanupOk = cleanupOk;
+      obs.n7.cleanupVerified = false;
+    }
+  }
+
+  obs.completedN5 = completedN5;
+  obs.stop = stop;
+  const outcome = computeR7Verdict(obs);
+  const steps = R7_STEP_IDS.map((stepId) => outcome.steps[stepId]);
+  for (const stepResult of steps) {
+    const event = {
+      type: 'step', step: stepResult.step, status: stepResult.status, anomalies: [],
+    };
+    if (stepResult.reason !== null) event.reason = stepResult.reason;
+    trace.record(event);
+  }
+  if (stop !== null) {
+    const event = { type: 'stop', rule: stop.rule, step: stop.step };
+    if (typeof stop.detail === 'string' && stop.detail.length > 0) event.detail = stop.detail;
+    trace.record(event);
+  }
+  trace.record({
+    type: 'verdict', verdict: outcome.verdict, rule: outcome.rule, reasons: outcome.reasons,
+  });
+  trace.close();
+
+  return {
+    ok: true,
+    refused: false,
+    code: null,
+    planId: plan.planId,
+    mode: 'live',
+    phase: PHASE3_LIVE_READINESS,
+    runId,
+    preflight,
+    totals: planTotals(plan),
+    verdict: outcome.verdict,
+    rule: outcome.rule,
+    reasons: outcome.reasons,
+    unresolved: outcome.unresolved,
+    stop,
+    steps,
+    cleanup,
+    quarantine,
+    raceRounds: null,
+    gateStats: {
+      attempts: gate.stats.attempts,
+      egress: gate.stats.egress,
+      responses: gate.stats.responses,
+      refusals: gate.stats.refusals,
+      aborted: gate.stats.aborted,
+      redirects: gate.stats.redirects,
+      bytesSent: gate.stats.bytesSent,
+    },
+    budget: gate.budget.snapshot(),
+    trace: trace.records(),
+    r7: obs,
+  };
+}
+
 export async function runProbe(options = {}) {
   const live = options.live === true;
   const env = options.env === undefined ? process.env : options.env;
@@ -241,6 +963,7 @@ export async function runProbe(options = {}) {
   const transport = options.transport;
   const allowTestHooks = options.allowTestHooks === true;
   const simulateRace = options.simulateRace === true && allowTestHooks;
+  const simulateWriters = options.simulateWriters === true && allowTestHooks;
   const runtime = options.runtime === undefined
     ? { version: process.version, arch: process.arch }
     : {
@@ -284,6 +1007,12 @@ export async function runProbe(options = {}) {
     return { ...refusal(error), planId: plan.planId };
   }
 
+  // The writer children (L6 and R7) inherit the environment, so an explicit env object passed to
+  // runProbe is merged over the current process environment for them. The credential is never
+  // written to a file.
+  const childEnv = { ...process.env, ...(env !== null && typeof env === 'object' ? env : {}) };
+  delete childEnv.NODE_TEST_CONTEXT;
+
   let gate;
   try {
     gate = createGate({ plan, secret, ca, transport, allowTestHooks });
@@ -291,15 +1020,18 @@ export async function runProbe(options = {}) {
     return { ...refusal(error), planId: plan.planId };
   }
 
+  if (plan.probeKind === 'per-device') {
+    return runR7Probe({
+      plan, gate, secret, preflight, runId, traceFilePath, accessApprovalId,
+      childEnv, simulateWriters, ca,
+    });
+  }
+
   const trace = createTrace({ filePath: traceFilePath, secret });
   const tracePhase = plan.mode === 'live'
     ? `${PHASE3_LIVE_READINESS} approval=${accessApprovalId}`
     : PHASE1_LOCAL_MOCK_ONLY;
   trace.record({ type: 'run', planId: plan.planId, mode: live ? 'live' : 'local-mock', phase: tracePhase });
-  // The L6 writer children inherit the environment, so an explicit env object passed to runProbe is
-  // merged over the current process environment for them. The credential is never written to a file.
-  const childEnv = { ...process.env, ...(env !== null && typeof env === 'object' ? env : {}) };
-  delete childEnv.NODE_TEST_CONTEXT;
 
   const ctx = {
     plan,
@@ -1377,6 +2109,77 @@ function waitForExit(child, timeoutMs = DEFAULT_BARRIER_TIMEOUT_MS) {
   });
 }
 
+// Child-process entry for one R7 writer. It reads its configuration file (which never contains the
+// credential), builds its own gate with an exact delegated budget, writes its own trace file, waits at
+// the local barrier and then executes its declarative action list. The parent merges that trace file
+// into the main trace with this process's real pid.
+async function r7WriterMain() {
+  const configPath = process.argv[3];
+  let config = null;
+  let trace = null;
+  try {
+    config = JSON.parse(fs.readFileSync(configPath, 'utf8'));
+    // The parent resolved the live run id before spawning the writer. That resolved object cannot be
+    // re-validated by the committed-live-plan loader (which requires the {runId} placeholder and a
+    // null run id), so it is trusted directly here; the parent authorized the exact host, port,
+    // prefix and run id before any child existed.
+    const resolvedLivePlan = config.plan
+      && config.plan.mode === 'live'
+      && typeof config.plan.runId === 'string'
+      && /^[0-9a-f]{32}$/.test(config.plan.runId);
+    const plan = resolvedLivePlan ? config.plan : validatePlan(config.plan, {});
+    const ca = fs.existsSync(path.join(config.barrierDir, 'ca.pem'))
+      ? fs.readFileSync(path.join(config.barrierDir, 'ca.pem'))
+      : null;
+    const secret = loadSecret(plan, process.env);
+    const budget = new Budget({
+      maxRequests: config.budgetTokens,
+      reservedCleanup: 0,
+      windowMs: plan.budget.windowMs,
+    });
+    const gate = createGate({ plan, secret, ca, budget });
+    trace = createTrace({ filePath: config.tracePath, secret });
+    trace.record({
+      type: 'run', planId: plan.planId, mode: 'live', phase: `${PHASE3_LIVE_READINESS} writer=${config.writerId}`,
+    });
+    fs.writeFileSync(config.readyPath, JSON.stringify({ pid: process.pid, writerId: config.writerId }));
+    const released = await waitForFile(config.goPath, config.timeoutMs);
+    if (!released) {
+      trace.close();
+      fs.writeFileSync(config.resultPath, JSON.stringify({
+        pid: process.pid, writerId: config.writerId, error: 'BARRIER_TIMEOUT',
+      }));
+      return 3;
+    }
+    const observations = await executeR7WriterActions({
+      gate,
+      trace,
+      writerId: config.writerId,
+      pid: process.pid,
+      stepId: config.stepId,
+      actions: config.actions,
+    });
+    trace.close();
+    fs.writeFileSync(config.resultPath, JSON.stringify({
+      pid: process.pid, writerId: config.writerId, observations,
+    }));
+    return 0;
+  } catch (error) {
+    if (trace !== null) {
+      try { trace.close(); } catch { /* best effort */ }
+    }
+    const message = error instanceof Error ? `${error.code || error.name}: ${error.message}` : String(error);
+    try {
+      if (config && typeof config.resultPath === 'string') {
+        fs.writeFileSync(config.resultPath, JSON.stringify({
+          pid: process.pid, writerId: config.writerId, error: message.slice(0, 200),
+        }));
+      }
+    } catch { /* best effort */ }
+    return 2;
+  }
+}
+
 // Child-process entry for one L6 writer. It reads its configuration file (which never contains the
 // credential), builds its own gate with a delegated 2-request budget, reads the validator, waits at
 // the local barrier, performs the conditional PUT and records both its OS pid and the outcome.
@@ -1472,6 +2275,9 @@ function parseArgs(args) {
 async function main() {
   if (process.argv[2] === 'race-writer') {
     return raceWriterMain();
+  }
+  if (process.argv[2] === 'r7-writer') {
+    return r7WriterMain();
   }
   const args = parseArgs(process.argv.slice(2));
   if (args.error) {

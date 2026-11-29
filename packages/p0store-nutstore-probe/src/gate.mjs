@@ -343,9 +343,13 @@ export function createGate(options = {}) {
   });
   const fileById = new Map(plan.files.map((file) => [file.id, file]));
   const fileByPath = new Map(plan.files.map((file) => [plan.pathPrefix + file.name, file]));
+  const r7 = plan.probeKind === 'per-device';
+  const r7Directories = new Set((plan.directories || []).map((dir) => `${pinned.prefix}${dir}`));
 
   const state = {
     mkcolDone: false,
+    r7Mkcol: new Set(),
+    r7DeletedCollections: new Set(),
     created: new Map(), // concrete path -> { fileId, bytes, etag }
     committedBytes: 0,
     writers: new Set(),
@@ -438,6 +442,10 @@ export function createGate(options = {}) {
         if (request.ifMatch !== undefined && request.ifMatch !== null) refuse('CONDITION_NOT_ALLOWED', 'PROPFIND If-Match');
         if (request.ifNoneMatch !== undefined && request.ifNoneMatch !== null) refuse('CONDITION_NOT_ALLOWED', 'PROPFIND If-None-Match');
         if (resolved.path === pinned.probeParent && request.depth !== '0') refuse('PROPFIND_PARENT_DEPTH_INVALID');
+        if (r7 && resolved.path !== pinned.probeParent && resolved.path !== pinned.runDirectory && !resolved.file) {
+          if (!r7Directories.has(resolved.path)) refuse('R7_DIRECTORY_NOT_LISTED', resolved.path);
+          if (request.depth !== '1') refuse('R7_DIRECTORY_DEPTH', String(request.depth));
+        }
         return;
       }
       case 'GET':
@@ -461,6 +469,23 @@ export function createGate(options = {}) {
         return;
       }
       case 'MKCOL': {
+        if (r7) {
+          const allowed = resolved.path === pinned.runDirectory || r7Directories.has(resolved.path);
+          if (!allowed) refuse('MKCOL_NOT_RUN_DIRECTORY', resolved.path);
+          if (resolved.path === pinned.runDirectory) {
+            if (state.mkcolDone) refuse('MKCOL_ALREADY_DONE');
+            state.mkcolDone = true;
+          } else {
+            if (!state.mkcolDone) refuse('MKCOL_RUN_DIR_FIRST');
+            if (state.r7Mkcol.has(resolved.path)) refuse('MKCOL_ALREADY_DONE');
+            state.r7Mkcol.add(resolved.path);
+          }
+          assertNoBody(request);
+          if (request.depth !== undefined && request.depth !== null) refuse('DEPTH_NOT_ALLOWED', 'MKCOL');
+          if (request.ifMatch !== undefined && request.ifMatch !== null) refuse('CONDITION_NOT_ALLOWED', 'MKCOL If-Match');
+          if (request.ifNoneMatch !== undefined && request.ifNoneMatch !== null) refuse('CONDITION_NOT_ALLOWED', 'MKCOL If-None-Match');
+          return;
+        }
         if (request.path !== undefined && request.path !== null && request.path !== pinned.runDirectory) {
           refuse('MKCOL_NOT_RUN_DIRECTORY', String(request.path));
         }
@@ -473,6 +498,22 @@ export function createGate(options = {}) {
         return;
       }
       case 'DELETE': {
+        if (r7 && r7Directories.has(resolved.path)) {
+          if (request.cleanup !== true) refuse('R7_COLLECTION_DELETE_NOT_CLEANUP', resolved.path);
+          // Deepest first: a listed parent may only be deleted once every listed descendant has
+          // already been deleted in this run. Cleanup of an unknown collection stays refused.
+          for (const candidate of r7Directories) {
+            if (candidate !== resolved.path
+              && candidate.startsWith(`${resolved.path}/`)
+              && !state.r7DeletedCollections.has(candidate)) {
+              refuse('R7_COLLECTION_DELETE_ORDER', candidate);
+            }
+          }
+          if (request.depth !== undefined && request.depth !== null) refuse('DELETE_DEPTH_FORBIDDEN', 'R7 collection DELETE');
+          assertNoBody(request);
+          if (request.ifMatch !== undefined && request.ifMatch !== null) refuse('CONDITION_NOT_ALLOWED', 'R7 collection DELETE If-Match');
+          return;
+        }
         if (resolved.path === pinned.runDirectory || resolved.path === pinned.probeParent || !resolved.file) {
           refuse('DELETE_NOT_PERMITTED_PATH', resolved.path);
         }
@@ -607,6 +648,12 @@ export function createGate(options = {}) {
           state.created.delete(canonical);
           state.committedBytes -= previous.bytes;
         }
+      }
+      // A listed R7 collection counts as deleted for the deepest-first rule only after the server
+      // acknowledged the DELETE (any 2xx), or reported it already gone (404).
+      if (method === 'DELETE' && r7 && r7Directories.has(canonical) && result.status !== null
+        && ((result.status >= 200 && result.status < 300) || result.status === 404)) {
+        state.r7DeletedCollections.add(canonical);
       }
       const body = Buffer.isBuffer(result.body) ? result.body : Buffer.alloc(0);
       return {
