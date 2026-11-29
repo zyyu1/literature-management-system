@@ -41,3 +41,6 @@ Status: **`ACCESS02_RUN3_REQUEST_READY`**.
 - **Outcome handling:** as in A98 §4. Execution attaches the redacted files, independent QA re-derives the verdict offline, and Design rules under A90 §6/§10.
 
 G6 for anything beyond this one run, and G7, remain NOT_AUTHORIZED. P0-STORE stays BLOCKED until the Design verdict.
+
+## 4. DEC-51 outcome (2026-11-29, user, clickable)
+**The user approved and chose to run it now ("批准，现在运行").** Approval `P0STORE-ACCESS-02-20261129-67a3ee7` covers **one** live run of exact `67a3ee791784708d40043c7684f958dee19884ba`. The operator is the user, using `run3.ps1`. There is no retry and no second run. G6 beyond this run, and G7, stay NOT_AUTHORIZED.
