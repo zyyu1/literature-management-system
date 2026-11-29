@@ -32,3 +32,7 @@ You tell Design only: "U1–U7 done", the WebDAV address (U3, not secret), and t
 
 ## 4. Mandatory change before any live run (A92 DEC-35)
 Add verdict `INCONCLUSIVE` to the probe: any STOP or unresolvable outcome **before L6 completes all 5 rounds** without NO-GO evidence must output `INCONCLUSIVE` (not `PARTIAL`); `PARTIAL` only when L2, L5, L6 and L7 passed. Verdict output must also always list the first failing/limiting step's own reason before any later STOP reason. Small Execution slice on the same package, normal G2 + targeted independent G3 (verdict matrix + mutants for the new rule). Until accepted, any tool output `PARTIAL` with `unresolved: true` is read as INCONCLUSIVE.
+
+
+## U8 (added by A106, 2026-11-29)
+Before run 3: in the Nutstore web UI of the **test account**, create an empty top-level folder named exactly `LMS-P0STORE`. The probe only creates `/LMS-P0STORE/<runId>/` and never its parent. Status: ☐ (user).
