@@ -13,6 +13,9 @@ Authority: [A105](../../architecture/D007_A105_P0STORE_R4_R41_G4_PASS_LOCAL.md),
 | Operator | **the user**, A59 Windows, non-elevated PowerShell, pinned Node v22.23.5 x64 by full path |
 | Account | the same empty disposable test account; a **newly generated** app password (the run-1 one must already be revoked) |
 
+## Script alternative (rev 3a, same steps automated)
+[`run2.ps1`](run2.ps1) performs lines 1–21 with the same checks: non-elevated, exact SHA, clean tree, pinned Node v22.23.5 x64 + hash (auto-search or `-NodePath`), a one-run marker, the masked password prompt, clearing the env vars and a leak scan that reports counts only. Run it with `powershell -ExecutionPolicy Bypass -File .\run2.ps1`. You may put the e-mail in `-Email` (or in your local copy only); otherwise it asks for it. Then the only prompt is the app password. It is the same one run under the same approval: never run both the script and the manual lines.
+
 ## Before you start
 - In Nutstore web → Account info → Security options → Third-party application management: make sure the run-1 app password is **deleted**, then **generate a new one** (any name, e.g. `lms-p0store-2`). Keep it only on screen or in your password manager.
 - You need: the **account e-mail** (the Nutstore login of the test account) and the **new app password**. Neither is ever typed into any Claude window.
