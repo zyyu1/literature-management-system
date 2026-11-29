@@ -62,3 +62,14 @@ The test account's local client syncs `LMS-P0STORE`. The app vault folder must e
 - **Q2:** the merge unit is the whole note; there is no automatic text merge.
 - **Q3:** the app's Nutstore vault folder is **excluded from the desktop sync client**. Only the app reads and writes it, over WebDAV.
 - **Q4:** write the R7 probe spec next: [R7_PER_DEVICE_PROBE](../handoffs/P0-STORE/R7_PER_DEVICE_PROBE.md).
+
+## 8. User requirement (2026-11-29 15:21): resolve on any device
+Each computer writes only its own versions. **A conflict can be resolved on any device**, by merging or by overwriting with one side. The model supports this without breaking the single-writer rule:
+- **Resolution op.** The resolving device writes a `resolve` op in **its own** `ops/`, so no shared file is touched. The op carries:
+  - `parents`: every conflicting head version, for example `[vA, vB]`;
+  - `choice`: either `merge`, with the user-edited merged content, or `keep:<version>`, meaning overwrite with that side;
+  - the resulting content or its hash.
+- **Effect on other devices.** Every device that reads this op sees a new version whose parents cover all the conflicting heads. The note fast-forwards to the resolution and the conflict marker disappears everywhere.
+- **Nothing is deleted.** "Overwrite" only makes the chosen side current. The discarded version stays in history until compaction, so it can be recovered.
+- **Two devices resolving the same conflict at the same time.** Both resolutions share the same parents, so this is simply a new conflict between the two resolutions. Both are kept and shown again; nothing is lost. This case is expected to be rare.
+- **No new storage capability is needed.** It is a normal op write, already covered by R7 N1/N2/N6.
