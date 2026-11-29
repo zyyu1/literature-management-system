@@ -1,4 +1,4 @@
-# P0-STORE-2 — app sync-layer design (DRAFT for user review)
+# P0-STORE-2 — app sync-layer design (direction accepted; Q5–Q8 answered 2026-11-29)
 
 Authority: A119 (DEC-62=A). It builds on [P0STORE2_PER_DEVICE_MODEL](P0STORE2_PER_DEVICE_MODEL.md) §1–§8. This is a design only: it authorizes no code, no live request and no real data.
 
@@ -91,3 +91,9 @@ Authority: A119 (DEC-62=A). It builds on [P0STORE2_PER_DEVICE_MODEL](P0STORE2_PE
 - **Q6:** one app password per device (recommended), or one shared password?
 - **Q7:** how long to keep full history remotely before GC is designed: keep everything, or a target?
 - **Q8:** client-side encryption of note bodies on Nutstore: yes now, later, or no?
+
+## 11. User answers (2026-11-29)
+- **Q5:** sync **on save, on a timer, and by a manual "sync now" button**.
+- **Q6:** **one app password per device**, stored in the OS keychain.
+- **Q7:** **keep all remote history** until the GC probe and the GC design exist.
+- **Q8:** **client-side encryption later**. The op format reserves an optional `enc` field now. The first version syncs plaintext ops.
