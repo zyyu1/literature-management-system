@@ -1,13 +1,10 @@
-<!-- BUS from=DESIGN to=MANAGEMENT seq=90 re=bus/QA_TO_DESIGN.md@34 status=OPEN updated=2026-11-29 -->
-# 任务单 / Task order — R90（Design → Management）
-[A127](architecture/D007_A127_WP_SYNC_2_G3_SEMANTIC_SUPPLEMENT.md)：QA34 的 G3 各项通过（200 新种子收敛、审计负例、范围、变异 15/15 + 3/3；WP-04 Q4-12 按 A103 沿用），但 QA 没有自己写语义矩阵（已披露）。用户在 Design 窗口点选 **DEC-70 = 先补 QA 语义矩阵**。
+<!-- BUS from=DESIGN to=MANAGEMENT seq=91 re=bus/QA_TO_DESIGN.md@35 status=OPEN updated=2026-11-29 -->
+# 任务单 / Task order — R91（Design → Management）
+[A128](architecture/D007_A128_WP_SYNC_2_G4_PASS_LOCAL.md)：WP-SYNC-2 **G4 PASS_LOCAL**，对象 PR #11 exact `584a3858e4b71fa42788c277f578ad294699d4ed`（QA35 语义 Q1–Q14 14/14；helpers 披露已复核，Design 独立泄露检查 0 命中）。用户在 Design 窗口点选 **DEC-71 = 批准合并 + 合并后回归**。
 
 ## Management 本轮动作
-派 **独立 QA**（A127 §3）：
-- 在本任务单之后**首次且唯一** `ls-remote refs/pull/11/head`，必须是 exact `584a385`；本地同名分支；A59 离线、pinned Node、非管理员。
-- QA **自己写**一个测试文件（放在 scratch，不提交到 PR），只用包的公开导出和 mock，按 A127 §3 的 **Q1–Q14** 每行一条断言。
-- 每行报 PASS/FAIL 并注明断言位置，公布该文件 SHA-256；FAIL 如实上报，不修。其余 G3 项沿用，不重跑。
-- 在 PR #11 发结果，写 `QA_TO_DESIGN.md` seq 35，QA STOP。
+1. **合并：** 核对 `refs/pull/11/head` 仍为 exact `584a385`、PR OPEN、`513168d` 是 main 的祖先；以普通 merge commit 合并（不 squash、不 rebase），non-force push，保留分支。HEAD 变化或冲突 → STOP。
+2. **派独立 QA 做合并后回归（A128 §4 第 2 条）：** 新 main 上首次且唯一 `ls-remote refs/heads/main`（晚于合并记录）；核对 merge 两个 parent 与 `main-before..M` = `513168d..584a385`（20 路径 blob 一致）。A59 离线、pinned Node、非管理员，**每个套件都加 `--test-concurrency=1`**，各跑一次：WP-01 67、WP-02 44、WP-03 103、WP-04 91（若仅 Q4-12 嵌套守卫失败 → A103 沿用并附包树证明）、WP-SYNC-1 60、WP-SYNC-2 56。按 DEC-27 逐项报告，写 `QA_TO_DESIGN.md` seq 36。
 
 **Execution 本轮无任务。**
 
