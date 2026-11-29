@@ -1,5 +1,7 @@
 # D007 — Architecture and Deployment Governance (D007-A33 / D007-A38 G4 partial)
 
+**D007-A127 WP-SYNC-2 G3 RECEIVED, SEMANTIC SUPPLEMENT — 2026-11-29:** [A127](D007_A127_WP_SYNC_2_G3_SEMANTIC_SUPPLEMENT.md): QA34 at exact `584a385`: 56/56, 60/60, upstream with A103 carry, 200 new seeds converge, audit 4 negatives, mutants 15/15 + 3/3. QA's own semantic matrix was not written (disclosed); DEC-70=A requires a 14-row QA semantic supplement before G4.
+
 **D007-A126 WP-SYNC-2 G2 ACCEPTED — 2026-11-29:** [A126](D007_A126_WP_SYNC_2_G2_ACCEPTED.md): PR #11 exact `584a3858e4b71fa42788c277f578ad294699d4ed`: 56/56, WP-SYNC-1 60/60 (additive `restoreLocal`), upstream 67/44/103/91, audit + 4 negatives, mutants 15/15, 200 seeds converge; Design re-ran on Linux. DEC-69=A releases targeted G3.
 
 **D007-A125 WP-SYNC-2 DISPATCHED — 2026-11-29:** [A125](D007_A125_WP_SYNC_2_DISPATCH.md): DEC-68=A dispatches the WP-SYNC-2 sync cycle against a Nutstore-faithful local mock (synthetic, no network): [spec](../handoffs/WP-SYNC-2/DESIGN.md).
