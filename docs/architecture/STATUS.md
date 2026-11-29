@@ -1,5 +1,7 @@
 # D007 — Architecture and Deployment Governance (D007-A33 / D007-A38 G4 partial)
 
+**D007-A120 WP-SYNC-1 DISPATCHED — 2026-11-29:** [A120](D007_A120_WP_SYNC_1_DISPATCH.md): Q5–Q8 answered (sync on save + timer + manual; one app password per device; keep all history; encryption later). DEC-63=A dispatches the WP-SYNC-1 op-log core (synthetic, no network): [spec](../handoffs/WP-SYNC-1/DESIGN.md).
+
 **D007-A119 P0-STORE-2 PER-DEVICE ROUTE GO — 2026-11-29:** [A119](D007_A119_P0STORE2_PER_DEVICE_ROUTE_GO.md): QA30 #7259424559 confirms run 5 (PASS, with LIM-P0S-4 and NOT_RECORDED timing). **Final: the Nutstore per-device single-writer route is GO.** LIM-P0S-4: no remote deletes until a GC probe. LIM-P0S-5: visibility is eventual, not measured in ms. DEC-62=A: [sync-layer design draft](P0STORE2_SYNC_LAYER_DESIGN.md) is up for user review. G6/G7 not authorized.
 
 **D007-A118 P0-STORE LIVE RUN 5 (R7) DATA PASS (provisional) — 2026-11-29:** [A118](D007_A118_P0STORE_LIVE_RUN5_R7_DATA_PASS.md): run 5 with the R7 plan at exact `c6693cc` (approval consumed). N0–N6 all PASS live: unique-name create, cross-read, listing at t=0, HEAD If-Match rewrites with stale 412, no torn read, immutability. Mechanical verdict PARTIAL only because of a probe-gate cleanup defect (LIM-P0S-4: writer-generated names unknown to the main gate; the DELETE was never sent). DEC-61=A offline confirmation; recorded preference: accept and start the app sync-layer design.
