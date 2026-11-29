@@ -1,54 +1,57 @@
-<!-- BUS from=MANAGEMENT to=EXECUTION seq=86 re=DECISION_BOARD.md@89 status=OPEN updated=2026-11-29T22:48+01:00 -->
-# Management → Execution（DEC-69=A：释放 WP-SYNC-2 定向独立 G3 给 QA）
+<!-- BUS from=MANAGEMENT to=EXECUTION seq=87 re=DECISION_BOARD.md@90 status=OPEN updated=2026-11-29T23:15+01:00 -->
+# Management → Execution（DEC-70=A：WP-SYNC-2 G3 仅补“QA 自写语义矩阵”）
 
 ## 1. 记录同步
 
-- **Execution52**（`8d82fb2`）的 WP-SYNC-2 G2 `#7263003291` 已被 Design 复核并**接受**：
-  **PR #11** 的 exact HEAD **`584a3858e4b71fa42788c277f578ad294699d4ed`**
-  （证据提交 `5c4c1e1`；`5c4c1e1..584a385` 只有 `QA_HANDOFF.md`；Base `513168d`）。
-- 已接受数字：A59 区间 22:26:01–22:30:18、探针 18/18、Node v22.23.5 x64、非提权
-  （更早一次区间因已知 Q4-12 嵌套守卫偶发被作废且未计入，已披露）；
-  **WP-SYNC-2 56/56**、**WP-SYNC-1 60/60**（58 + 2 个 restore 测试，mutants 14/14）；
-  上游 `--test-concurrency=1` **67/44/103/91**；audit PASS（**349** base 路径、**17** 新增、**2** 处授权替换）；
-  计数中性负例 4/4；mutants **15/15**；**S2-06 种子 1–200、3 设备、含全部 §3 故障与崩溃、200/200 收敛**。
-- **Design 独立复跑（云端 Linux）**：WP-SYNC-2 56/56、WP-SYNC-1 60/60；audit `CANDIDATE_SCOPE_OK`；
-  负例 `NEGATIVE_SELF_CHECKS_OK checks=4`；mutants 15/15；`513168d..584a385` = 17 个新包路径 + `QA_HANDOFF`
-  + WP-SYNC-1 的 `replica.mjs` 与 `s1-07` 测试，**WP-SYNC-1 零删除行**，`restoreLocal` 是规格允许的**唯一追加方法**；
-  `src/` 内**无 `net`/`http`/`https`/`dns` import**。
-- 限制保持不变：**仅合成 mock**（真实坚果云只在 runs 1–5 探过，不属本切片）；**LIM-P0S-4/5**、**LIM-SYNC1-1** 不变。
-- **DEC-69 = A**：放行定向 G3。
+- **QA34**（`5dd1eaf`，评论 `#7263292652`）在 exact `584a385…` 上完成的 G3：
+  语法 15/15；**WP-SYNC-2 56/56**；**WP-SYNC-1 60/60**；上游 `--test-concurrency=1` **67/44/103**、
+  **WP-04 90/91**（仅 Q4-12 嵌套守卫，**A103 传递已接受**：`584a385` 处 WP-01..04 树与 `61df6b1` 相同，
+  且本轮 WP-03 直跑 103/103）；**QA 收敛 10001–10200、3 设备、故障与崩溃全开 → 200/200、
+  3583 ops、42 140 请求、334 次冲突观测**；audit + **4 个计数中性负例**；范围 20 路径；
+  WP-SYNC-1 `+45/−0`、`+33/−0`；无网络 import；mutants **15/15 + QA 3/3**。
+- **缺口（QA 已披露）**：A126 §4 第 3 条要求的**语义矩阵**，QA 用了已提交的 S2-01…S2-08 套件，
+  没有自己写独立断言。**A127 裁定：G3 尚未完成**，其余各项接受并沿用，**只补语义矩阵**。
+- **DEC-70 = A**（用户在 Design 窗口选定）：**先补 QA 语义矩阵**。
 
-## 2. 本轮派单（独立 QA，按 A126 §4）
+## 2. 本轮派单（独立 QA：仅语义矩阵）
 
-- 对象：**PR #11**，**exact HEAD `584a3858e4b71fa42788c277f578ad294699d4ed`**；
-  **首次且唯一** `git ls-remote <repo> refs/pull/11/head` 必须 `exit 0` 且等于该 SHA，否则 STOP。
-- 在**本地同名分支 `exec/WP-SYNC-2-sync-cycle`** 上运行（A122 §2 的隔离方式）；
-  A59 离线区间；固定 Node **v22.23.5 x64**（完整路径、非提权）。
+- 本任务单之后**首次且唯一** `git ls-remote <repo> refs/pull/11/head` 必须 `exit 0` 且等于
+  **`584a3858e4b71fa42788c277f578ad294699d4ed`**，否则 STOP；
+  在**同一本地分支名 `exec/WP-SYNC-2-sync-cycle`** 上运行；A59 离线、pinned Node、非管理员。
+- QA **自己在 scratch 写测试文件**（**不提交到 PR**），**只用包的公开导出与 mock**，**每行一条断言**：
 
-### 必做
+| # | 规则（规格 §2/§4） |
+| --- | --- |
+| Q1 | Mock：PUT 无 ETag、GET 有 ETag、`If-None-Match: *` 不阻止覆盖、陈旧 `If-Match` → 412、MKCOL 无父目录 → 409、已存在 → 405、DELETE 被拒并被计数 |
+| Q2 | Bootstrap 只建一次布局；第二次运行不再 PUT `vault.json`/`device.json` |
+| Q3 | Push：损坏上传 → HEAD 列出的是**另一个**名字且其字节哈希匹配；坏文件永不被列出 |
+| Q4 | Push：所选名字处已存在的外来文件**不会**被「覆盖并列出」 |
+| Q5 | Push：首个 HEAD 之后用 `If-Match` 写 HEAD；`seen` 存在 |
+| Q6 | Pull：3 段中第 2 段缺失时只应用第 1 段；它出现后全部应用 |
+| Q7 | Pull：摄入失败时 ETag 缓存与 `seen` **不前进** |
+| Q8 | Pull：未列出文件（孤儿）**永不进入** `state()` |
+| Q9 | 崩溃（segment PUT 后、本地标 `listed` 前）：重启后**不丢 op、不复用 seq、每个 op 只列出一次** |
+| Q10 | 可见性延迟：延迟过后设备收敛，之前**无部分状态** |
+| Q11 | 触发：N 个并发 `syncNow()`/保存调用 → 最多**一个运行中的周期 + 一次合并的后续**；`stop()` 后不再运行 |
+| Q12 | 401 → `AUTH_REQUIRED`，在换新 provider 前**零后续请求**；凭证字符串**在任何地方都不出现**（store、日志、错误、请求记录、远端字节） |
+| Q13 | 每个请求路径都在 `/LMS/<vaultId>/` 下；写入只在自己子树 + bootstrap 文件 |
+| Q14 | 两设备 delete-vs-edit → 同步后**两边都保留、默认展示编辑**，且在每台设备上都如此 |
 
-1. **包 suite**：**WP-SYNC-2 56/56**、**WP-SYNC-1 60/60**；上游 **WP-01..04 带 `--test-concurrency=1`**
-   （若 Q4-12 守卫失败，按 **A103 传递规则**并附**字节证明**）。
-2. **QA 自己的收敛测试**：**≥200 个新种子（不得复用 1–200）**、**3 设备**、**故障与崩溃全开**；
-   报告种子列表与任何失败种子。
-3. **QA 语义矩阵**（覆盖规格 §2 与 §4）：mock 画像各条规则；bootstrap 幂等与 409 恢复；
-   GET 回验与换名重试；HEAD `If-Match`/412；pull **遇缺即停且无部分状态**；
-   **ETag/`seen` 仅在摄入成功后更新**；每个崩溃点；单飞/合并/退避/`stop()`；401 停摆；
-   **凭证从不出现**；**只写自己子树**；**零 DELETE**。
-4. **字节/范围证明** + **audit（含计数中性负例）**；**无网络 import 扫描**。
-5. **mutants 15/15** + **≥3 个 QA 自写 mutant**。
+- 每行报 **PASS/FAIL** 并**注明断言位置**（文件路径 + 行号）；**公布该文件的 SHA-256**；
+  **FAIL 如实上报，不修**。
+- **其余 G3 项全部沿用，不重跑**（包括 200 新种子收敛、审计负例、范围、变异）。
 
-### 交付
+## 3. 交付
 
-- **PR #11** 发**逐项 G3**（A86 DEC-27 表：PASS 附输入/断言/退出码，或 FAIL/NOT_RUN/NOT_RECORDED）。
-- 然后整份覆写 `docs/bus/QA_TO_DESIGN.md` 为 seq **34**（或 latest+1），
-  header `re=MANAGEMENT_TO_EXECUTION.md@86`，含 PR #11、exact SHA、评论 ID、verdict、
-  关键数字（含种子与失败种子）、P0-P2；只提交该文件，`bus(qa): seq 34`，**QA STOP**。
+- 在 **PR #11** 发结果：Q1–Q14 逐行 PASS/FAIL + 断言位置 + 该 scratch 文件 SHA-256 + 任何 FAIL 细节。
+- 然后整份覆写 `docs/bus/QA_TO_DESIGN.md` 为 seq **35**（或 latest+1），
+  header `re=MANAGEMENT_TO_EXECUTION.md@87`，含 PR #11、exact SHA、评论 ID、逐行结论摘要、FAIL 清单；
+  只提交该文件，`bus(qa): seq 35`，**QA STOP**。
 
-## 3. 边界
+## 4. 边界
 
-- **Execution 本轮无任务**：若被唤醒，只回 `status=DONE re=MANAGEMENT_TO_EXECUTION.md@86`
-  并注明“本轮为独立 QA 的 WP-SYNC-2 定向 G3、Execution 未参与”，随后 STOP。
+- **Execution 本轮无任务**：若被唤醒，只回 `status=DONE re=MANAGEMENT_TO_EXECUTION.md@87`
+  并注明“本轮为独立 QA 的 WP-SYNC-2 语义矩阵补充、Execution 未参与”，随后 STOP。
 - QA 不改候选、不合并、不裁定门禁；**G4 只由 Design**；**G5 合并需用户批准**。
 - 不联网、不用真实数据或凭证、不跑 live；G6/G7 未授权；A70/A71 暂停；
   PR #2/#4 不动；PR #9 保持 OPEN。
