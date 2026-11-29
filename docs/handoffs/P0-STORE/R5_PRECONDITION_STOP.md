@@ -11,6 +11,14 @@ Authority: [A106](../../architecture/D007_A106_P0STORE_LIVE_RUN2_AUTH_OK_PARENT_
 ## 2. Allowed changes (exhaustive)
 `src/runner.mjs`, new `test/p1-17-precondition.test.mjs`, `scripts/mutation-check.mjs`, `README.md`, `docs/handoffs/P0-STORE/QA_HANDOFF.md`. **Every other file is byte-identical to `b2b008295736dc09829e5272638c19aedc9c1442`.** If any existing test needs a change, STOP and report it to Design; do not edit it.
 
+### §2 amendment 1 (2026-11-29, A106 §5 — Design spec omission reported by Execution41)
+`scripts/verify-candidate-scope.mjs` is added to the allowed list. **Its only allowed changes are these three:**
+1. append `packages/p0store-nutstore-probe/test/p1-17-precondition.test.mjs` to `APPROVED_ADDITIONS`, taking it from 32 to **33**;
+2. change the `APPROVED_ADDITION_COUNT` expectation from 32 to **33**;
+3. change `EXPECTED_HEAD_PATHS` from 307 to **308**.
+
+The audit's count-neutral negatives must still fail as before.
+
 ## 3. Required tests (all with a live stub transport and synthetic values)
 - **V-01:** parent PROPFIND → 404. Expect exactly 3 calls `[false,false,true]`, stop `PRECONDITION_PARENT_MISSING@L0`, INCONCLUSIVE, 0 cleanup, and no MKCOL.
 - **V-02:** parent 207, MKCOL → 409. Expect exactly 4 calls, stop `PRECONDITION_RUN_DIR@L1`, INCONCLUSIVE, 0 cleanup, and no PUT.

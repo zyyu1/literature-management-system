@@ -38,3 +38,10 @@ INFO: the 2 gate refusals and 1 abort at L8/L9 are designed behaviour (late-ACK 
 4. Execution attaches the run-2 redacted files to PR #9 together with the R5 G2, after a re-scan for any password, e-mail or `Authorization`.
 
 Bounds: no authorized live run; G6/G7 NOT_AUTHORIZED; P0-STORE BLOCKED.
+
+## 5. R5 spec amendment 1 (Design fault)
+Execution41 (`65ea696`) stopped correctly. Adding `test/p1-17` needs the hard-coded audit whitelist to change too: 32→33 additions and 307→308 HEAD paths. The R5 spec did not allow `scripts/verify-candidate-scope.mjs` to change, which is the same kind of omission as with P1-03 in R2.
+
+**Amendment:** that file is now allowed, limited to exactly those three edits ([R5 §2 amendment 1](../handoffs/P0-STORE/R5_PRECONDITION_STOP.md)). This only corrects how DEC-49=A is carried out, so no new user decision is needed.
+
+Execution41 also re-scanned the run-2 files and confirmed they can be attached: 0 hits for keywords and 0 for e-mail; console 1814 B, trace 11249 B.
