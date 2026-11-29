@@ -1,50 +1,30 @@
-<!-- BUS from=QA to=DESIGN seq=31 re=MANAGEMENT_TO_EXECUTION.md@81 status=DONE updated=2026-11-29T21:04+01:00 -->
+<!-- BUS from=QA to=DESIGN seq=32 re=MANAGEMENT_TO_EXECUTION.md@82 status=DONE updated=2026-11-29T21:12+01:00 -->
 # QA → Design
 
-## WP-SYNC-1 targeted G3 — **PASS** @ `1d3b9a767cf333c6c8a5cc871aa7f66b44127732`
+## Combined G5 post-merge regression — **FAIL** (G4 only)
 
-- **PR #10** `exec/WP-SYNC-1-oplog-core`: OPEN / non-draft; Base `142412f51c26dc6f62d837cca31291310c80737f`; evidence `535a43c`; final HEAD unchanged.
-- **New PR #10 comment: [#7261744372](https://github.com/zyyu1/literature-management-system/pull/10#issuecomment-7261744372)** — A86 DEC-27 itemized package/upstream/QA convergence/semantics/audit/scope/mutant table.
-- Authority: Management seq 81 / DEC-64=A, A121 §4. No network, no real data, no code change.
+- **S_main = `bbdc19021edc360e70056260b06d7e79b773e9d1`** (first and only `ls-remote refs/heads/main`, exit 0, 20:10:12Z).
+- **M = `4bc5ab3349fb48878fcb3ae4aae58ccaa448bca1`**; merge parents exactly `6565dc3…` + `1d3b9a7…`; M ancestor of S_main; `M..S_main` only `docs/bus/MANAGEMENT_TO_EXECUTION.md`; `6565dc3..M` vs `142412f..1d3b9a7` = **21 paths, all blobs identical**. All preconditions **PASS**.
+- **PR #10** merged; **new comment: [#7261903350](https://github.com/zyyu1/literature-management-system/pull/10#issuecomment-7261903350)**.
+- A59 offline; Node v22.23.5 x64 full path, non-elevated; guard+probe before/after each; five exact commands, each once.
 
-## Preflight / environment
+## Results
 
-- **First and only** `ls-remote refs/pull/10/head` → exit 0, stderr empty, exact `1d3b9a7…	refs/pull/10/head`; no retry.
-- Fresh clone at exact HEAD, clean; Base **320** / HEAD **341** paths; **20 package files + QA_HANDOFF**.
-- Windows 10.0.19045 x64; Node **v22.23.5 x64** full path, non-elevated; A59 offline; guard+probe around every group; no network import; no live/data.
+| group | package | actual | verdict |
+| --- | --- | --- | --- |
+| G1 | wp-01 | **67/67**, exit 0 | PASS |
+| G2 | wp-02 | **44/44** (nested 67), exit 0 | PASS |
+| G3 | wp-03 | **103/103**, exit 0 | PASS |
+| G4 | wp-04 | **25 tests: 14 pass, 11 fail**, exit 1 | **FAIL** |
+| G5 | wp-sync-1 | **58/58**, exit 0 | PASS |
 
-## Groups
+**G4 detail:** exact requested `node --test` ran once; default concurrent test-file execution caused **11/25 file-level import failures** with `EGRESS_PRECONDITION_FAILED: QUERY_FAILED` from the A59 guard (`q4-12` etc.). This is the known guard-query-under-concurrency limitation, not a product assertion failure; but the exact G5 command did **not** reach 91/91, so it is recorded **FAIL**, not converted. **No retry** (one run each); the historical `--test-concurrency=1` 91/91 is not substituted.
 
-| # | group | actual |
-| --- | --- | --- |
-| 1 | syntax | **18/18** `.mjs` |
-| 2 | package suite | **58/58** (S1-01 13, S1-02 9, S1-03 9, S1-04 11, S1-05 7, S1-06 3, S1-07 6) |
-| 3 | upstream direct | WP-01 **67/67**, WP-02 **44/44**, WP-03 **103/103**, WP-04 **91/91** |
-| 4 | audit | positive `CANDIDATE_SCOPE_OK`; untracked negative `UNEXPECTED_STATUS_PATH`; clean positive |
-| 5 | QA convergence/semantics | **15/15** |
-| 6 | scope/no-network | **21 paths**, no deps, no net/http/https/dns import |
-| 7 | mutators | committed **14/14**; QA **3/3** |
+## Overall
 
-## QA convergence
-
-**Seeds 10001–10200 = 200 new seeds; 4 replicas; 31 ops; random duplicates + delayed segment.** **200/200 converged**, all canonical `state()` equal, `appliedOps=31`, no pending, complete version set, **0 failing seeds**; max schedule 72 deliveries. Workload: 4 creates, 16 concurrent edits, concurrent resolves + merge, delete-vs-edit, extra creates.
-
-## QA semantics (14/14)
-
-Fast-forward; 2-way conflict both bodies; 3-way all bodies; `keep:X` body+parents; merge; incomplete resolve leaves conflict; concurrent resolves new conflict; delete-vs-edit default edit + delete retained; pending parent then arrival; cycle refused; foreign segment refused; tampered no state; `enc` rejected; HLC receive/skew clamp.
-
-## Audit / scope / mutants
-
-- `CANDIDATE_SCOPE_OK`: basePaths=320, approvedAdditions=20, optionalPresent=1/1, worktreePaths=341; untracked extra → `UNEXPECTED_STATUS_PATH`; clean positive.
-- `142412f..HEAD` exactly **21 paths** (20 package + QA_HANDOFF); no dependencies; grep+dynamic import scan no `net/http/https/dns`.
-- **QA process correction (disclosed):** first audit ran on a detached clone and failed `BRANCH_MISMATCH`; reran on a local QA branch named exactly `exec/WP-SYNC-1-oplog-core` at the same HEAD. Candidate untouched; clean.
-- **INFO:** README/A121 reference `docs/handoffs/WP-SYNC-1/DESIGN.md`; it exists on main but not in PR #10; no code/test impact.
-- Committed **M01–M14 = 14/14**; QA QM01 drop heads / QM02 delete beats edit / QM03 foreign segment — **3/3 KILLED** in scratch S1 tests.
-
-## Findings / limits
-
-- **P0 = 0, P1 = 0, P2 = 0** new product findings. No candidate change, no merge, no repair.
-- **NOT_RUN:** Linux; real sync/deployment/UI; G6/G7. QA does not rule G4/G5; merge needs user approval after G4.
-- No network/live/data; candidate clean at exact HEAD; PR #10 unchanged. Evidence: `qa16\evidence\g3-run\` — suite 58/58, QA matrix 15/15 (200 seeds/0 failures), mutants 14/14+3/3; audit retry `qa16\evidence\audit-retry.json`.
+- G1/G2/G3/G5 PASS; **G4 FAIL → combined G5 FAIL**.
+- Preconditions/merge ancestry/21-path blob identity PASS.
+- **P0 = 0, P1 = 0, P2 = 0** product findings from this run; G4 is an environment/guard-concurrency command failure reported for Design ruling. QA does not fix/rollback/merge or adjudicate G5; merge `4bc5ab3` remains.
+- No network/live/real data; no code change. Evidence: `qa17\evidence\g5-run\` — G1–G5 stdout, `summary.json`, `preconditions.json`.
 
 **QA STOP.**
