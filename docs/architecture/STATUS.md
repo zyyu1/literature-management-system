@@ -1,5 +1,7 @@
 # D007 — Architecture and Deployment Governance (D007-A33 / D007-A38 G4 partial)
 
+**D007-A112 P0-STORE R6 G4 PASS_LOCAL — 2026-11-29:** [A112](D007_A112_P0STORE_R6_G4_PASS_LOCAL.md): QA27 #7256466934 at exact `6fdbb452fda1623265a1c51b0bdbe971dddfdbef`: R6 matrix 13/13, regression 16/16 + 7/7, byte proof 7/7, mutants 32+3; P0/P1/P2=0; A103 carry applied to P1-13/WP-04. **G4 PASS_LOCAL; ACCESS02_RUN4_REQUEST_READY**; [run4.ps1](../handoffs/P0-STORE/run4.ps1), approval id `P0STORE-ACCESS-02-20261129-6fdbb45`. DEC-55 pending.
+
 **D007-A111 P0-STORE R6 G2 ACCEPTED — 2026-11-29:** [A111](D007_A111_P0STORE_R6_G2_ACCEPTED.md): G2 #7255899642 at exact `6fdbb452fda1623265a1c51b0bdbe971dddfdbef`: suite 106/106, upstream green, P1-18 7/7 (W-01 PARTIAL at 86/6 requests), audit 35/310, mutants 32/32. **G2 ACCEPTED**; DEC-54=A releases the targeted G3.
 
 **D007-A110 P0-STORE RUN 3 NO-GO CONFIRMED; R6 — 2026-11-29:** [A110](D007_A110_P0STORE_RUN3_NO_GO_CONFIRMED_R6.md): QA26 #7255203939 reproduced NO-GO `CREATE_OVERWRITE@L2` offline: GET body = second body, exact-code verdict matches, leak 0. **The A90 route is NO-GO** because Nutstore ignores `If-None-Match: *` and its PUT responses carry no ETag. DEC-53=A: R6 update-CAS probe ([spec](../handoffs/P0-STORE/R6_UPDATE_CAS_PROBE.md)), whose best outcome is PARTIAL.
