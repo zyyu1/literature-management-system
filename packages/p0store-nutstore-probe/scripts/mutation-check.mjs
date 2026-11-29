@@ -41,6 +41,7 @@ export const BASELINE_FILES = Object.freeze([
   'test/p1-14-inconclusive.test.mjs',
   'test/p1-15-live-gating.test.mjs',
   'test/p1-16-auth-identity.test.mjs',
+  'test/p1-17-precondition.test.mjs',
 ]);
 
 export const MUTANTS = Object.freeze([
@@ -383,6 +384,28 @@ export const MUTANTS = Object.freeze([
     }],
     files: ['test/p1-16-auth-identity.test.mjs'],
     expect: /P1-16 U-10/,
+  },
+  {
+    id: 'M27',
+    what: 'no parent precondition stop (404 treated as an acceptable parent)',
+    edits: [{
+      file: 'src/runner.mjs',
+      from: '      okStatuses: [207],\n',
+      to: '      okStatuses: [207, 404],\n',
+    }],
+    files: ['test/p1-17-precondition.test.mjs'],
+    expect: /P1-17 V-01/,
+  },
+  {
+    id: 'M28',
+    what: 'no MKCOL precondition stop (409 treated as an acceptable run directory)',
+    edits: [{
+      file: 'src/runner.mjs',
+      from: '      okStatuses: [201, 200],\n',
+      to: '      okStatuses: [201, 200, 409],\n',
+    }],
+    files: ['test/p1-17-precondition.test.mjs'],
+    expect: /P1-17 V-02/,
   },
 ]);
 

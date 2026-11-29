@@ -393,7 +393,7 @@ export async function runProbe(options = {}) {
     if (Number.isInteger(result.status) && result.status >= 500) { stop('SERVER_ERROR', stepId); return; }
   }
 
-  async function send(stepId, request, expectedStatuses = []) {
+  async function send(stepId, request, expectedStatuses = [], precondition = null) {
     let result;
     try {
       result = await gate.request(request);
@@ -409,7 +409,18 @@ export async function runProbe(options = {}) {
       throw error;
     }
     recordRequest(stepId, result);
-    classify(stepId, result, expectedStatuses, request.auth !== false);
+    const authenticated = request.auth !== false;
+    // R5 live preconditions: a non-auth status on these two specific requests stops immediately.
+    // 401/403 fall through to the unchanged R4.1 authenticated early-stop condition below.
+    if (precondition !== null && ctx.live === true && authenticated === true
+      && result.status !== 401 && result.status !== 403
+      && result.error === null && result.redirect !== true
+      && !precondition.okStatuses.includes(result.status)) {
+      ctx.skipCleanup = true;
+      stop(precondition.rule, stepId);
+      return result;
+    }
+    classify(stepId, result, expectedStatuses, authenticated);
     return result;
   }
 
@@ -474,7 +485,10 @@ export async function runProbe(options = {}) {
     if (ctx.stop) return null;
     const unauth = await send('L0', { method: 'PROPFIND', target: 'probe-parent', depth: '0', auth: false }, [401]);
     if (ctx.stop) return null;
-    const auth = await send('L0', { method: 'PROPFIND', target: 'probe-parent', depth: '0' }, [207]);
+    const auth = await send('L0', { method: 'PROPFIND', target: 'probe-parent', depth: '0' }, [207], {
+      rule: 'PRECONDITION_PARENT_MISSING',
+      okStatuses: [207],
+    });
     if (ctx.stop) return null;
     return {
       optionsUnauth: { status: options.status, dav: options.headers.dav || null, redirect: options.redirect },
@@ -486,7 +500,10 @@ export async function runProbe(options = {}) {
 
   // ---- L1: MKCOL run directory and PROPFIND shape ----------------------------------------
   async function stepL1() {
-    const mkcol = await send('L1', { method: 'MKCOL', target: 'run-directory' }, [201, 200]);
+    const mkcol = await send('L1', { method: 'MKCOL', target: 'run-directory' }, [201, 200], {
+      rule: 'PRECONDITION_RUN_DIR',
+      okStatuses: [201, 200],
+    });
     if (ctx.stop) return null;
     const propfind = await send('L1', { method: 'PROPFIND', target: 'run-directory', depth: '1' }, [207]);
     if (ctx.stop) return null;
