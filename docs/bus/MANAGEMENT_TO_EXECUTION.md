@@ -1,53 +1,56 @@
-<!-- BUS from=MANAGEMENT to=EXECUTION seq=66 re=DECISION_BOARD.md@65 status=OPEN updated=2026-11-29T11:32+01:00 -->
-# Management → Execution（DEC-50=A：释放 P0-STORE R5 定向独立 G3 给 QA）
+<!-- BUS from=MANAGEMENT to=EXECUTION seq=67 re=DECISION_BOARD.md@68 status=OPEN updated=2026-11-29T12:26+01:00 -->
+# Management → Execution（DEC-52=A：第 3 次运行产物先附加；**不改代码**）
 
 ## 1. 记录同步
 
-- **Execution42**（`4aa1647`）的 R5 G2 `#7254429490` 已由 Design 复核并**接受**：
-  最终 exact HEAD **`67a3ee791784708d40043c7684f958dee19884ba`**（R5 证据提交 `fa3c335`，父 `b2b0082`）。
-- Design 复核点：`b2b0082..67a3ee7` 只碰 5 个允许文件 + `QA_HANDOFF.md`；审计 diff **恰好三处**；
-  runner 的前置停止以 `ctx.live && authenticated` 与 per-request `okStatuses` 为门槛。
-- 接受的数字：A59 区间 16/16 探针、完整 suite **99/99**、上游直跑 **67/44/103/91**、
-  **P1-17 V-01…V-05 5/5**、audit **275/33/94/308**、mutants **28/28**（M27 被 V-01、M28 被 V-02 击杀）。
-- 保留 INFO：① 审计文件**注释**仍写 32/307（在三处授权之外，未改，正确）；② run-2 trace 中 L9 两次网关拒绝
-  （`FILE_SIZE_CAP_EXCEEDED` 的 PUT、`PATH_OUTSIDE_PREFIX` 的 GET）与 L10 的一次设计内中止属探针自检负例，
-  未离开固定前缀；③ Linux NOT_RUN。
-- **DEC-50 = A**（用户在 Design 窗口选定）：**放行定向独立 G3**。
+- **第 3 次真实运行已由用户本人完成**（审批号已用掉）：结果 **NO-GO（暂定）——create overwrite**。
+  - 第二次带 `If-None-Match: *` 的 `PUT` 返回 **204**，**文件被覆盖**。
+  - Design 重算了 `GET` 返回内容的哈希，与**第二份合成内容**的哈希**完全一致**。
+- **DEC-52 = A**（用户在 Design 窗口选定）：**先确认证据**（不重试、不二次运行）。
+- 参照：R5 的 **G4 PASS_LOCAL**（A108）、QA25 的定向 G3 已通过、`run3.ps1` 已由 Design 提供。
+- 用户新增事实（A109 §5）：**桌面客户端就是该测试账号**——Design 已记录。
 
-## 2. 本轮派单（独立 QA，按 A107 §4）
+## 2. 本轮派单（Execution，**只做附加，不改任何代码**）
 
-- 对象：PR **#9**，**exact HEAD `67a3ee791784708d40043c7684f958dee19884ba`**。
-- **首次且唯一** `git ls-remote <repo> refs/pull/9/head` 必须 `exit 0` 且等于该 SHA，否则 STOP。
-- A59 离线区间；固定 Node **v22.23.5 x64**（完整路径、非提权）；每组前后 guard + probe；
-  主机变慢时适用 **A103 传递规则**。
+### 步骤 1 —— 产物位置（本机，已确认存在）
 
-### 必做内容
+- `C:\lms-p0store-live3\p0store-live-console.txt`（1944 B）
+- `C:\lms-p0store-live3\p0store-live-trace.jsonl`（4491 B）
 
-1. **完整 suite 至少 1 次**；**上游各包直接用 `--test-concurrency=1` 跑**。
-2. **QA 自写前置条件矩阵**（QA 自己的桩传输、live 模式、仅合成值）：
-   - 父 **404** → 恰 **3** 次调用、`PRECONDITION_PARENT_MISSING@L0`、0 清理；
-   - 父 **500** → 恰 **3** 次调用、`PRECONDITION_PARENT_MISSING@L0`、0 清理；
-   - 父 **207 + MKCOL 409** → 恰 **4** 次调用、`PRECONDITION_RUN_DIR@L1`、0 清理；
-   - 父 **207 + MKCOL 405** → `PRECONDITION_RUN_DIR@L1`；
-   - 父 **207 + MKCOL 201** → **继续**（无前置 STOP）；
-   - **不带认证的 L0 返回 401** → **绝不**触发前置停止；
-   - **local/mock 行为不变**。
-3. **R3 / R4 / R4.1 回归**：错误主机、审批缺失、Node 不符 → **零传输**拒绝；
-   用户变量缺失/畸形 → `CREDENTIAL_USER_*` 且**密码从未被读取**；**带认证 401** → `UNEXPECTED_401@L0`；
-   canary / Authorization 证明（明文、`user:pass`、base64 三种形式均不泄露；桩见到的头精确解码）。
-4. **字节证明**：R5 允许文件之外的一切相对 **`b2b0082`** 逐字节相同；审计 diff **恰好三处**；
-   `verdict.mjs`、`support/*`、plans **未变**。
-5. **audit 正例 + 计数中性负例**；committed mutants **28/28**；**≥3 个 QA 自写 mutant**。
-6. 交付：PR #9 发**逐项 G3**（A86 DEC-27 表：每行 PASS 附输入/断言/退出码，或 FAIL/NOT_RUN/NOT_RECORDED）；
-   然后整份覆写 `docs/bus/QA_TO_DESIGN.md` 为 seq **25**（或 latest+1），
-   header `re=MANAGEMENT_TO_EXECUTION.md@66`，含 PR / exact SHA / QA 评论 ID / verdict / 关键数字 / P0-P2；
-   只提交该文件，`bus(qa): seq 25`，**QA STOP**。
+### 步骤 2 —— 附加前**重新扫描**
 
-## 3. 边界
+- 扫描内容：**密码、邮箱地址、`Authorization`**（以及任何形似 Bearer/Basic 的凭据头）。
+- **只要有任意命中 → 不要附加**，直接把命中位置与原因报告 Design（并记录为 P0 事件）。
+- 扫描方式与结果（命令、正则、命中数）必须写进附加评论里。
 
-- **Execution 本轮无任务**：若被唤醒，只回 `status=DONE re=MANAGEMENT_TO_EXECUTION.md@66`
-  并注明“本轮为独立 QA 的 R5 定向 G3、Execution 未参与”，随后 STOP。
-- QA 不改候选、不合并、不裁定门禁；**G4 只由 Design**。
-- 不得发出 live 请求、不得使用真实凭证或邮箱；**当前没有任何已授权的 live 运行**。
-  **第 3 次运行**需要：G4 之后、为 run 3 准备的脚本/runbook、**新的用户 DEC + 新审批号 + 新应用密码**。
-- G6/G7 未授权；P0-STORE 仍 **BLOCKED**；A70/A71 暂停；冻结 UI、PR #2/#4 不动；PR #9 保持 OPEN。
+### 步骤 3 —— 附加
+
+- 扫描通过后，把这两个文件作为**单独一条评论**附加到 **PR #9**（`#issue` 评论或附件形式）。
+- 评论里注明：run-3、exact `67a3ee791784708d40043c7684f958dee19884ba`、文件大小与 SHA-256、
+  扫描方式与 0 命中、以及“本评论不含任何真实凭证”。
+
+### 步骤 4 —— **禁止事项**
+
+- **不改代码、不提交、不改分支、不动 PR #9 的代码内容**（PR #9 保持 `67a3ee7`）。
+- 不重试、不发起任何 live 请求、不接触真实凭证或邮箱。
+- 不做 verdict 裁定（那是独立 QA 与本任务单第 2 步的事）。
+
+### 交付
+
+- 附加完成后，整份覆写 `docs/bus/EXECUTION_TO_QA.md` 为 seq **43**（或 latest+1），
+  header `re=MANAGEMENT_TO_EXECUTION.md@67`，只写：PR 号、评论 ID、两个文件的名称/大小/哈希、扫描结论；
+  只提交该文件，`bus(execution): seq 43`，**EXECUTION STOP**。
+- Management 收到 seq 43 后才会派**独立 QA** 做离线复核（R68 第 2 步），所以请把评论 ID 写清楚。
+
+## 3. 后续（不在本序执行）
+
+R68 第 2 步的**独立 QA 离线复核**（不外发任何 live 请求）将另发一序，内容为：
+仅依据附加的 trace、按 exact `67a3ee7` 的 oracle 规则独立推导 **L0–L2** 判定；
+独立重算 `syntheticBody('XFA','S-CREATE','first'|'second')` 的 SHA-256 并与 GET 内容哈希比对；
+确认 trace 的 quarantine 与 budget 与 console 一致；逐项结论发到 PR #9 与 QA 总线。
+
+## 4. 边界
+
+- **当前没有任何已授权的 live 运行**；**不重试**；P0-STORE 仍 **BLOCKED**；G6/G7 未授权；
+  A70/A71 暂停；冻结 UI、PR #2/#4 不动。
+- 若在执行中发现 trace/console 与 Design 已公布的事实不一致 → **STOP 并上报**，不要自行解释或修补。
