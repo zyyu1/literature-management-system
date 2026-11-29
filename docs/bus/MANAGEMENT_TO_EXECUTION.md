@@ -1,82 +1,53 @@
-<!-- BUS from=MANAGEMENT to=EXECUTION seq=65 re=DECISION_BOARD.md@64 status=OPEN updated=2026-11-29T11:05+01:00 -->
-# Management → Execution（R5 规格修订 1 后重新派发；仍是 DEC-49=A，无新用户决定）
+<!-- BUS from=MANAGEMENT to=EXECUTION seq=66 re=DECISION_BOARD.md@65 status=OPEN updated=2026-11-29T11:32+01:00 -->
+# Management → Execution（DEC-50=A：释放 P0-STORE R5 定向独立 G3 给 QA）
 
 ## 1. 记录同步
 
-- **Execution41**（`65ea696`，STOP）**判断正确**：R5 允许新增 `test/p1-17-precondition.test.mjs`，
-  但**未允许**修改 `scripts/verify-candidate-scope.mjs`，而该脚本硬编码
-  `APPROVED_ADDITIONS = 32`、`EXPECTED_HEAD_PATHS = 307` → 新增 p1-17 必然 audit FAIL。
-  **这是 Design 的规格漏洞**；Execution 未做任何改动、未提交、分支保持 `b2b0082`，处理得当。
-- Design 已发 **R64 / A106 §5 / R5 §2 修订 1**：允许改 `scripts/verify-candidate-scope.mjs`，**仅三处**（见 §2）。
-- **本轮不需要用户新决定**：这只是落实 DEC-49=A。
+- **Execution42**（`4aa1647`）的 R5 G2 `#7254429490` 已由 Design 复核并**接受**：
+  最终 exact HEAD **`67a3ee791784708d40043c7684f958dee19884ba`**（R5 证据提交 `fa3c335`，父 `b2b0082`）。
+- Design 复核点：`b2b0082..67a3ee7` 只碰 5 个允许文件 + `QA_HANDOFF.md`；审计 diff **恰好三处**；
+  runner 的前置停止以 `ctx.live && authenticated` 与 per-request `okStatuses` 为门槛。
+- 接受的数字：A59 区间 16/16 探针、完整 suite **99/99**、上游直跑 **67/44/103/91**、
+  **P1-17 V-01…V-05 5/5**、audit **275/33/94/308**、mutants **28/28**（M27 被 V-01、M28 被 V-02 击杀）。
+- 保留 INFO：① 审计文件**注释**仍写 32/307（在三处授权之外，未改，正确）；② run-2 trace 中 L9 两次网关拒绝
+  （`FILE_SIZE_CAP_EXCEEDED` 的 PUT、`PATH_OUTSIDE_PREFIX` 的 GET）与 L10 的一次设计内中止属探针自检负例，
+  未离开固定前缀；③ Linux NOT_RUN。
+- **DEC-50 = A**（用户在 Design 窗口选定）：**放行定向独立 G3**。
 
-## 2. 本轮派单（Execution，修订后的 R5）
+## 2. 本轮派单（独立 QA，按 A107 §4）
 
-**授权文本:** `D007_A106_P0STORE_LIVE_RUN2_AUTH_OK_PARENT_MISSING.md` §5；
-**绑定规范:** `docs/handoffs/P0-STORE/R5_PRECONDITION_STOP.md`（含 §2 修订 1，全文为准）。
+- 对象：PR **#9**，**exact HEAD `67a3ee791784708d40043c7684f958dee19884ba`**。
+- **首次且唯一** `git ls-remote <repo> refs/pull/9/head` 必须 `exit 0` 且等于该 SHA，否则 STOP。
+- A59 离线区间；固定 Node **v22.23.5 x64**（完整路径、非提权）；每组前后 guard + probe；
+  主机变慢时适用 **A103 传递规则**。
 
-- **同一分支** `exec/P0STORE-nutstore-probe-r1`（PR #9，保持 OPEN），基于 exact
-  **`b2b008295736dc09829e5272638c19aedc9c1442`** 追加**普通（非 force）**提交。
-- 不得发出 live 请求、不得使用真实凭证或邮箱；测试只用 `*@example.invalid`。
+### 必做内容
 
-### 允许改动（修订 1 后的穷尽列表）
+1. **完整 suite 至少 1 次**；**上游各包直接用 `--test-concurrency=1` 跑**。
+2. **QA 自写前置条件矩阵**（QA 自己的桩传输、live 模式、仅合成值）：
+   - 父 **404** → 恰 **3** 次调用、`PRECONDITION_PARENT_MISSING@L0`、0 清理；
+   - 父 **500** → 恰 **3** 次调用、`PRECONDITION_PARENT_MISSING@L0`、0 清理；
+   - 父 **207 + MKCOL 409** → 恰 **4** 次调用、`PRECONDITION_RUN_DIR@L1`、0 清理；
+   - 父 **207 + MKCOL 405** → `PRECONDITION_RUN_DIR@L1`；
+   - 父 **207 + MKCOL 201** → **继续**（无前置 STOP）；
+   - **不带认证的 L0 返回 401** → **绝不**触发前置停止；
+   - **local/mock 行为不变**。
+3. **R3 / R4 / R4.1 回归**：错误主机、审批缺失、Node 不符 → **零传输**拒绝；
+   用户变量缺失/畸形 → `CREDENTIAL_USER_*` 且**密码从未被读取**；**带认证 401** → `UNEXPECTED_401@L0`；
+   canary / Authorization 证明（明文、`user:pass`、base64 三种形式均不泄露；桩见到的头精确解码）。
+4. **字节证明**：R5 允许文件之外的一切相对 **`b2b0082`** 逐字节相同；审计 diff **恰好三处**；
+   `verdict.mjs`、`support/*`、plans **未变**。
+5. **audit 正例 + 计数中性负例**；committed mutants **28/28**；**≥3 个 QA 自写 mutant**。
+6. 交付：PR #9 发**逐项 G3**（A86 DEC-27 表：每行 PASS 附输入/断言/退出码，或 FAIL/NOT_RUN/NOT_RECORDED）；
+   然后整份覆写 `docs/bus/QA_TO_DESIGN.md` 为 seq **25**（或 latest+1），
+   header `re=MANAGEMENT_TO_EXECUTION.md@66`，含 PR / exact SHA / QA 评论 ID / verdict / 关键数字 / P0-P2；
+   只提交该文件，`bus(qa): seq 25`，**QA STOP**。
 
-1. `src/runner.mjs`
-2. **新增** `test/p1-17-precondition.test.mjs`
-3. `scripts/mutation-check.mjs`
-4. `README.md`
-5. `docs/handoffs/P0-STORE/QA_HANDOFF.md`
-6. **`scripts/verify-candidate-scope.mjs` —— 只允许三处**：
-   - `APPROVED_ADDITIONS` 末尾追加 **p1-17**；
-   - 期望的新增文件数 **32 → 33**；
-   - `EXPECTED_HEAD_PATHS` **307 → 308**。
+## 3. 边界
 
-**其余所有文件相对 `b2b0082` 逐字节不变。**
-**审计的计数中性负例仍然必须失败**（不得因为改白名单而让负例通过）。
-若发现还有其他既有测试需要改 → **STOP 并上报 Design**，不得自行扩表。
-
-### 必须实现的行为（仅 live 模式；local/mock 不变）
-
-1. **L0 父目录前置**：带认证 `PROPFIND` 对 probe parent 返回**非 207**、且**非 401/403** →
-   立即以 **`PRECONDITION_PARENT_MISSING`** 在 L0 停止；**不再发请求、无清理**（401/403 仍走 R4.1 `UNEXPECTED_401`）。
-2. **L1 运行目录前置**：运行目录 `MKCOL` 返回**非 201/200** → 立即 **`PRECONDITION_RUN_DIR`** 在 L1 停止；
-   **不再发请求、无清理**。
-3. 判定按 R2 → **INCONCLUSIVE**，原因 `STOP_PRECONDITION_PARENT_MISSING@L0` /
-   `STOP_PRECONDITION_RUN_DIR@L1`；**`src/verdict.mjs` 保持冻结**。
-4. R3 门、R4 身份、R4.1 仅认证请求早停、预算、脱敏**全部不变**。
-
-### 测试与变异
-
-- **V-01** 父 404 → 恰 **3** 次调用 `[false,false,true]`、`PRECONDITION_PARENT_MISSING@L0`、INCONCLUSIVE、**0 清理**、无 MKCOL；
-- **V-02** 父 207 + MKCOL 409 → 恰 **4** 次调用、`PRECONDITION_RUN_DIR@L1`、INCONCLUSIVE、**0 清理**、无 PUT；
-- **V-03** 父 207 + MKCOL 201 → 继续到 L1 的 PROPFIND 及以后，**无前置 STOP**；
-- **V-04** 父 401（带认证）→ 仍是 **`UNEXPECTED_401@L0`**，不是新规则；
-- **V-05** local/mock 的 404/409 行为不变（既有 suite 保持绿）；
-- **M27** 被 V-01 击杀、**M28** 被 V-02 击杀；**mutants 总计 28/28**。
-
-## 3. 第 2 次运行的脱敏产物
-
-- `C:\lms-p0store-live2\p0store-live-console.txt`（1814 B）与 `p0store-live-trace.jsonl`（11249 B）。
-- 你在 Execution41 已独立扫描（关键词 0 命中、邮箱正则 0 命中），**仍需在附加前再扫一次**并写明方式；
-  命中 → 不附加并报 Design。
-- 通过后与 R5 的 **G2 一并**附到 PR #9。
-
-## 4. 证据与交付（最终 exact HEAD 上的首轮 G2，DEC-27 逐项）
-
-- diff 仅限上面六项；
-- **其余全部文件相对 `b2b0082` 的字节证明**；
-- 语法、完整 suite、上游、audit（含**计数中性负例仍失败**）结果；
-- **P1-17 的 V-01…V-05** 逐项；
-- **mutants 28/28**；
-- **A59 离线区间**与固定 Node v22.23.5 x64（完整路径、非提权）；
-- 主机守卫偏慢时适用 **A103 传递规则**（字节证明 + `--test-concurrency=1` 直跑）并在 G2 写明。
-- 然后整份覆写 `docs/bus/EXECUTION_TO_QA.md` 为 seq **42**（或 latest+1），
-  header `re=MANAGEMENT_TO_EXECUTION.md@65`，含 PR 号、最终 exact SHA、G2 评论 ID、QA 计划路径
-  `docs/handoffs/P0-STORE/R5_PRECONDITION_STOP.md`（只传路径）；
-  只提交该文件，`bus(execution): seq 42`，**EXECUTION STOP**。
-
-## 5. 边界
-
-- **QA 本轮无任务**。不得发出 live 请求、不得使用真实凭证或邮箱；
-  **当前没有任何已授权的 live 运行**；第 3 次运行要等 G4 之后的新 runbook + **新审批号** + 用户**新 DEC**。
+- **Execution 本轮无任务**：若被唤醒，只回 `status=DONE re=MANAGEMENT_TO_EXECUTION.md@66`
+  并注明“本轮为独立 QA 的 R5 定向 G3、Execution 未参与”，随后 STOP。
+- QA 不改候选、不合并、不裁定门禁；**G4 只由 Design**。
+- 不得发出 live 请求、不得使用真实凭证或邮箱；**当前没有任何已授权的 live 运行**。
+  **第 3 次运行**需要：G4 之后、为 run 3 准备的脚本/runbook、**新的用户 DEC + 新审批号 + 新应用密码**。
 - G6/G7 未授权；P0-STORE 仍 **BLOCKED**；A70/A71 暂停；冻结 UI、PR #2/#4 不动；PR #9 保持 OPEN。
