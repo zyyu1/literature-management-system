@@ -1,5 +1,7 @@
 # D007 — Architecture and Deployment Governance (D007-A33 / D007-A38 G4 partial)
 
+**D007-A121 WP-SYNC-1 G2 ACCEPTED — 2026-11-29:** [A121](D007_A121_WP_SYNC_1_G2_ACCEPTED.md): PR #10 G2 #7260012822 at exact `1d3b9a767cf333c6c8a5cc871aa7f66b44127732`: suite 58/58, upstream green, 200/200 seeds converge, mutants 14/14, package-only scope, no network imports. LIM-SYNC1-1 (keep-delete resolve) accepted. **G2 ACCEPTED**; DEC-64=A releases the targeted G3.
+
 **D007-A120 WP-SYNC-1 DISPATCHED — 2026-11-29:** [A120](D007_A120_WP_SYNC_1_DISPATCH.md): Q5–Q8 answered (sync on save + timer + manual; one app password per device; keep all history; encryption later). DEC-63=A dispatches the WP-SYNC-1 op-log core (synthetic, no network): [spec](../handoffs/WP-SYNC-1/DESIGN.md).
 
 **D007-A119 P0-STORE-2 PER-DEVICE ROUTE GO — 2026-11-29:** [A119](D007_A119_P0STORE2_PER_DEVICE_ROUTE_GO.md): QA30 #7259424559 confirms run 5 (PASS, with LIM-P0S-4 and NOT_RECORDED timing). **Final: the Nutstore per-device single-writer route is GO.** LIM-P0S-4: no remote deletes until a GC probe. LIM-P0S-5: visibility is eventual, not measured in ms. DEC-62=A: [sync-layer design draft](P0STORE2_SYNC_LAYER_DESIGN.md) is up for user review. G6/G7 not authorized.
