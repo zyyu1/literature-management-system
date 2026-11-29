@@ -38,7 +38,9 @@ L3–L5 (If-Match update/delete CAS) and L6 (concurrent writers) were **not reac
   - Independent QA re-derives the verdict offline from the trace. That includes recomputing both synthetic body hashes, as in §2.
 - **Recorded preference (not yet a decision):** after confirmation, design an **R6 supplementary bounded probe** that skips the create-exclusivity test and measures If-Match update/delete CAS and concurrency (L3–L6+). Rationale: if note files use random-ID names, create collisions become practically irrelevant, while update CAS decides lost updates. The user will be asked again after the confirmation.
 
-## 5. Open user item
+## 5. User item (resolved)
 The run folder appears in a **locally synced Nutstore folder**. Design must confirm that the desktop client syncing it is logged into the **disposable test account**, not the Zotero-sync account (A90 / Phase 2 U1).
 
 Boundaries: no authorized live run; G6/G7 NOT_AUTHORIZED; P0-STORE BLOCKED (route verdict: NO-GO provisional).
+
+**Resolved 2026-11-29:** the user confirmed that the local Nutstore desktop client is logged into the **test account**.
