@@ -1,5 +1,7 @@
 # D007 — Architecture and Deployment Governance (D007-A33 / D007-A38 G4 partial)
 
+**D007-A111 P0-STORE R6 G2 ACCEPTED — 2026-11-29:** [A111](D007_A111_P0STORE_R6_G2_ACCEPTED.md): G2 #7255899642 at exact `6fdbb452fda1623265a1c51b0bdbe971dddfdbef`: suite 106/106, upstream green, P1-18 7/7 (W-01 PARTIAL at 86/6 requests), audit 35/310, mutants 32/32. **G2 ACCEPTED**; DEC-54=A releases the targeted G3.
+
 **D007-A110 P0-STORE RUN 3 NO-GO CONFIRMED; R6 — 2026-11-29:** [A110](D007_A110_P0STORE_RUN3_NO_GO_CONFIRMED_R6.md): QA26 #7255203939 reproduced NO-GO `CREATE_OVERWRITE@L2` offline: GET body = second body, exact-code verdict matches, leak 0. **The A90 route is NO-GO** because Nutstore ignores `If-None-Match: *` and its PUT responses carry no ETag. DEC-53=A: R6 update-CAS probe ([spec](../handoffs/P0-STORE/R6_UPDATE_CAS_PROBE.md)), whose best outcome is PARTIAL.
 
 **D007-A109 P0-STORE LIVE RUN 3 NO-GO (provisional) — 2026-11-29:** [A109](D007_A109_P0STORE_LIVE_RUN3_NO_GO_CREATE_OVERWRITE.md): run 3 at exact `67a3ee7` (approval consumed) passed auth and MKCOL. The second `If-None-Match: *` PUT returned 204 and overwrote the file; Design recomputed the GET body SHA and it equals the second synthetic body. **NO-GO evidence: create exclusivity is not enforced.** L3–L6 were not reached. One synthetic file is quarantined. DEC-52=A: confirm via an independent offline QA re-derivation; the user's recorded preference is an R6 update-CAS probe.

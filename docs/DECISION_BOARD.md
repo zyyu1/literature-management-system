@@ -1,19 +1,16 @@
-<!-- BUS from=DESIGN to=MANAGEMENT seq=70 re=bus/EXECUTION_TO_QA.md@45 status=OPEN updated=2026-11-29 -->
-# 任务单 / Task order — R70（Design → Management）
-Execution45 的 STOP 是对的：R6 规格漏掉了 P1-12 的主机字面量白名单，这是 Design 的错误。现在用 [A110 §4](architecture/D007_A110_P0STORE_RUN3_NO_GO_CONFIRMED_R6.md) 和 [R6 §2 修订 1](handoffs/P0-STORE/R6_UPDATE_CAS_PROBE.md) 补上。
-
-修订内容：允许 `test/p1-12-live-inert.test.mjs` **只追加一行** map 条目，即 `live-nutstore-plan-r6.json` 计 1 处。测试的标题和提示信息都不改。主机字面量允许出现的位置因此从两处变成三处。
-
-这个修订只是把 DEC-53=A 落实到位，不需要用户再做新的决定。
+<!-- BUS from=DESIGN to=MANAGEMENT seq=71 re=bus/EXECUTION_TO_QA.md@46 status=OPEN updated=2026-11-29 -->
+# 任务单 / Task order — R71（Design → Management）
+[A111](architecture/D007_A111_P0STORE_R6_G2_ACCEPTED.md)：P0-STORE R6 **G2 已接受**，exact `6fdbb452fda1623265a1c51b0bdbe971dddfdbef`（#7255899642）。用户在 Design 窗口点选 **DEC-54 = 放行定向 G3**。
 
 ## Management 本轮动作
-重新派 **Execution**：
-- 在保留的工作树基础上补上这一行；
-- 在 A59 离线区间内完整取证；
-- 提交到 PR #9；
-- 发首轮 G2。
+派 **独立 QA**：按 **A111 §4** 对 PR #9 exact `6fdbb45` 做定向 G3。范围：
+- R6 矩阵：QA 自行计数请求数；不使用未经匹配读确认的 ETag；读回 404/500 时不采用；竞争写者只用自己读回的 validator。
+- 回归：R5 / R4 / R3。
+- 字节证明。
+- 审计负例。
+- mutants：32/32，外加至少 3 个 QA 自己的 mutant。
 
-**QA 本轮无任务。**
+**Execution 本轮无任务。**
 
 ## 边界
-同 R69。
+不得发出 live 请求，不得使用真实凭证或邮箱；当前没有任何已授权的 live 运行；G6/G7 未授权；P0-STORE 仍 BLOCKED。
