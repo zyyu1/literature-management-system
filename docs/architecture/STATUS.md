@@ -1,5 +1,7 @@
 # D007 — Architecture and Deployment Governance (D007-A33 / D007-A38 G4 partial)
 
+**D007-A122 WP-SYNC-1 G4 PASS_LOCAL — 2026-11-29:** [A122](D007_A122_WP_SYNC_1_G4_PASS_LOCAL.md): QA31 #7261744372 at exact `1d3b9a767cf333c6c8a5cc871aa7f66b44127732`: 58/58, upstream 67/44/103/91, 200 new seeds × 4 replicas 0 failures, semantics 14/14, mutants 14/14 + 3/3, scope 21 paths; audit re-run on the named branch (DEC-65=A, Design re-checked). **G4 PASS_LOCAL**; DEC-66=A combined G5 (merge + post-merge regression).
+
 **D007-A121 WP-SYNC-1 G2 ACCEPTED — 2026-11-29:** [A121](D007_A121_WP_SYNC_1_G2_ACCEPTED.md): PR #10 G2 #7260012822 at exact `1d3b9a767cf333c6c8a5cc871aa7f66b44127732`: suite 58/58, upstream green, 200/200 seeds converge, mutants 14/14, package-only scope, no network imports. LIM-SYNC1-1 (keep-delete resolve) accepted. **G2 ACCEPTED**; DEC-64=A releases the targeted G3.
 
 **D007-A120 WP-SYNC-1 DISPATCHED — 2026-11-29:** [A120](D007_A120_WP_SYNC_1_DISPATCH.md): Q5–Q8 answered (sync on save + timer + manual; one app password per device; keep all history; encryption later). DEC-63=A dispatches the WP-SYNC-1 op-log core (synthetic, no network): [spec](../handoffs/WP-SYNC-1/DESIGN.md).
