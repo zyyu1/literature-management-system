@@ -1,5 +1,7 @@
 # D007 — Architecture and Deployment Governance (D007-A33 / D007-A38 G4 partial)
 
+**D007-A124 WP-SYNC-1 G5 VERIFIED — 2026-11-29:** [A124](D007_A124_WP_SYNC_1_G5_VERIFIED.md): merge `4bc5ab3` verified; post-merge WP-01 67, WP-02 44, WP-03 103, WP-SYNC-1 58; WP-04 90/91 with Q4-12 (nested WP-03 child, host guard) carried forward under A103 — package trees byte-identical and WP-03 103/103 run directly. **WP-SYNC-1 complete (local synthetic).** No task open.
+
 **D007-A123 WP-SYNC-1 G5 MERGE VERIFIED, WP-04 RE-RUN — 2026-11-29:** [A123](D007_A123_WP_SYNC_1_G5_WP04_RERUN.md): merge `4bc5ab3` verified (21 paths blob-identical). QA32 post-merge: WP-01/02/03 and WP-SYNC-1 PASS; WP-04 failed only because A122 omitted `--test-concurrency=1` (guard QUERY_FAILED, Design fault, P0–P2 = 0). DEC-67=A: re-run WP-04 only; G5 open.
 
 **D007-A122 WP-SYNC-1 G4 PASS_LOCAL — 2026-11-29:** [A122](D007_A122_WP_SYNC_1_G4_PASS_LOCAL.md): QA31 #7261744372 at exact `1d3b9a767cf333c6c8a5cc871aa7f66b44127732`: 58/58, upstream 67/44/103/91, 200 new seeds × 4 replicas 0 failures, semantics 14/14, mutants 14/14 + 3/3, scope 21 paths; audit re-run on the named branch (DEC-65=A, Design re-checked). **G4 PASS_LOCAL**; DEC-66=A combined G5 (merge + post-merge regression).
