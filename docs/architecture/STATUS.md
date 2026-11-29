@@ -1,5 +1,7 @@
 # D007 — Architecture and Deployment Governance (D007-A33 / D007-A38 G4 partial)
 
+**D007-A126 WP-SYNC-2 G2 ACCEPTED — 2026-11-29:** [A126](D007_A126_WP_SYNC_2_G2_ACCEPTED.md): PR #11 exact `584a3858e4b71fa42788c277f578ad294699d4ed`: 56/56, WP-SYNC-1 60/60 (additive `restoreLocal`), upstream 67/44/103/91, audit + 4 negatives, mutants 15/15, 200 seeds converge; Design re-ran on Linux. DEC-69=A releases targeted G3.
+
 **D007-A125 WP-SYNC-2 DISPATCHED — 2026-11-29:** [A125](D007_A125_WP_SYNC_2_DISPATCH.md): DEC-68=A dispatches the WP-SYNC-2 sync cycle against a Nutstore-faithful local mock (synthetic, no network): [spec](../handoffs/WP-SYNC-2/DESIGN.md).
 
 **D007-A124 WP-SYNC-1 G5 VERIFIED — 2026-11-29:** [A124](D007_A124_WP_SYNC_1_G5_VERIFIED.md): merge `4bc5ab3` verified; post-merge WP-01 67, WP-02 44, WP-03 103, WP-SYNC-1 58; WP-04 90/91 with Q4-12 (nested WP-03 child, host guard) carried forward under A103 — package trees byte-identical and WP-03 103/103 run directly. **WP-SYNC-1 complete (local synthetic).** No task open.

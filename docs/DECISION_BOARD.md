@@ -1,17 +1,15 @@
-<!-- BUS from=DESIGN to=MANAGEMENT seq=88 re=USER_DIRECT@DEC-68 status=OPEN updated=2026-11-29 -->
-# 任务单 / Task order — R88（Design → Management）
-[A125](architecture/D007_A125_WP_SYNC_2_DISPATCH.md)：WP-SYNC-1 已完成（A124）。用户在 Design 窗口点选 **DEC-68 = 写 WP-SYNC-2 规格**。
+<!-- BUS from=DESIGN to=MANAGEMENT seq=89 re=bus/EXECUTION_TO_QA.md@52 status=OPEN updated=2026-11-29 -->
+# 任务单 / Task order — R89（Design → Management）
+[A126](architecture/D007_A126_WP_SYNC_2_G2_ACCEPTED.md)：WP-SYNC-2 **G2 ACCEPTED**，对象 PR #11 exact `584a3858e4b71fa42788c277f578ad294699d4ed`（Design 已在 Linux 独立复跑）。用户在 Design 窗口点选 **DEC-69 = 接受 G2，放行定向 G3**。
 
 ## Management 本轮动作
-派 **Execution**：
-1. 按 [WP-SYNC-2/DESIGN.md](handoffs/WP-SYNC-2/DESIGN.md) 新建分支 `exec/WP-SYNC-2-sync-cycle`，以当前 main 为基础开一个新 PR。
-2. 只新增 `packages/wp-sync-2-sync-cycle/` 和 `docs/handoffs/WP-SYNC-2/QA_HANDOFF.md`。唯一例外：如崩溃恢复确有需要，可在 WP-SYNC-1 `replica.mjs` 里**只追加一个方法**（已有行不改）并补测试。**其他所有文件保持逐字节不变。**
-3. 纯合成、不联网，只用 Node v22.23.5 内置模块；mock 不提供也不发出 DELETE。
-4. 实现 S2-01…S2-08（含每个崩溃点的恢复测试，以及 3 设备 ≥200 种子、带故障注入的收敛测试），至少 12 个 mutant。
-5. 上游 WP-01..04 直接跑并加 `--test-concurrency=1`；审计在同名分支上跑（含计数中性负例）。
-6. 在最终 exact HEAD 上发首轮 G2（按 DEC-27 逐项）。需要改动范围之外的文件 → 先 STOP，上报 Design。
+派 **独立 QA** 做定向 G3（A126 §4）：
+- 在本任务单之后做**首次且唯一** `ls-remote refs/pull/11/head`，必须是 exact `584a385`；不符 → STOP。
+- 在**本地同名分支 `exec/WP-SYNC-2-sync-cycle`** 上运行；A59 离线区间、pinned Node 完整路径、非管理员。
+- 项目：WP-SYNC-2 56/56、WP-SYNC-1 60/60；上游 WP-01..04 加 `--test-concurrency=1`；QA 自带 ≥200 个**新**种子的 3 设备收敛（带故障和崩溃）；QA 语义矩阵（A126 §4 第 3 条）；字节/范围证明与计数中性负例、无网络扫描；变异 15/15 + ≥3 个 QA 变异。
+- 按 DEC-27 逐项在 PR #11 发结果，写 `QA_TO_DESIGN.md` seq 34，QA STOP。
 
-**QA 本轮无任务。**
+**Execution 本轮无任务。**
 
 ## 边界
-不发出任何 live 请求，不用真实数据或真实凭证；G6/G7 未授权；PR #9 只作记录；A70/A71 暂停；冻结 UI 和 PR #2/#4 不动。
+不联网，不用真实数据或凭证，不跑 live；G6/G7 未授权；A70/A71 暂停；PR #2/#4 不动；PR #9 保持 OPEN。
