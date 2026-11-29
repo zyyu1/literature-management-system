@@ -26,3 +26,14 @@ The gates are G2 → G3 → G4, then a run-5 script, then a new user DEC with a 
 The spec now lists **every** file that may change (gate, P1-12 map line, audit counts). It also tells Execution to STOP rather than edit anything outside that list.
 
 Boundaries: no authorized live run; G6/G7 NOT_AUTHORIZED; P0-STORE BLOCKED.
+
+## 4. R7 spec amendment 1 (Design fault)
+Execution48 (`7802417`) stopped correctly, for two reasons:
+1. N1 required an unconditional PUT, which the frozen gate refuses.
+2. Writer trace fields fall outside the closed schema of the frozen `trace.mjs`.
+
+**Amendment ([R7 §5 amendment 1](../handoffs/P0-STORE/R7_PER_DEVICE_PROBE.md)):**
+- The creates send `If-None-Match: *`, so the gate stays unchanged for PUT. The oracle must not rely on any 412 for these creates.
+- `trace.mjs` may gain two optional request fields, `writer` and `pid`, and nothing else.
+
+This only corrects how DEC-58 is carried out; it is not a new user decision.

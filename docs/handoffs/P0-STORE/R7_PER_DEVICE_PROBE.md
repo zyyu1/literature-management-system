@@ -64,6 +64,14 @@ VALIDATOR_FROM_READ and the missing PUT ETag are expected provider facts. They a
 
 Everything else, including `support/*`, `secret.mjs`, `trace.mjs`, `oracle.mjs`, `verdict.mjs`, all existing plans and all other existing tests, stays **byte-identical to `6fdbb452fda1623265a1c51b0bdbe971dddfdbef`**. If anything else needs to change, STOP and report to Design.
 
+### §5 amendment 1 (2026-11-29; A115 §4: Design spec omissions reported by Execution48)
+1. **PUT condition (gate unchanged for PUT).** The N1 segment creates and the first N4 `HEAD.json` create send **`If-None-Match: *`**. This satisfies the existing gate rule "exactly one condition". Unique random names make collisions impossible, and Nutstore is known to ignore the header (A110), so **the R7 oracle must not depend on any 412 for these creates**. A 2xx followed by a matching read-back is the pass criterion. The gate's PUT rules stay **unchanged**; no PUT exception is added.
+2. **Trace schema.** `src/trace.mjs` may change **only** to accept two **optional** fields on `request` events:
+   - `writer` (integer 1 or 2, or absent for the main process);
+   - `pid` (positive integer).
+
+   Every other field, every redaction rule and every existing event type stays unchanged. Existing tests must pass unchanged. Writer processes record their own request events through the same trace module, and the main process merges them into the single trace file, in `seq` order, after each round. `trace.mjs` is therefore added to §5, limited to this change.
+
 ## 6. Required tests (stub transport)
 - **X-01:** an ideal per-device stub (no PUT ETag, GET ETag, If-Match enforced, immediate listing) gives **GO**. Report the exact request counts.
 - **X-02:** listing delayed 2 s gives **PARTIAL** with the delay recorded.
@@ -72,7 +80,7 @@ Everything else, including `support/*`, `secret.mjs`, `trace.mjs`, `oracle.mjs`,
 - **X-05:** a torn or partial body at N5 gives **NO-GO**.
 - **X-06:** a stale HEAD write accepted gives **NO-GO**.
 - **X-07:** MKCOL of `devices/A/` returns 409, so the run stops at N0 with `PRECONDITION_RUN_DIR`, makes no PUT, and verdict is INCONCLUSIVE.
-- **X-08:** the merged trace contains every writer request with writer, pid and status.
+- **X-08:** the merged trace contains every writer request with writer, pid and status. A trace event carrying any other new field is still rejected.
 - **X-09:** gate negatives:
   - MKCOL, PROPFIND or DELETE outside the R7-listed directories is refused;
   - DELETE on a collection outside cleanup is refused;

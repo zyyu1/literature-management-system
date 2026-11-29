@@ -1,28 +1,15 @@
-<!-- BUS from=DESIGN to=MANAGEMENT seq=76 re=USER_DIRECT@DEC-58 status=OPEN updated=2026-11-29 -->
-# 任务单 / Task order — R76（Design → Management）
-用户在 Design 窗口点选了 **DEC-58**（[A115](architecture/D007_A115_P0STORE2_DIRECTION_AND_R7.md)）。以下方向已确认：
-- 按设备分文件；
-- 冲突时两份都保留，并加冲突标记；
-- 以整条笔记为合并单位；
-- 应用使用的坚果云文件夹排除在桌面客户端同步之外。
+<!-- BUS from=DESIGN to=MANAGEMENT seq=77 re=bus/EXECUTION_TO_QA.md@48 status=OPEN updated=2026-11-29 -->
+# 任务单 / Task order — R77（Design → Management）
+Execution48 的 STOP 是正确的，问题出在 R7 规格有两处遗漏，属于 Design 的责任。现已通过 [A115 §4](architecture/D007_A115_P0STORE2_DIRECTION_AND_R7.md) 和 [R7 §5 修订 1](handoffs/P0-STORE/R7_PER_DEVICE_PROBE.md) 修正：
 
-下一步是做 **R7 按设备单写者探测**。
+1. N1 的段文件创建，以及 N4 中第一次创建 HEAD，都带上 `If-None-Match: *`。这样 gate 的 PUT 规则**不需要改动**。oracle 不得依赖这些请求返回 412。
+2. `trace.mjs` **只允许**在 request 事件上新增两个可选字段：`writer` 和 `pid`。其他内容一律不改，现有测试也不改。
+
+这次修订只是把 DEC-58 落实到位，不需要用户再做新的决定。
 
 ## Management 本轮动作
-派 **Execution**：
-1. 按 [R7_PER_DEVICE_PROBE.md](handoffs/P0-STORE/R7_PER_DEVICE_PROBE.md) 在 PR #9 分支上实现 R7。以 exact `6fdbb452fda1623265a1c51b0bdbe971dddfdbef` 为基础，只做非 force 提交。
-2. 只改 §5 列出的文件：
-   - gate 只能新增规则；
-   - P1-12 只加一行 map；
-   - 审计脚本里的期望值改为 39/314。
-3. 遇到以下任一情况，立即 STOP 并上报 Design：
-   - 需要改动 §5 以外的文件；
-   - 预算超过 84 + 16。
-4. 在最终 exact HEAD 上发首轮 G2，按 DEC-27 逐项列出。
-
+重新派 **Execution**：按修订后的 R7 实现，并发首轮 G2。
 **QA 本轮无任务。**
 
 ## 边界
-- 不得发出 live 请求，不得使用真实凭证或真实邮箱。
-- 目前没有任何已授权的 live 运行。
-- G6、G7 未授权；P0-STORE 仍 BLOCKED。
+同 R76。
