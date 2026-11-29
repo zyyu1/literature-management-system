@@ -1,5 +1,7 @@
 # D007 — Architecture and Deployment Governance (D007-A33 / D007-A38 G4 partial)
 
+**D007-A107 P0-STORE R5 G2 ACCEPTED — 2026-11-29:** [A107](D007_A107_P0STORE_R5_G2_ACCEPTED.md): G2 #7254429490 at exact `67a3ee791784708d40043c7684f958dee19884ba`: suite 99/99, upstream green, P1-17 5/5, audit 33/308, mutants 28/28. Run-2 redacted files attached (#7254426282). **G2 ACCEPTED**; DEC-50=A releases the targeted G3.
+
 **D007-A106 P0-STORE LIVE RUN 2 INCONCLUSIVE (ENV PRECONDITION) — 2026-11-29:** [A106](D007_A106_P0STORE_LIVE_RUN2_AUTH_OK_PARENT_MISSING.md): run 2 at exact `b2b0082` (approval consumed) got through authentication: the authenticated PROPFIND returned 404, not 401. The parent `/LMS-P0STORE/` is missing, so MKCOL 409 and every write 409; nothing was created; leak scan 0. Classified `ENV_PRECONDITION_PARENT_MISSING`; there is no provider-semantics evidence. DEC-49=A: R5 precondition STOP ([spec](../handoffs/P0-STORE/R5_PRECONDITION_STOP.md)), plus user U8 to create an empty `LMS-P0STORE` folder, then run 3.
 
 **D007-A105 P0-STORE R4/R4.1 G4 PASS_LOCAL — 2026-11-27:** [A105](D007_A105_P0STORE_R4_R41_G4_PASS_LOCAL.md): QA24 #7225443033 at exact `b2b008295736dc09829e5272638c19aedc9c1442`: 7 groups PASS; auth matrix 8/8, early-stop 4/4, canary PASS, byte/carry 6/6, mutants 26+3; P0/P1/P2=0. **G4 PASS_LOCAL; ACCESS02_RUN2_REQUEST_READY**; runbook rev 3 (approval id `P0STORE-ACCESS-02-20261127-b2b0082`). **DEC-48 APPROVED** (one run; the user runs it later per rev 3).
