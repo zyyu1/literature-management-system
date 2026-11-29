@@ -172,6 +172,7 @@ test('P1-12 the real-host literal exists only in the committed live plan and the
   const allowed = new Map([
     [LIVE_PLAN_PATH, 1],
     [PLAN_SOURCE_PATH, 1],
+    [path.join(PACKAGE_ROOT, 'plans', 'live-nutstore-plan-r6.json'), 1],
   ]);
   const counts = new Map();
   const offenders = [];

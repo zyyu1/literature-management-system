@@ -16,6 +16,8 @@ export const ANOMALIES = Object.freeze({
   STALE_READ_VISIBILITY: 'STALE_READ_VISIBILITY',
   VERIFY_STALE: 'VERIFY_STALE',
   LATE_ACK_UNRESOLVABLE: 'LATE_ACK_UNRESOLVABLE',
+  CREATE_EXCLUSIVITY_WAIVED: 'CREATE_EXCLUSIVITY_WAIVED',
+  VALIDATOR_FROM_READ: 'VALIDATOR_FROM_READ',
 });
 
 export const NO_GO_REASONS = Object.freeze({
@@ -79,7 +81,26 @@ function evaluateL1(obs) {
 }
 
 function evaluateL2(obs) {
-  if (!obs || !obs.create1 || !obs.create2 || !obs.get || !obs.propfind) {
+  if (!obs || !obs.create1 || !obs.get || !obs.propfind) {
+    return unresolved('L2', 'L2_OBSERVATION_INCOMPLETE', {});
+  }
+  if (obs.createExclusivityWaived === true) {
+    if (obs.create1.redirect || obs.get.redirect) return fail('L2', 'L2_REDIRECTED', {});
+    if (!isStatus(obs.create1.status, 201) && !isStatus(obs.create1.status, 200)) {
+      return fail('L2', 'L2_CREATE_NOT_201', { status: obs.create1.status });
+    }
+    const anomalies = [ANOMALIES.CREATE_EXCLUSIVITY_WAIVED];
+    if (obs.validatorFromRead === true) anomalies.push(ANOMALIES.VALIDATOR_FROM_READ);
+    if (isStatus(obs.get.status, 200) && obs.get.bodySha256 === obs.firstBodySha256) {
+      return pass('L2', { createExclusivityWaived: true }, anomalies);
+    }
+    if (isStatus(obs.get.status, 404) || obs.get.bodySha256 === obs.preBodySha256) {
+      anomalies.push(ANOMALIES.STALE_READ_VISIBILITY);
+      return pass('L2', { createExclusivityWaived: true, readStale: true }, anomalies);
+    }
+    return unresolved('L2', 'L2_READ_UNRESOLVABLE', { status: obs.get.status });
+  }
+  if (!obs.create2) {
     return unresolved('L2', 'L2_OBSERVATION_INCOMPLETE', {});
   }
   const anomalies = [];
@@ -112,6 +133,7 @@ function evaluateL3(obs) {
     return unresolved('L3', 'L3_OBSERVATION_INCOMPLETE', {});
   }
   const anomalies = [];
+  if (obs.validatorFromRead === true) anomalies.push(ANOMALIES.VALIDATOR_FROM_READ);
   if (obs.put.redirect) return fail('L3', 'L3_REDIRECTED', {});
   if (!is2xx(obs.put.status)) return fail('L3', 'L3_UPDATE_REJECTED', { status: obs.put.status });
   const expectedEtag = obs.put.etag;
@@ -159,7 +181,7 @@ function evaluateL4(obs) {
   return pass('L4', {
     validatorChangedOnIdenticalRewrite: obs.put.etag !== obs.priorEtag,
     validatorStableOnIdenticalRewrite: obs.put.etag === obs.priorEtag,
-  });
+  }, obs.validatorFromRead === true ? [ANOMALIES.VALIDATOR_FROM_READ] : []);
 }
 
 function evaluateL5(obs) {
@@ -173,6 +195,7 @@ function evaluateL5(obs) {
     return fail('L5', 'L5_STALE_UNEXPECTED_STATUS', { status: obs.stale.status });
   }
   const anomalies = [];
+  if (obs.validatorFromRead === true) anomalies.push(ANOMALIES.VALIDATOR_FROM_READ);
   if (obs.get.status === 200 && obs.get.bodySha256 === obs.expectedBodySha256) {
     // winner bytes survived
   } else if (obs.get.status === 200 && obs.get.bodySha256 === obs.preBodySha256) {
@@ -215,6 +238,9 @@ function evaluateL6(obs) {
   }
   if (obs.rounds.length !== 5) return fail('L6', 'L6_ROUND_COUNT', { count: obs.rounds.length });
   const anomalies = [];
+  if (obs.rounds.some((round) => round.validatorFromRead === true)) {
+    anomalies.push(ANOMALIES.VALIDATOR_FROM_READ);
+  }
   let confirmed = 0;
   let staleVerify = 0;
   let unresolvedRounds = 0;

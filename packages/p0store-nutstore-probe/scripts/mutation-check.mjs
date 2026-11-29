@@ -42,6 +42,7 @@ export const BASELINE_FILES = Object.freeze([
   'test/p1-15-live-gating.test.mjs',
   'test/p1-16-auth-identity.test.mjs',
   'test/p1-17-precondition.test.mjs',
+  'test/p1-18-update-cas.test.mjs',
 ]);
 
 export const MUTANTS = Object.freeze([
@@ -406,6 +407,50 @@ export const MUTANTS = Object.freeze([
     }],
     files: ['test/p1-17-precondition.test.mjs'],
     expect: /P1-17 V-02/,
+  },
+  {
+    id: 'M29',
+    what: 'R6 create waiver applies to the old live plan',
+    edits: [{
+      file: 'src/runner.mjs',
+      from: '    if (plan.createExclusivity === \'waived\') {\n',
+      to: '    if (true) {\n',
+    }],
+    files: ['test/p1-18-update-cas.test.mjs'],
+    expect: /P1-18 W-05/,
+  },
+  {
+    id: 'M30',
+    what: 'adopt a validator from a mismatched read-after-write body',
+    edits: [{
+      file: 'src/runner.mjs',
+      from: '    if (!read || read.status !== 200 || read.bodySha256 !== expectedSha) return null;\n',
+      to: '    if (!read || read.status !== 200 || false) return null;\n',
+    }],
+    files: ['test/p1-18-update-cas.test.mjs'],
+    expect: /P1-18 W-04/,
+  },
+  {
+    id: 'M31',
+    what: 'R6 waiver yields GO despite the new anomalies',
+    edits: [{
+      file: 'src/verdict.mjs',
+      from: '  if (allAnomalies(byStep).length > 0) return false;\n',
+      to: '  if (false) return false;\n',
+    }],
+    files: ['test/p1-18-update-cas.test.mjs'],
+    expect: /P1-18 W-01/,
+  },
+  {
+    id: 'M32',
+    what: 'skip read-after-write validator adoption',
+    edits: [{
+      file: 'src/runner.mjs',
+      from: '    if (plan.validatorSource !== \'read-after-write\') return null;\n',
+      to: '    if (true) return null;\n',
+    }],
+    files: ['test/p1-18-update-cas.test.mjs'],
+    expect: /P1-18 W-01/,
   },
 ]);
 

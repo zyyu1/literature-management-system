@@ -240,6 +240,7 @@ export async function runProbe(options = {}) {
   const ca = options.ca === undefined ? null : options.ca;
   const transport = options.transport;
   const allowTestHooks = options.allowTestHooks === true;
+  const simulateRace = options.simulateRace === true && allowTestHooks;
   const runtime = options.runtime === undefined
     ? { version: process.version, arch: process.arch }
     : {
@@ -308,6 +309,7 @@ export async function runProbe(options = {}) {
     ca,
     live,
     skipCleanup: false,
+    simulateRace,
     files: new Map(plan.files.map((file) => [file.id, {
       id: file.id,
       name: file.name,
@@ -438,6 +440,19 @@ export async function runProbe(options = {}) {
     }
   }
 
+  // R6 read-after-write validator adoption. It is only active for the explicit R6 plan and only when
+  // the read is authoritative: status 200 and the body hash exactly matches what was just written.
+  function adoptValidator(fileId, read, expectedSha) {
+    if (plan.validatorSource !== 'read-after-write') return null;
+    const file = ctx.files.get(fileId);
+    if (file && file.etag !== null) return null;
+    if (!read || read.status !== 200 || read.bodySha256 !== expectedSha) return null;
+    if (typeof read.etag !== 'string' || read.etag.length === 0) return null;
+    if (file) file.etag = read.etag;
+    if (fileId === 'XFA' && ctx.current) ctx.current = { ...ctx.current, etag: read.etag };
+    return read.etag;
+  }
+
   async function executeStep(stepId, fn) {
     const startedAt = Date.now();
     let observation = null;
@@ -527,6 +542,26 @@ export async function runProbe(options = {}) {
     const create1 = await send('L2', { method: 'PUT', fileId: 'XFA', ifNoneMatch: '*', body: body1 }, [201, 200]);
     if (ctx.stop) return null;
     if (is2xx(create1.status)) updateFileState('XFA', create1, body1);
+    if (plan.createExclusivity === 'waived') {
+      // R6: no second create. The one GET is both the visibility observation and the read-after-write
+      // validator source when the server returned no ETag on PUT.
+      const get = await send('L2', { method: 'GET', fileId: 'XFA' }, [200, 404]);
+      if (ctx.stop) return null;
+      const validatorEtag = adoptValidator('XFA', get, sha256Hex(body1));
+      const propfind = await send('L2', { method: 'PROPFIND', fileId: 'XFA', depth: '0' }, [207, 404]);
+      if (ctx.stop) return null;
+      const propfindEtag = propfind.etag !== null ? propfind.etag : parsePropfindEtag(propfind.body.toString('utf8'));
+      return {
+        createExclusivityWaived: true,
+        create1: { status: create1.status, etag: create1.etag, redirect: create1.redirect },
+        get: { status: get.status, bodySha256: get.bodySha256, etag: get.etag, redirect: get.redirect },
+        propfind: { status: propfind.status, etag: propfindEtag },
+        firstBodySha256: sha256Hex(body1),
+        secondBodySha256: sha256Hex(body2),
+        preBodySha256: null,
+        validatorFromRead: validatorEtag !== null,
+      };
+    }
     const create2 = await send('L2', { method: 'PUT', fileId: 'XFA', ifNoneMatch: '*', body: body2 }, [412, 409]);
     if (ctx.stop) return null;
     if (is2xx(create2.status)) {
@@ -561,12 +596,19 @@ export async function runProbe(options = {}) {
     }
     updateFileState('XFA', put, body);
     const reads = [];
+    let validatorEtag = null;
+    let readIndex = 0;
     const t0 = Date.now();
     for (const delay of plan.timing.readAfterWriteMs) {
       const wait = delay - (Date.now() - t0);
       if (wait > 0) await sleep(wait);
       const read = await send('L3', { method: 'GET', fileId: 'XFA' }, [200]);
       if (ctx.stop) return null;
+      if (readIndex === 0 && validatorEtag === null) {
+        validatorEtag = adoptValidator('XFA', read, sha256Hex(body));
+        if (validatorEtag !== null) put.etag = validatorEtag;
+      }
+      readIndex += 1;
       reads.push({ atMs: Date.now() - t0, status: read.status, etag: read.etag, bodySha256: read.bodySha256 });
     }
     const propfind = await send('L3', { method: 'PROPFIND', fileId: 'XFA', depth: '0' }, [207]);
@@ -581,6 +623,7 @@ export async function runProbe(options = {}) {
       head: { etag: head.etag, status: head.status },
       finalRead: { etag: finalRead.etag, status: finalRead.status, bodySha256: finalRead.bodySha256 },
       bodySha256: sha256Hex(body),
+      validatorFromRead: validatorEtag !== null,
     };
   }
 
@@ -594,6 +637,8 @@ export async function runProbe(options = {}) {
     if (ctx.stop) return null;
     if (is2xx(put.status)) updateFileState('XFA', put, priorBody);
     const get = await send('L4', { method: 'GET', fileId: 'XFA' }, [200]);
+    const validatorEtag = adoptValidator('XFA', get, priorBodySha256);
+    if (validatorEtag !== null) put.etag = validatorEtag;
     const head = await send('L4', { method: 'HEAD', fileId: 'XFA' }, [200]);
     if (ctx.stop) return null;
     return {
@@ -602,6 +647,7 @@ export async function runProbe(options = {}) {
       head: { status: head.status, etag: head.etag },
       priorEtag,
       priorBodySha256,
+      validatorFromRead: validatorEtag !== null,
     };
   }
 
@@ -618,6 +664,8 @@ export async function runProbe(options = {}) {
     const stale = await send('L5', { method: 'PUT', fileId: 'XFA', ifMatch: preEtag, body: staleBody }, [412, 409]);
     if (ctx.stop) return null;
     const get = await send('L5', { method: 'GET', fileId: 'XFA' }, [200]);
+    const validatorEtag = adoptValidator('XFA', get, sha256Hex(body));
+    if (validatorEtag !== null) update.etag = validatorEtag;
     const propfind = await send('L5', { method: 'PROPFIND', fileId: 'XFA', depth: '0' }, [207]);
     const head = await send('L5', { method: 'HEAD', fileId: 'XFA' }, [200]);
     if (ctx.stop) return null;
@@ -631,12 +679,99 @@ export async function runProbe(options = {}) {
       expectedBodySha256: sha256Hex(body),
       preBodySha256,
       preEtag,
+      validatorFromRead: validatorEtag !== null,
     };
   }
 
   // ---- L6: cross-process race -------------------------------------------------------------
   async function stepL6() {
     if (!ctx.current || ctx.current.etag === null) return { rounds: [] };
+
+    // Test-only in-process logical race for a stub transport. It preserves the exact request shape and
+    // counts of one round (two pre-reads, two conditional PUTs, one winner read-after-write, one
+    // authoritative verify) without spawning a child that could not inherit the stub.
+    async function simulateRace() {
+      const rounds = [];
+      for (let round = 1; round <= RACE_ROUNDS; round += 1) {
+        if (ctx.stop !== null) break;
+        const pre = ctx.current;
+        const getA = await send('L6', { method: 'GET', fileId: 'XFA' }, [200]);
+        if (ctx.stop) break;
+        const getB = await send('L6', { method: 'GET', fileId: 'XFA' }, [200]);
+        if (ctx.stop) break;
+        const bodyA = syntheticBody('XFA', 'S-CAS-RACE', `round-${round}-writer-1`);
+        const bodyB = syntheticBody('XFA', 'S-CAS-RACE', `round-${round}-writer-2`);
+        const putA = await send('L6', {
+          method: 'PUT', fileId: 'XFA', ifMatch: pre.etag, body: bodyA,
+        }, [200, 201, 204, 412, 409]);
+        if (ctx.stop) break;
+        const putB = await send('L6', {
+          method: 'PUT', fileId: 'XFA', ifMatch: pre.etag, body: bodyB,
+        }, [200, 201, 204, 412, 409]);
+        if (ctx.stop) break;
+        const statuses = [putA.status, putB.status];
+        const bodySha256 = [sha256Hex(bodyA), sha256Hex(bodyB)];
+        const etags = [putA.etag || null, putB.etag || null];
+        const winners = statuses.filter((status) => is2xx(status)).length;
+        const winnerIndex = statuses.findIndex((status) => is2xx(status));
+        let validatorFromRead = false;
+        if (winners === 1 && etags[winnerIndex] === null && plan.validatorSource === 'read-after-write') {
+          ctx.files.get('XFA').etag = etags[winnerIndex];
+          const readAfterWrite = await send('L6', { method: 'GET', fileId: 'XFA' }, [200]);
+          if (ctx.stop) break;
+          const adopted = adoptValidator('XFA', readAfterWrite, bodySha256[winnerIndex]);
+          if (adopted !== null) {
+            etags[winnerIndex] = adopted;
+            validatorFromRead = true;
+          }
+        }
+        const verify = await send('L6', { method: 'GET', fileId: 'XFA' }, [200]);
+        if (ctx.stop) break;
+        let confirmed = false;
+        if (winners === 1 && verify.bodySha256 === bodySha256[winnerIndex]
+          && (etags[winnerIndex] === null || verify.etag === etags[winnerIndex])) {
+          confirmed = true;
+          ctx.current = {
+            body: winnerIndex === 0 ? bodyA : bodyB,
+            etag: etags[winnerIndex],
+            sha256: bodySha256[winnerIndex],
+            certain: true,
+          };
+          const winnerFile = ctx.files.get('XFA');
+          winnerFile.created = true;
+          winnerFile.etag = etags[winnerIndex];
+          winnerFile.body = ctx.current.body;
+          winnerFile.sha256 = bodySha256[winnerIndex];
+        }
+        rounds.push({
+          round,
+          barrier: 'in-process-test',
+          pids: [process.pid, process.pid + 1],
+          resultPids: [process.pid, process.pid + 1],
+          writerIds: [1, 2],
+          readEtags: [getA.etag || null, getB.etag || null],
+          statuses,
+          bodySha256,
+          etags,
+          winnerIndex,
+          finalSha256: verify.bodySha256,
+          finalEtag: verify.etag,
+          preEtag: pre.etag,
+          preSha256: pre.sha256,
+          confirmed,
+          staleVerify: false,
+          validatorFromRead,
+        });
+        if (winners === 2) {
+          stop('LOST_UPDATE', 'L6', NO_GO_REASONS.ROUND_LOST_UPDATE);
+          break;
+        }
+      }
+      ctx.raceRounds = rounds;
+      return { rounds };
+    }
+
+    if (ctx.simulateRace === true) return simulateRace();
     const rounds = [];
     for (let round = 1; round <= RACE_ROUNDS; round += 1) {
       if (ctx.stop !== null) break;
@@ -651,7 +786,7 @@ export async function runProbe(options = {}) {
           plan,
           fileId: 'XFA',
           ifMatch: pre.etag,
-          budgetTokens: 2,
+          budgetTokens: plan.validatorSource === 'read-after-write' ? 3 : 2,
           timeoutMs: DEFAULT_BARRIER_TIMEOUT_MS,
           barrierDir,
         };
@@ -672,7 +807,7 @@ export async function runProbe(options = {}) {
           goPath: path.join(barrierDir, 'go-2'),
           resultPath: path.join(barrierDir, 'result-2.json'),
         }));
-        gate.budget.delegate(4);
+        gate.budget.delegate(plan.validatorSource === 'read-after-write' ? 6 : 4);
         childA = spawn(process.execPath, [SELF_PATH, 'race-writer', configA], {
           stdio: 'ignore', windowsHide: true, env: childEnv,
         });
@@ -749,6 +884,7 @@ export async function runProbe(options = {}) {
           preSha256: pre.sha256,
           confirmed: confirmed === 1,
           staleVerify: stale,
+          validatorFromRead: resultA.validatorFromRead === true || resultB.validatorFromRead === true,
         });
         if (winners === 2) {
           stop('LOST_UPDATE', 'L6', NO_GO_REASONS.ROUND_LOST_UPDATE);
@@ -938,6 +1074,7 @@ export async function runProbe(options = {}) {
     if (ctx.stop) return null;
     const getJournal = await send('L10', { method: 'GET', fileId: 'XFJ' }, [200]);
     if (ctx.stop) return null;
+    adoptValidator('XFJ', getJournal, sha256Hex(journalBody));
     const getData = await send('L10', { method: 'GET', fileId: 'XFD' }, [200, 404]);
     if (ctx.stop) return null;
     const dataPut = await send('L10', { method: 'PUT', fileId: 'XFD', ifNoneMatch: '*', body: dataBody }, [201, 200, 412]);
@@ -969,6 +1106,8 @@ export async function runProbe(options = {}) {
     for (const fileId of ['XFA', 'XFJ', 'XFD']) {
       const read = await send('L11', { method: 'GET', fileId }, [200]);
       if (ctx.stop) return null;
+      const file = ctx.files.get(fileId);
+      if (file && file.sha256 !== null) adoptValidator(fileId, read, file.sha256);
       sources.push({ id: fileId, status: read.status, sha256: read.bodySha256, body: read.body });
     }
     if (sources.some((source) => source.status !== 200)) {
@@ -989,7 +1128,18 @@ export async function runProbe(options = {}) {
     for (const [targetId, sourceId] of [['XFR1', 'XFA'], ['XFR2', 'XFJ']]) {
       const read = await send('L11', { method: 'GET', fileId: targetId }, [200]);
       if (ctx.stop) return null;
+      const source = sources.find((entry) => entry.id === sourceId);
+      adoptValidator(targetId, read, source.sha256);
       readbacks.push({ id: targetId, sourceId, status: read.status, sha256: read.bodySha256 });
+    }
+    // XFR3 has no standard readback; one read-after-write GET is needed when the PUT returned no ETag
+    // so cleanup has an authoritative validator instead of quarantining it.
+    const xfr3 = ctx.files.get('XFR3');
+    if (plan.validatorSource === 'read-after-write' && xfr3 && xfr3.etag === null) {
+      const read = await send('L11', { method: 'GET', fileId: 'XFR3' }, [200]);
+      if (ctx.stop) return null;
+      const source = sources.find((entry) => entry.id === 'XFD');
+      adoptValidator('XFR3', read, source.sha256);
     }
     return {
       sources: sources.map(({ body, ...rest }) => rest),
@@ -1265,20 +1415,32 @@ async function raceWriterMain() {
       }));
       return 3;
     }
+    const body = Buffer.from(config.bodyBase64, 'base64');
     const put = await gate.request({
       method: 'PUT',
       fileId: config.fileId,
       ifMatch: config.ifMatch,
-      body: Buffer.from(config.bodyBase64, 'base64'),
+      body,
       writerId: config.writerId,
     });
+    let putEtag = put.etag;
+    let validatorFromRead = false;
+    if (is2xx(put.status) && putEtag === null && plan.validatorSource === 'read-after-write') {
+      const readAfterWrite = await gate.request({ method: 'GET', fileId: config.fileId });
+      if (readAfterWrite.status === 200 && readAfterWrite.bodySha256 === sha256Hex(body)
+        && typeof readAfterWrite.etag === 'string' && readAfterWrite.etag.length > 0) {
+        putEtag = readAfterWrite.etag;
+        validatorFromRead = true;
+      }
+    }
     fs.writeFileSync(config.resultPath, JSON.stringify({
       pid: process.pid,
       writerId: config.writerId,
       getStatus: read.status,
       getEtag: read.etag,
       putStatus: put.status,
-      putEtag: put.etag,
+      putEtag,
+      validatorFromRead,
     }));
     return 0;
   } catch (error) {

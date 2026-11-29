@@ -55,6 +55,8 @@ export const LIVE_PATH_PREFIX_TEMPLATE = '/dav/LMS-P0STORE/{runId}/';
 export const LIVE_RUN_DIRECTORY_TEMPLATE = '/dav/LMS-P0STORE/{runId}';
 export const LIVE_CREDENTIAL_ENV = 'P0STORE_WEBDAV_PASSWORD';
 export const LIVE_USER_ENV = 'P0STORE_WEBDAV_USER';
+export const LIVE_CREATE_WAIVER = 'waived';
+export const LIVE_VALIDATOR_SOURCE = 'read-after-write';
 export const LIVE_RUN_ID_PATTERN = /^[0-9a-f]{32}$/;
 
 const PLAN_KEYS = Object.freeze([
@@ -64,7 +66,7 @@ const PLAN_KEYS = Object.freeze([
 ]);
 // R4: this key is optional for local/mock plans (the frozen example omits it and keeps `probe`) and
 // required only by the live branch; the closed schema accepts no other additions.
-const PLAN_OPTIONAL_KEYS = Object.freeze(['credentialUserEnvVar']);
+const PLAN_OPTIONAL_KEYS = Object.freeze(['credentialUserEnvVar', 'createExclusivity', 'validatorSource']);
 const BUDGET_KEYS = Object.freeze(['maxRequests', 'reservedCleanup', 'windowMs']);
 const LIMIT_KEYS = Object.freeze(['maxFiles', 'maxFileBytes', 'maxTotalBytes', 'maxWriters']);
 const TIMING_KEYS = Object.freeze(['readAfterWriteMs', 'abortAfterBodyDelayMs']);
@@ -325,6 +327,15 @@ function validateLivePlan(value) {
   if (value.credentialUserEnvVar !== LIVE_USER_ENV) {
     fail('PLAN_REJECTED', `live plan requires credentialUserEnvVar=${LIVE_USER_ENV}`);
   }
+  const hasCreateWaiver = Object.hasOwn(value, 'createExclusivity');
+  const hasValidatorSource = Object.hasOwn(value, 'validatorSource');
+  if (hasCreateWaiver !== hasValidatorSource) {
+    fail('PLAN_REJECTED', 'createExclusivity and validatorSource must appear together');
+  }
+  if (hasCreateWaiver && (value.createExclusivity !== LIVE_CREATE_WAIVER
+    || value.validatorSource !== LIVE_VALIDATOR_SOURCE)) {
+    fail('PLAN_REJECTED', 'createExclusivity must be waived and validatorSource must be read-after-write');
+  }
   if (value.protocol !== 'https:') fail('LIVE_PROTOCOL_MISMATCH', String(value.protocol));
   if (value.host !== LIVE_HOST) fail('LIVE_HOST_MISMATCH', String(value.host));
   if (value.port !== LIVE_PORT) fail('LIVE_PORT_MISMATCH', String(value.port));
@@ -369,6 +380,9 @@ export function validatePlan(value, options = {}) {
   if (typeof value.planId !== 'string' || !PLAN_ID_RE.test(value.planId)) fail('INVALID_PLAN_ID', String(value.planId));
   if (value.mode !== 'local-mock' && value.mode !== 'live') fail('INVALID_MODE', String(value.mode));
   if (value.mode === 'live') return validateLivePlan(value);
+  if (Object.hasOwn(value, 'createExclusivity') || Object.hasOwn(value, 'validatorSource')) {
+    fail('PLAN_REJECTED', 'R6 waiver keys are live-only');
+  }
   if (Object.hasOwn(value, 'credentialUserEnvVar')
     && (typeof value.credentialUserEnvVar !== 'string' || !ENV_RE.test(value.credentialUserEnvVar))) {
     fail('INVALID_CREDENTIAL_USER_ENV', String(value.credentialUserEnvVar));

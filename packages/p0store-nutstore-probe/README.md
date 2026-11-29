@@ -61,6 +61,12 @@ waiver can skip a check. P1-12/P1-15/P1-16/P1-17 exercise the refusal matrix, th
 stub-transport path and the live preconditions: no socket is created, no test names a real host, and no
 real credential exists.
 
+The separate R6 plan (`plans/live-nutstore-plan-r6.json`) additionally declares
+`createExclusivity:"waived"` and `validatorSource:"read-after-write"`. It skips the second create at L2,
+adopts a validator only from a GET whose body hash matches the body just written, and records
+`CREATE_EXCLUSIVITY_WAIVED` / `VALIDATOR_FROM_READ`; GO is impossible, so the best R6 outcome is
+PARTIAL. The old live plan and the frozen example plan are unchanged.
+
 ## Components
 
 | File | Role |
@@ -76,6 +82,7 @@ real credential exists.
 | `support/harness.mjs` | TEST-ONLY harness. It evaluates the frozen A62 egress precondition at module load, before any test body, socket or child. |
 | `plans/example-plan.json` | The frozen local example plan: loopback placeholder host `127.0.0.1`, fake run id, fake file ids, 13 steps. |
 | `plans/live-nutstore-plan.json` | The committed live-readiness plan: the one pinned live host, port 443, `/dav/LMS-P0STORE/` parent, `{runId}` placeholders, `runId:null`, `accessApprovalId:null`, `credentialUserEnvVar:"P0STORE_WEBDAV_USER"`, no pinned CA. It never runs live in this slice. |
+| `plans/live-nutstore-plan-r6.json` | The R6 update-CAS variant: byte-identical to the live plan except the R6 planId plus `createExclusivity:"waived"` and `validatorSource:"read-after-write"`. |
 | `scripts/mutation-check.mjs` | Guards first, copies the package + the one frozen dependency into a scratch tree outside the repository, applies one exact mutation per mutant and requires a named failing test. |
 | `scripts/verify-candidate-scope.mjs` | Separate read-only candidate audit; not discovered by `node --test`. |
 
@@ -194,8 +201,8 @@ result.
 ```powershell
 cd packages/p0store-nutstore-probe
 Get-ChildItem -Recurse -Filter *.mjs | ForEach-Object { node --check $_.FullName }   # every package .mjs
-node --test                                                                          # guard + P1-01..P1-17
-node scripts/mutation-check.mjs                                                      # guard + 28 named mutants
+node --test                                                                          # guard + P1-01..P1-18
+node scripts/mutation-check.mjs                                                      # guard + 32 named mutants
 node scripts/verify-candidate-scope.mjs                                              # read-only candidate audit
 ```
 
@@ -246,6 +253,7 @@ and must point into a writable directory (the runner does not create it).
 | `test/p1-15-live-gating.test.mjs` | P1-15 all-conditions stub transport: pre-flight, fresh run id, pinned target, canary scan; mutation-target refusal cases |
 | `test/p1-16-auth-identity.test.mjs` | P1-16 U-01…U-10: user env validation, redaction, exact Basic identity, authenticated-401 stop, unauthenticated-401 continuation, local `probe` |
 | `test/p1-17-precondition.test.mjs` | P1-17 V-01…V-05: live L0 parent 404 / L1 MKCOL 409 precondition STOPs, 201 continuation, R4.1 401 precedence, local/mock unchanged |
+| `test/p1-18-update-cas.test.mjs` | P1-18 W-01…W-07: R6 waiver/read validator, 86 normal + 6 cleanup, NO-GO stale write/delete, mismatched read, old-plan regression, schema, PUT-ETag suppression |
 
 Every test imports `support/harness.mjs` first (P1-13 imports the frozen A62 guard directly and calls
 it at module load). Every socket is loopback-only. P1-13 spawns the four upstream suites with
@@ -259,7 +267,7 @@ query timeout under load.
 plus `wp-01-synthetic-auth-api/support/platform-precondition.mjs` into a scratch tree **outside the
 repository**. It runs the union baseline once, then one exact mutation per mutant and requires a named
 failing test (a crash or timeout is classified separately and is not "killed"). It prints
-`MUTATION_SUMMARY killed=N/N` and exits non-zero unless every mutant is killed. Twenty-eight mutants:
+`MUTATION_SUMMARY killed=N/N` and exits non-zero unless every mutant is killed. Thirty-two mutants:
 
 | Id | Mutation |
 | --- | --- |
@@ -291,12 +299,16 @@ failing test (a crash or timeout is classified separately and is not "killed"). 
 | M26 | early stop also on unauthenticated 401 |
 | M27 | no parent precondition stop (404 treated as an acceptable parent) |
 | M28 | no MKCOL precondition stop (409 treated as an acceptable run directory) |
+| M29 | R6 create waiver applies to the old live plan |
+| M30 | adopt a validator from a mismatched read-after-write body |
+| M31 | R6 waiver yields GO despite the new anomalies |
+| M32 | skip read-after-write validator adoption |
 
 ## Candidate scope and count-neutral negatives
 
 `scripts/verify-candidate-scope.mjs` pins Base
-`663556bc68dc0472f2f392f09ca4bee7c668d2f5`, 275 Base paths, exactly 33 whitelisted additions (32
-package paths plus `docs/handoffs/P0-STORE/QA_HANDOFF.md`) and 308 HEAD paths, proves single-parent
+`663556bc68dc0472f2f392f09ca4bee7c668d2f5`, 275 Base paths, exactly 35 whitelisted additions (34
+package paths plus `docs/handoffs/P0-STORE/QA_HANDOFF.md`) and 310 HEAD paths, proves single-parent
 linear history, byte- and mode-identical Base paths at HEAD, the 94-file protected inventory
 (WP-01..04 packages, both fixtures, `tools/offline`), a clean checkout and a worktree equal to HEAD.
 It accepts no argument or switch that re-targets or relaxes it.

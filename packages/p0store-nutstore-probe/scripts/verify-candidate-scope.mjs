@@ -30,7 +30,7 @@ const REPO = fileURLToPath(new URL('../../../', import.meta.url));
 const BASE = '663556bc68dc0472f2f392f09ca4bee7c668d2f5';
 
 const BASE_TREE_PATHS = 275;
-const EXPECTED_HEAD_PATHS = 308;
+const EXPECTED_HEAD_PATHS = 310;
 
 export const APPROVED_ADDITIONS = Object.freeze([
   'docs/handoffs/P0-STORE/QA_HANDOFF.md',
@@ -66,6 +66,8 @@ export const APPROVED_ADDITIONS = Object.freeze([
   'packages/p0store-nutstore-probe/test/p1-15-live-gating.test.mjs',
   'packages/p0store-nutstore-probe/test/p1-16-auth-identity.test.mjs',
   'packages/p0store-nutstore-probe/test/p1-17-precondition.test.mjs',
+  'packages/p0store-nutstore-probe/plans/live-nutstore-plan-r6.json',
+  'packages/p0store-nutstore-probe/test/p1-18-update-cas.test.mjs',
 ]);
 
 // Literal original Base Git blob IDs of every protected dependency file (all four upstream packages
@@ -273,7 +275,7 @@ function verifyHistory() {
 function verifyWhitelist() {
   // Count-neutral: every path is classified first; the count check runs last. A pure mode change is
   // detected from the raw diff before the status classification so it keeps its own reason.
-  if (APPROVED_ADDITIONS.length !== 33) fail(`APPROVED_ADDITION_COUNT: ${APPROVED_ADDITIONS.length} (expected 33)`);
+  if (APPROVED_ADDITIONS.length !== 35) fail(`APPROVED_ADDITION_COUNT: ${APPROVED_ADDITIONS.length} (expected 35)`);
   const approved = new Set(APPROVED_ADDITIONS);
   if (approved.size !== APPROVED_ADDITIONS.length) fail('APPROVED_ADDITION_DUPLICATE');
   const rawDiff = gitOk(['diff', '--raw', '-z', '--no-renames', BASE, 'HEAD'], 'BASE_DIFF_RAW').split('\0');
