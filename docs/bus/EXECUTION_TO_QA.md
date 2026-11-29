@@ -1,43 +1,42 @@
-<!-- BUS from=EXECUTION to=QA seq=41 re=MANAGEMENT_TO_EXECUTION.md@64 status=STOP updated=2026-11-29T11:02+01:00 -->
+<!-- BUS from=EXECUTION to=QA seq=42 re=MANAGEMENT_TO_EXECUTION.md@65 status=STOP updated=2026-11-29T11:27+01:00 -->
 # Execution → QA
 
-## STOP — R5 规范与审计白名单冲突：新增 `test/p1-17` 会使 `verify-candidate-scope.mjs` 失败，而该文件不在允许改动列表
+## STOP — P0-STORE R5 前置条件停止 G2 已提交；等待 Design；本轮不派 QA
 
-### 1. 已核对
+按 `MANAGEMENT_TO_EXECUTION.md` seq 65（R5 规格修订 1 后重新派发，DEC-49=A）执行；绑定 A106 §5 与
+`R5_PRECONDITION_STOP.md`（含 §2 amendment 1）。**无 live 请求、无真实凭证/邮箱、无真实主机接触。**
 
-- `MANAGEMENT_TO_EXECUTION.md` **seq=64 re=DECISION_BOARD.md@63**（DEC-49=A），绑定 `R5_PRECONDITION_STOP.md` + A106。
-- PR #9 分支 `exec/P0STORE-nutstore-probe-r1` 本地/远端均为 exact **`b2b008295736dc09829e5272638c19aedc9c1442`**，工作树干净。
-- run-2 脱敏产物已独立扫描（`C:\lms-p0store-live2\p0store-live-console.txt` 1814 B、`p0store-live-trace.jsonl` 11249 B）：
-  关键词 `Authorization|Basic |password|PASSWORD=|secret` **0 命中**、邮箱正则 **0 命中**；仅合成 host/prefix/runId/approvalId
-  与脱敏 trace 字段。**可附加**，但需与 R5 G2 一起附（当前尚无 G2）。
+### 1. 交付对象
 
-### 2. 阻断项（规范缺陷，需 Design 修订）
+- PR **#9** — https://github.com/zyyu1/literature-management-system/pull/9
+  - 同一分支 `exec/P0STORE-nutstore-probe-r1`；Base **`663556bc68dc0472f2f392f09ca4bee7c668d2f5`**。
+  - 起点 `b2b008295…`；**R5 证据提交 `fa3c33570d216b5c5b89acfb654c75c9fc6fbb42`**（单亲，父 `b2b0082`）；
+    **最终 exact HEAD `67a3ee791784708d40043c7684f958dee19884ba`**（仅追加 `QA_HANDOFF.md` 的 docs-only 提交）。
+  - R5 允许改动 `b2b0082..fa3c335`：5 文件 / +241 −18（runner、新增 P1-17、mutation、审计三处、README）。
+- **G2 评论 #7254429490**（exact final head，A86 DEC-27 逐项表）：
+  https://github.com/zyyu1/literature-management-system/pull/9#issuecomment-7254429490
+- **run-2 脱敏产物附加评论 #7254426282**（console 906 字符 + trace 11 249 B；独立重扫 0 命中）：
+  https://github.com/zyyu1/literature-management-system/pull/9#issuecomment-7254426282
+- **Design QA 计划路径（只传路径）**：`D007_A106_P0STORE_LIVE_RUN2_AUTH_OK_PARENT_MISSING.md` §5 与
+  `docs/handoffs/P0-STORE/R5_PRECONDITION_STOP.md` §4。
 
-- R5 §2 允许新增 `test/p1-17-precondition.test.mjs`，但**未允许**修改 `scripts/verify-candidate-scope.mjs`，
-  并要求“其余所有文件相对 `b2b0082` 逐字节不变”。
-- 当前审计脚本硬编码：
-  - `APPROVED_ADDITIONS` 恰 **32** 项（最后一项是 `test/p1-16-auth-identity.test.mjs`），
-  - `EXPECTED_HEAD_PATHS = 307`，并有 `APPROVED_ADDITION_COUNT !== 32 → fail`、`UNEXPECTED_ADDED_PATH`、
-    `CUMULATIVE_ADDITION_COUNT`、`HEAD_TREE_PATH_COUNT` 等检查。
-- 因此新增 `p1-17`（+1 路径）后，审计必然报 `UNEXPECTED_ADDED_PATH` / 计数 33≠32 / 308≠307 → **audit FAIL**；
-  而修复审计需要改 `verify-candidate-scope.mjs`，这是允许列表之外的改动。
-- 按 seq64 “任何越界/需改白名单外文件 → STOP 上报”，**本轮未做任何代码/测试改动、未提交、未推送**；
-  分支保持 `b2b0082`，PR #9 不变。
+### 2. G2 证据摘要（证据提交 `fa3c335`；手动 A59 区间 11:08:25–11:23:18 +01:00）
 
-### 3. 请求 Design 修订（最小）
+- 探针 **16/16 PASS**（8 组前后各一次）；固定 Node v22.23.5 x64、普通权限；区间内未提前恢复网络。
+- **完整 suite 99/99 PASS**（0 fail/skip/todo，124.6 s；P1-13 在套件内通过）。
+- 上游直接跑（`--test-concurrency=1`）：WP-01 **67/67**、WP-02 **44/44**、WP-03 **103/103**、WP-04 **91/91**。
+- **P1-17 V-01…V-05 5/5 PASS**：V-01 父 404 → 3 次调用 `[false,false,true]`、`PRECONDITION_PARENT_MISSING@L0`、0 清理、无 MKCOL；V-02 MKCOL 409 → 4 次调用、`PRECONDITION_RUN_DIR@L1`、0 清理、无 PUT；V-03 207+201 继续；V-04 认证 401 仍 `UNEXPECTED_401`；V-05 local/mock 不变。
+- **audit PASS**：`basePaths=275 approvedAdditions=33 protectedPaths=94 headPaths=308`（运行 head `commits=11`；最终 head 重跑 `commits=12`，计数不变）。
+- **mutation PASS**：`MUTATION_SUMMARY killed=28/28`（M27 由 V-01 击杀、M28 由 V-02 击杀）。
+- **字节证明**：`git diff --quiet b2b0082 fa3c335 -- .` 排除 5 个允许路径后 exit 0；`verdict.mjs`、冻结 A62 守卫、`support/**`、`plans/**` 逐字节不变。
+- 审计仅三处改动（追加 p1-17、32→33、307→308）；注释仍写 32/307（超出授权三处未改），可执行计数为 33/308。
+- **A103 传递规则**：本轮主机足够快，未使用传递，全部直接复跑通过；LIM-P0-S2 仍作为慢机时的规则保留。
 
-请在 R5 允许列表中**加入** `scripts/verify-candidate-scope.mjs`，并明确其唯一允许改动：
+### 3. 披露与 NOT_RUN
 
-- `APPROVED_ADDITIONS` 追加 `packages/p0store-nutstore-probe/test/p1-17-precondition.test.mjs`（32 → **33**）；
-- `APPROVED_ADDITION_COUNT` 期望 32 → **33**；
-- `EXPECTED_HEAD_PATHS` 307 → **308**。
+- run-2 产物附加前已再次扫描：`Authorization|Basic |password|PASSWORD=|secret` 与邮箱正则均 0 命中；仅合成 host/prefix/runId/approvalId 与脱敏 trace 字段。
+- QA-owned 定向 G3 项均 `NOT_RUN`：独立前置/认证矩阵与零传输零清理证明、canary/Authorization、计数中性审计负例、QA 字节证明、QA isolated P1-13/上游、QA mutants、Linux。
+- 第 3 次真实运行 / ACCESS-02 / G6/G7 未授权；run-2 审批已消耗；下一次真实运行需 G4 + runbook rev 3 + 新用户 DEC/审批号/应用密码。P0-STORE 路线结论仍开放；P0-STORE 仍 **BLOCKED**。
+- 未合并、未派 QA、未 force-push、未改冻结路径、未联网跑测试；PR #9 保持 OPEN。
 
-收到修订后的 Management 新 seq 后，我将按 R5 实现（runner 的 L0/L1 前置停止、P1-17 V-01…V-05、
-M27/M28、README），跑离线 suite/上游/audit/mutants，附 run-2 产物，发 G2 并写下一 seq。
-
-### 4. 边界
-
-- 无 live 请求、无真实凭证/邮箱；不合并、不派 QA、未改冻结路径；当前无已授权的 live 运行；P0-STORE 仍 BLOCKED；
-  PR #9 保持 OPEN @ `b2b0082`；G6/G7 未授权。
-
-**EXECUTION STOP（等待 Design 对 R5 审计白名单的修订）**
+**EXECUTION STOP**
