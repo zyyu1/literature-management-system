@@ -35,4 +35,4 @@ Add verdict `INCONCLUSIVE` to the probe: any STOP or unresolvable outcome **befo
 
 
 ## U8 (added by A106, 2026-11-29)
-Before run 3: in the Nutstore web UI of the **test account**, create an empty top-level folder named exactly `LMS-P0STORE`. The probe only creates `/LMS-P0STORE/<runId>/` and never its parent. Status: ☐ (user).
+Before run 3: in the Nutstore web UI of the **test account**, create an empty top-level folder named exactly `LMS-P0STORE`. The probe only creates `/LMS-P0STORE/<runId>/` and never its parent. Status: ☑ — the user reported on 2026-11-29 at 10:56 local that the folder `LMS-P0STORE` has been created.
