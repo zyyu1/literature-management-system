@@ -45,3 +45,6 @@ QA disclosed and corrected its own G7 harness scope (the deliberate negative `If
 - **Afterwards:** redacted files are attached, independent QA re-derives the result offline, then Design gives the route verdict.
 
 G6 for anything beyond this run, and G7, remain NOT_AUTHORIZED; P0-STORE stays BLOCKED.
+
+## 4. DEC-55 outcome (2026-11-29, user, clickable)
+**User approved: "批准，现在运行".** Approval `P0STORE-ACCESS-02-20261129-6fdbb45` covers **one** live run of exact `6fdbb452fda1623265a1c51b0bdbe971dddfdbef` with the R6 plan, run by the user via `run4.ps1`. No retry, no second run.
