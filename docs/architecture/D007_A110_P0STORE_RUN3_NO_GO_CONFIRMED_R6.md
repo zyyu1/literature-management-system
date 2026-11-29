@@ -44,3 +44,14 @@ The gates are G2 → G3 → G4, then a run-4 script, then a new user DEC with a 
 **Best possible route outcome:** PARTIAL (`CREATE_EXCLUSIVITY_WAIVED`, `VALIDATOR_FROM_READ`). That would mean the route is usable only with an app-level design that tolerates those limits. Any NO-GO from R6 ends the Nutstore route.
 
 Boundaries: no authorized live run; G6/G7 NOT_AUTHORIZED; P0-STORE BLOCKED.
+
+## 4. R6 spec amendment 1 (Design fault)
+Execution45 (`d89cfa9`) stopped correctly. The new R6 plan has to contain the pinned host literal, but the frozen P1-12 test accepts that literal in only two places. The R6 spec did not list P1-12 as a file that may change; this is the same kind of omission as the R5 audit file.
+**Amendment:** P1-12 may change by exactly one line, a new map entry for the R6 plan ([R6 §2 amendment 1](../handoffs/P0-STORE/R6_UPDATE_CAS_PROBE.md)). This only corrects how DEC-53=A is carried out, so no new user decision is needed.
+Execution's stub results before the stop were consistent with the spec:
+- W-01: PARTIAL, normal 86 requests and cleanup 6, both within budget;
+- W-02: NO-GO stale write;
+- W-03: NO-GO stale delete at L7;
+- W-04: INCONCLUSIVE, with no guessed If-Match;
+- W-05: CREATE_OVERWRITE on the old plan;
+- W-06 and W-07: PASS.

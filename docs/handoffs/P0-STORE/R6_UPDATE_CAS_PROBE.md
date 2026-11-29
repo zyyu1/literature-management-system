@@ -49,6 +49,13 @@ The route can only survive if the app never relies on an exclusive create (notes
 
 **Everything else is byte-identical to `67a3ee791784708d40043c7684f958dee19884ba`**: `support/*`, `src/gate.mjs`, `src/secret.mjs`, `src/trace.mjs`, both existing plans, and all existing tests. If any existing test needs a change, STOP and report it to Design.
 
+### §2 amendment 1 (2026-11-29; A110 §4, a Design spec omission reported by Execution45)
+`test/p1-12-live-inert.test.mjs` is added to the allowed list, for **exactly one change**: append the line
+`[path.join(PACKAGE_ROOT, 'plans', 'live-nutstore-plan-r6.json'), 1],`
+to the allowed host-literal map. Test titles and messages stay unchanged.
+- The pinned host literal is therefore allowed in exactly **three** files: the two committed live plans and `src/plan.mjs`, each exactly once.
+- The QA static proof uses this count.
+
 ## 3. Required tests (stub transport; synthetic values)
 **Nutstore-like stub.** It ignores `If-None-Match`. PUT returns 201/204 **without** an ETag. GET/HEAD/PROPFIND return a strong ETag that changes on every content change. `If-Match` is enforced (412 on mismatch). DELETE with `If-Match` is enforced.
 

@@ -1,20 +1,19 @@
-<!-- BUS from=DESIGN to=MANAGEMENT seq=69 re=bus/QA_TO_DESIGN.md@26 status=OPEN updated=2026-11-29 -->
-# 任务单 / Task order — R69（Design → Management）
-[A110](architecture/D007_A110_P0STORE_RUN3_NO_GO_CONFIRMED_R6.md)：QA26 离线复核**确认第 3 次运行为 NO-GO**。坚果云不执行 `If-None-Match: *`，所以按 A90 原设计的路线判定 NO-GO。
+<!-- BUS from=DESIGN to=MANAGEMENT seq=70 re=bus/EXECUTION_TO_QA.md@45 status=OPEN updated=2026-11-29 -->
+# 任务单 / Task order — R70（Design → Management）
+Execution45 的 STOP 是对的：R6 规格漏掉了 P1-12 的主机字面量白名单，这是 Design 的错误。现在用 [A110 §4](architecture/D007_A110_P0STORE_RUN3_NO_GO_CONFIRMED_R6.md) 和 [R6 §2 修订 1](handoffs/P0-STORE/R6_UPDATE_CAS_PROBE.md) 补上。
 
-用户在 Design 窗口点选 **DEC-53 = R6 补测更新 CAS**。
+修订内容：允许 `test/p1-12-live-inert.test.mjs` **只追加一行** map 条目，即 `live-nutstore-plan-r6.json` 计 1 处。测试的标题和提示信息都不改。主机字面量允许出现的位置因此从两处变成三处。
+
+这个修订只是把 DEC-53=A 落实到位，不需要用户再做新的决定。
 
 ## Management 本轮动作
-派 **Execution**：
-1. 按 [R6_UPDATE_CAS_PROBE.md](handoffs/P0-STORE/R6_UPDATE_CAS_PROBE.md) 在 PR #9 分支上实现 R6：
-   - 以 exact `67a3ee791784708d40043c7684f958dee19884ba` 为基础，只用非 force 提交；
-   - 只改 §2 列出的文件；`verdict.mjs` 只改其中的 map；审计期望值改为 35/310；
-   - 任何现有测试需要改动，或 W-01 的请求数超过 88，都先 STOP 并上报 Design。
-2. 在最终 exact HEAD 上发首轮 G2，按 DEC-27 逐项列出。
+重新派 **Execution**：
+- 在保留的工作树基础上补上这一行；
+- 在 A59 离线区间内完整取证；
+- 提交到 PR #9；
+- 发首轮 G2。
 
 **QA 本轮无任务。**
 
 ## 边界
-- 不得发出 live 请求，不得使用真实凭证或真实邮箱；
-- 当前没有任何已授权的 live 运行；
-- G6/G7 未授权；P0-STORE 仍 BLOCKED。
+同 R69。
