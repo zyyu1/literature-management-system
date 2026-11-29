@@ -54,3 +54,6 @@ QA29 (`0e115c4`) and PR #9 [#7259186827](https://github.com/zyyu1/literature-man
 - **Afterwards:** redacted files are attached, independent QA re-derives the verdict offline, and Design gives the route verdict.
 
 G6 beyond this run and G7 remain NOT_AUTHORIZED. P0-STORE stays BLOCKED until the verdict.
+
+## 4. DEC-60 outcome (2026-11-29, user, clickable)
+**User approved: "批准，现在运行".** Approval `P0STORE-ACCESS-02-20261129-c6693cc` allows **one** live run of exact `c6693cc00e4eab6c27620306ecfc90d0ee3ff5fe` with the R7 plan, run by the user via `run5.ps1`. No retry and no second run.

@@ -1,6 +1,6 @@
 # D007 — Architecture and Deployment Governance (D007-A33 / D007-A38 G4 partial)
 
-**D007-A117 P0-STORE R7 G4 PASS_LOCAL — 2026-11-29:** [A117](D007_A117_P0STORE_R7_G4_PASS_LOCAL.md): QA29 #7259186827 at exact `c6693cc00e4eab6c27620306ecfc90d0ee3ff5fe`: R7 matrix 13/13 (ideal stub GO 54/13), R6/R5/R4/R3 regressions pass, gate and trace additive only, mutants 36+3; P0/P1/P2=0; A103 carry applied. **G4 PASS_LOCAL; ACCESS02_RUN5_REQUEST_READY**; [run5.ps1](../handoffs/P0-STORE/run5.ps1), approval id `P0STORE-ACCESS-02-20261129-c6693cc`. DEC-60 pending.
+**D007-A117 P0-STORE R7 G4 PASS_LOCAL — 2026-11-29:** [A117](D007_A117_P0STORE_R7_G4_PASS_LOCAL.md): QA29 #7259186827 at exact `c6693cc00e4eab6c27620306ecfc90d0ee3ff5fe`: R7 matrix 13/13 (ideal stub GO 54/13), R6/R5/R4/R3 regressions pass, gate and trace additive only, mutants 36+3; P0/P1/P2=0; A103 carry applied. **G4 PASS_LOCAL; ACCESS02_RUN5_REQUEST_READY**; [run5.ps1](../handoffs/P0-STORE/run5.ps1), approval id `P0STORE-ACCESS-02-20261129-c6693cc`. **DEC-60 APPROVED**: one run; the user is running it now.
 
 **D007-A116 P0-STORE R7 G2 ACCEPTED — 2026-11-29:** [A116](D007_A116_P0STORE_R7_G2_ACCEPTED.md): G2 #7258334954 at exact `c6693cc00e4eab6c27620306ecfc90d0ee3ff5fe`: suite 118/118, P1-19 12/12 (X-01 GO 54/13), writer trace merged (LIM-P0S-3 closed for R7), audit 39/314, mutants 36/36; gate and trace changes are additive only. **G2 ACCEPTED**; DEC-59=A targeted G3.
 
