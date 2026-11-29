@@ -152,3 +152,36 @@ test('S1-07 package metadata declares no dependencies and only the Node engine',
   assert.deepEqual(metadata.devDependencies ?? {}, {});
   assert.match(metadata.engines.node, /22\.23\.5/);
 });
+
+test('S1-07 restoreLocal replays the own op log, restores lastSeq and the pending queue', () => {
+  const replica = makeReplica(DEVICE_A, 41);
+  replica.createNote({ noteId: 'n-restore', body: { title: 'first' } });
+  replica.editNote('n-restore', { title: 'second' });
+  const packed = [...replica.pendingOps()];
+  replica.buildSegment();
+  const edit2 = replica.editNote('n-restore', { title: 'third' });
+  const restored = makeReplica(DEVICE_A, 42);
+  const result = restored.restoreLocal([...packed, edit2], { pending: [edit2] });
+  assert.deepEqual(result, { restored: 3, pending: 1 });
+  assert.deepEqual(restored.state(), replica.state());
+  assert.equal(stateJson(restored), stateJson(replica));
+  assert.equal(restored.lastSeq, 3);
+  assert.deepEqual(restored.pendingOps(), [edit2]);
+  const next = restored.editNote('n-restore', { title: 'fourth' });
+  assert.equal(next.seq, 4);
+});
+
+test('S1-07 restoreLocal refuses foreign ops and seq gaps without changing state', () => {
+  const source = makeReplica(DEVICE_A, 51);
+  const foreign = source.createNote({ noteId: 'n-restore-foreign', body: { title: 'x' } });
+  const target = makeReplica(DEVICE_B, 52);
+  const before = stateJson(target);
+  assert.throws(() => target.restoreLocal([foreign]), /REPLICA_RESTORE_FOREIGN_OP/);
+  assert.equal(stateJson(target), before);
+
+  const own = makeReplica(DEVICE_B, 53);
+  const op = own.createNote({ noteId: 'n-restore-gap', body: { title: 'y' } });
+  const gapReplica = makeReplica(DEVICE_B, 54);
+  assert.throws(() => gapReplica.restoreLocal([{ ...op, seq: 2 }]), /REPLICA_RESTORE_SEQ_GAP/);
+  assert.equal(stateJson(gapReplica), before);
+});
