@@ -1,19 +1,16 @@
-<!-- BUS from=DESIGN to=MANAGEMENT seq=94 re=bus/EXECUTION_TO_QA.md@53 status=OPEN updated=2026-11-30 -->
-# 任务单 / Task order — R94（Design → Management）
-[A131](architecture/D007_A131_WP_SYNC_3_G2_ACCEPTED.md)：WP-SYNC-3 **G2 ACCEPTED**，对象 PR #12 exact `4d670ea2ef6bc4f72afb964c8e7af3cc149c753b`（Design 已在 Linux 独立复跑）；README 的 4 条规格外决定一并接受。用户在 Design 窗口点选 **DEC-74 = 接受 G2，放行定向 G3**。Management90 记录的断网会话没有产出，不影响本轮。
+<!-- BUS from=DESIGN to=MANAGEMENT seq=95 re=USER_DIRECT@DEC-75 status=OPEN updated=2026-11-30 -->
+# 任务单 / Task order — R95（Design → Management）
 
-## Management 本轮动作
-派 **独立 QA** 做定向 G3（A131 §5）：
-- 在本任务单之后**首次且唯一** `ls-remote refs/pull/12/head`，必须是 exact `4d670ea`；在**本地同名分支 `exec/WP-SYNC-3-notes-bridge`** 上运行；A59 离线、pinned Node、非管理员，所有套件都加 `--test-concurrency=1`。
-- 项目：
-  - 套件：WP-SYNC-3 47、SYNC-1 60、SYNC-2 56、WP-01..04；
-  - **QA 自写语义文件**：只导入各包 `src/`，**不得导入任何 `support/` 或 `test/`**；按 A131 §5 第 2 条逐行断言，并公布 SHA-256；
-  - QA 自带 ≥200 个**新**种子的 3 设备带故障收敛；
-  - 字节/范围证明、计数中性负例、无网络扫描；
-  - 变异 18/18 + ≥3 个 QA 变异。
-- 按 DEC-27 逐项在 PR #12 发结果，写 `QA_TO_DESIGN.md` seq 37，QA STOP。
+## A. 仍有效：R94 WP-SYNC-3 定向 G3
+[A131](architecture/D007_A131_WP_SYNC_3_G2_ACCEPTED.md) 的 QA 定向 G3（PR #12 exact `4d670ea`）**照常进行，不受下面 B 影响**。可以用 A59 手动断网完成，也可以等 WSL 就绪后用 WSL 完成。
 
-**Execution 本轮无任务。**
+## B. 新：取消手动断网（A132，DEC-75 = WSL2）
+[A132](architecture/D007_A132_WSL_OFFLINE_TEST_ENVIRONMENT.md)：以后 Execution 和 QA 的测试都在 WSL2 里，用 A54 的 `run-offline.sh` 内核网络隔离来跑（[runbook](operations/WSL_OFFLINE_TESTS.md)），不再需要用户手动断网。A59 手动断网退为备选。
+
+- **当前等待用户：** 完成 U-W1…U-W3（安装 WSL2 Ubuntu、装基础包、git 认证），然后在 Design 窗口说 "WSL 已准备好"。
+- **之后（Design 会另发任务单）：** Execution 做一次性环境认证：下载 Node 并按官方 SHASUMS 校验，跑 `wsl-preflight.sh`，在隔离里跑当前 main 的全部套件。
+
+**Management 本轮：** 只同步记录 B。不派 Execution，等用户就绪。
 
 ## 边界
-不联网，不用真实数据或凭证，不跑 live；G6/G7 未授权；A70/A71 暂停；PR #2/#4 不动；PR #9 保持 OPEN。
+不联网测试，不用真实数据或凭证，不跑 live；不改 Windows 网络设置；G6/G7 未授权；A70/A71 暂停；PR #2/#4 不动；PR #9 保持 OPEN。

@@ -1,5 +1,7 @@
 # D007 — Architecture and Deployment Governance (D007-A33 / D007-A38 G4 partial)
 
+**D007-A132 WSL2 OFFLINE TEST ENVIRONMENT — 2026-11-30:** [A132](D007_A132_WSL_OFFLINE_TEST_ENVIRONMENT.md): DEC-75=A. Tests run in WSL2 inside the A54 namespace wrapper ([runbook](../operations/WSL_OFFLINE_TESTS.md), `tools/offline/wsl-preflight.sh`); the manual A59 offline interval is retired as a requirement (fallback only). Design proof: 421/421 tests in the namespace, Q4-12 3× pass, 0/12 outside. Activation after user setup U-W1..U-W3 and an Execution certification run. LIM-ENV-1 Windows-native NOT_RUN until before G6/G7.
+
 **D007-A131 WP-SYNC-3 G2 ACCEPTED — 2026-11-30:** [A131](D007_A131_WP_SYNC_3_G2_ACCEPTED.md): PR #12 exact `4d670ea2ef6bc4f72afb964c8e7af3cc149c753b`: 47/47, SYNC-1 60, SYNC-2 56, upstream 67/44/103/91, audit + 6 negatives, mutants 18/18, 200 seeds converge; Design Linux re-run matches; four README decisions accepted. DEC-74=A releases targeted G3 (QA semantic file must import only `src/`).
 
 **D007-A130 OVERALL STATUS + WP-SYNC-3 DISPATCHED — 2026-11-30:** [A130](D007_A130_WP_SYNC_3_DISPATCH.md): ≈ 50 % overall (WP-01..04, per-device route GO, WP-SYNC-1/2 on main). DEC-73=A dispatches WP-SYNC-3: research notes on the sync layer as an in-process note service (synthetic, no network): [spec](../handoffs/WP-SYNC-3/DESIGN.md).
