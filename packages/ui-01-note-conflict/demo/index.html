@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title></title>
+  <link rel="stylesheet" href="../src/ui/styles.css">
+  <script type="module" src="./demo.mjs"></script>
+</head>
+<body>
+  <main class="shell">
+    <header>
+      <h1 id="page-title" tabindex="-1" data-safe-focus></h1>
+      <div class="demo-controls">
+        <label><span id="scenario-label"></span><select id="scenario"></select></label>
+        <label><span id="language-label"></span><select id="language"></select></label>
+      </div>
+    </header>
+    <div class="paper-row"><span id="paper-name"></span><lms-conflict-badge></lms-conflict-badge></div>
+    <section class="panel" aria-labelledby="note-title">
+      <h2 id="note-title"></h2>
+      <lms-sync-status></lms-sync-status>
+      <lms-conflict-banner></lms-conflict-banner>
+      <p id="result" role="status"></p>
+    </section>
+    <section id="states" class="states" aria-labelledby="states-title" hidden><h2 id="states-title"></h2></section>
+  </main>
+  <lms-conflict-dialog></lms-conflict-dialog>
+</body>
+</html>
