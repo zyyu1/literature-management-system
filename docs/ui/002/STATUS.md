@@ -6,6 +6,10 @@
 **Code implementation:** NOT AUTHORIZED / NOT STARTED  
 **Independent QA:** NOT STARTED
 
+## Amendments
+
+- **UI-AMEND-01 APPROVED (2026-11-30, DEC-89):** note conflict UI for the per-device sync model. See [UI_AMEND_01_APPROVED.md](UI_AMEND_01_APPROVED.md). It amends UI-D005.1 and 1c, and narrows the scope of 1f/g/h/j/k/m/p. Implementation is NOT AUTHORIZED.
+
 ## Design decisions
 
 - **UI-D001 APPROVED:** Projects Home uses Cards / List switchable hybrid, cards as default and responsive single-column mobile presentation.

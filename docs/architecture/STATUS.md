@@ -1,5 +1,7 @@
 # D007 — Architecture and Deployment Governance (D007-A33 / D007-A38 G4 partial)
 
+**D007-A151 UI-AMEND-01 APPROVED — 2026-11-30:** [A151](D007_A151_UI_AMEND_01_APPROVED.md): DEC-89. Note conflict UI for per-device sync approved as a versioned amendment ([UI_AMEND_01_APPROVED](../ui/002/UI_AMEND_01_APPROVED.md)); it amends UI-D005.1/1c. Implementation not authorized. No task open.
+
 **D007-A150 UI-AMEND-01 CONFLICT UI DRAFT — 2026-11-30:** [A150](D007_A150_UI_AMEND_01_CONFLICT_DRAFT.md): DEC-88. [Draft](../ui/002/UI_AMEND_01_SYNC_CONFLICT_DRAFT.md) adapting the frozen two-sided Local-vs-Remote conflict UI to N-version per-device sync conflicts (A1–A9, open questions Q-C1..Q-C4). Not approved; frozen spec unchanged; no implementation.
 
 **D007-A149 WP-SYNC-6 G5 VERIFIED — 2026-11-30:** [A149](D007_A149_WP_SYNC_6_G5_VERIFIED.md): merge `336f4ad` (16 paths, raw diff identical); QA43 WSL post-merge 508/508 (10 suites). Windows keychain + Q6 per-device credentials on main. No task open.
