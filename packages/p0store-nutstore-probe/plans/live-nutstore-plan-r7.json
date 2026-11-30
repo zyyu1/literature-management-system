@@ -1,0 +1,149 @@
+{
+  "schemaVersion": 1,
+  "planId": "p0store-phase3-live-nutstore-r7",
+  "mode": "live",
+  "protocol": "https:",
+  "host": "dav.jianguoyun.com",
+  "port": 443,
+  "runId": null,
+  "probeKind": "per-device",
+  "probeParent": "/dav/LMS-P0STORE/",
+  "pathPrefix": "/dav/LMS-P0STORE/{runId}/",
+  "runDirectory": "/dav/LMS-P0STORE/{runId}",
+  "directories": ["devices", "devices/A", "devices/A/ops", "devices/B", "devices/B/ops"],
+  "credentialEnvVar": "P0STORE_WEBDAV_PASSWORD",
+  "credentialUserEnvVar": "P0STORE_WEBDAV_USER",
+  "pinnedCaFile": null,
+  "accessApprovalId": null,
+  "budget": {
+    "maxRequests": 100,
+    "reservedCleanup": 16,
+    "windowMs": 1800000
+  },
+  "limits": {
+    "maxFiles": 20,
+    "maxFileBytes": 1048576,
+    "maxTotalBytes": 20971520,
+    "maxWriters": 2
+  },
+  "timing": {
+    "readAfterWriteMs": [0, 2000, 10000],
+    "abortAfterBodyDelayMs": 250
+  },
+  "files": [
+    {
+      "id": "HEADA",
+      "name": "devices/A/HEAD.json",
+      "maxBytes": 65536,
+      "template": "/dav/LMS-P0STORE/{runId}/devices/A/HEAD.json"
+    },
+    {
+      "id": "HEADB",
+      "name": "devices/B/HEAD.json",
+      "maxBytes": 65536,
+      "template": "/dav/LMS-P0STORE/{runId}/devices/B/HEAD.json"
+    },
+    {
+      "id": "SEGA1",
+      "name": "devices/A/ops/seg-1-7c1e9b3a5d20.json",
+      "maxBytes": 4096,
+      "template": "/dav/LMS-P0STORE/{runId}/devices/A/ops/seg-1-7c1e9b3a5d20.json"
+    },
+    {
+      "id": "SEGA2",
+      "name": "devices/A/ops/seg-2-0b8d6f4a91c3.json",
+      "maxBytes": 4096,
+      "template": "/dav/LMS-P0STORE/{runId}/devices/A/ops/seg-2-0b8d6f4a91c3.json"
+    },
+    {
+      "id": "SEGA3",
+      "name": "devices/A/ops/seg-3-e4a2c7d95b16.json",
+      "maxBytes": 4096,
+      "template": "/dav/LMS-P0STORE/{runId}/devices/A/ops/seg-3-e4a2c7d95b16.json"
+    },
+    {
+      "id": "SEGB1",
+      "name": "devices/B/ops/seg-1-9d5b2e8f0a47.json",
+      "maxBytes": 4096,
+      "template": "/dav/LMS-P0STORE/{runId}/devices/B/ops/seg-1-9d5b2e8f0a47.json"
+    },
+    {
+      "id": "SEGB2",
+      "name": "devices/B/ops/seg-2-3a7c1f6d84e9.json",
+      "maxBytes": 4096,
+      "template": "/dav/LMS-P0STORE/{runId}/devices/B/ops/seg-2-3a7c1f6d84e9.json"
+    },
+    {
+      "id": "SEGB3",
+      "name": "devices/B/ops/seg-3-c6e0b5a2d713.json",
+      "maxBytes": 4096,
+      "template": "/dav/LMS-P0STORE/{runId}/devices/B/ops/seg-3-c6e0b5a2d713.json"
+    }
+  ],
+  "steps": [
+    {
+      "id": "N0",
+      "methods": ["OPTIONS", "PROPFIND", "MKCOL"],
+      "target": "per-device-setup",
+      "oracle": "N0_PER_DEVICE_SETUP",
+      "requests": 9,
+      "cleanupRequests": 0
+    },
+    {
+      "id": "N1",
+      "methods": ["PUT", "GET"],
+      "target": "segment-create",
+      "oracle": "N1_SEGMENT_CREATE",
+      "requests": 12,
+      "cleanupRequests": 0
+    },
+    {
+      "id": "N2",
+      "methods": ["GET"],
+      "target": "segment-read",
+      "oracle": "N2_SEGMENT_READ",
+      "requests": 6,
+      "cleanupRequests": 0
+    },
+    {
+      "id": "N3",
+      "methods": ["PROPFIND"],
+      "target": "listing",
+      "oracle": "N3_LISTING",
+      "requests": 6,
+      "cleanupRequests": 0
+    },
+    {
+      "id": "N4",
+      "methods": ["PUT", "GET"],
+      "target": "head-cas",
+      "oracle": "N4_HEAD_CAS",
+      "requests": 14,
+      "cleanupRequests": 0
+    },
+    {
+      "id": "N5",
+      "methods": ["PUT", "GET"],
+      "target": "torn-read",
+      "oracle": "N5_TORN_READ",
+      "requests": 6,
+      "cleanupRequests": 0
+    },
+    {
+      "id": "N6",
+      "methods": ["GET"],
+      "target": "immutability",
+      "oracle": "N6_IMMUTABILITY",
+      "requests": 6,
+      "cleanupRequests": 0
+    },
+    {
+      "id": "N7",
+      "methods": ["DELETE", "PROPFIND"],
+      "target": "cleanup",
+      "oracle": "N7_CLEANUP",
+      "requests": 14,
+      "cleanupRequests": 13
+    }
+  ]
+}
