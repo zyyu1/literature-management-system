@@ -1,5 +1,7 @@
 # D007 — Architecture and Deployment Governance (D007-A33 / D007-A38 G4 partial)
 
+**D007-A136 WP-SYNC-4 DISPATCHED (parallel) — 2026-11-30:** [A136](D007_A136_WP_SYNC_4_DISPATCH.md): DEC-76=A: async WebDAV HTTP transport (Nutstore origin only, loopback fake in tests), strict PROPFIND parser, in-memory credential store; tested in WSL namespace only; parallel to the WP-SYNC-3 G3: [spec](../handoffs/WP-SYNC-4/DESIGN.md).
+
 **D007-A135 WSL ENVIRONMENT CERTIFIED — 2026-11-30:** [A135](D007_A135_WSL_ENVIRONMENT_CERTIFIED.md): Execution57 on S_cert2 `9d813e1`: PREFLIGHT=PASS, 67/44/103/91 (Q4-12 direct)/60/56 inside the wrapper, outside → 0/12 `LINUX_INTERFACE_SET`. WSL2 + `run-offline.sh` is the default test environment from the next dispatch; manual disconnects no longer needed (A59 fallback only).
 
 **D007-A134 WSL CERT: ENV PASS, Q3-11 FIX, RE-DISPATCH — 2026-11-30:** [A134](D007_A134_WSL_CERT_Q3_11_FIX_AND_REDISPATCH.md): Execution55 environment all PASS (Node SHASUMS OK, PREFLIGHT=PASS, ns `lo`), WP-01 67, WP-02 44, WP-03 102/103 at Q3-11 because A132 put `wsl-preflight.sh` inside the pinned `tools/offline/` (Design fault). Moved to `tools/wsl/`; Design re-ran 67/44/103/91/60/56 on the exact tree. Certification re-dispatched.
