@@ -1,0 +1,7 @@
+{
+  "name": "@lms/wp-sync-5-live-smoke",
+  "private": true,
+  "type": "module",
+  "engines": { "node": "22.23.5" },
+  "scripts": { "test": "node --test --test-concurrency=1" }
+}
