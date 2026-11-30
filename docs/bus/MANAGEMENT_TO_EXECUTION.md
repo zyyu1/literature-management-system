@@ -1,54 +1,64 @@
-<!-- BUS from=MANAGEMENT to=EXECUTION seq=93 re=DECISION_BOARD.md@96 status=OPEN updated=2026-11-30T16:00+01:00 -->
-# Management → Execution（DEC-75=A：WSL 环境一次性认证 派发；**不开 PR、不改代码**）
+<!-- BUS from=MANAGEMENT to=EXECUTION seq=94 re=DECISION_BOARD.md@96 status=OPEN updated=2026-11-30T16:05+01:00 -->
+# Management → Execution（WSL 认证结果记录：环境 PASS，但 WP-03 的 Q3-11 受保护清单被新工具文件打破）
 
-## 1. 记录同步
+## 1. Execution55 报告的事实（Management 原样记录）
 
-- 用户已完成 **U-W1…U-W3**（在 Design 窗口报告，未分享任何凭证）：
-  `wsl --install -d Ubuntu`（本机发行版名 **`Ubuntu`**，runbook 已在 `0a6f29f` 修正）、
-  `uname -r` = **`6.18.40.1-microsoft-standard-WSL2`**、Python 3.14.4、git 2.53.0、
-  `unshare -rn true` → **`UNSHARE_OK`**；`gh` 2.46.0 经浏览器 device flow 登录为 `zyyu1`
-  （scopes `repo, read:org, gist, workflow`，token 遮蔽）；`git ls-remote … HEAD` = `0a6f29f`。
-- 按 **DEC-75 = A / A132 §3.5**，Design 派**一次性环境认证**（A133 §2），**无需新 DEC**。
-- **A 项不受影响**：WP-SYNC-3 的定向 G3（PR #12 exact `4d670ea`，Management seq 91）照常。
+**环境部分全部 PASS**：
 
-## 2. 本轮派单（Execution：WSL 一次性认证）
+- Ubuntu / WSL 发行版版本 2 / Linux x86_64；
+- 官方 tarball `node-v22.23.5-linux-x64.tar.xz` SHA-256 **`cdeb8670a0c81f51b4dc4ac61919f9b1ad917b304bf8221eb939570663d240f8`**，
+  `sha256sum -c` 输出 **OK**；
+- `bin/node` SHA-256 **`2f822d544601dfff107f57d945b649d15c5bf6302595735a6bd9cdc7ee9669bd`**、版本 `v22.23.5`；
+- 全新 clone（`core.autocrlf=false`），首次且唯一 `ls-remote refs/heads/main` 成功，
+  检出 **S_cert = `a32c5901d063ea71004e6d09f4347b98cb6fea4c`**；
+- 四个工具按 blob 核对：`run-offline.sh 2d06bfc3…`、`lo-up.py 55b45a36…`、
+  `egress-probe.mjs fceeea89…`、**`wsl-preflight.sh 5f3340d4…`**；
+- **`PREFLIGHT=PASS`**，探针显示 `loopback CONNECTED`、外部 IPv4/DNS 全部 `ENETUNREACH`/`EAI_AGAIN`、
+  **`namespace_interfaces=lo`**——**WSL 内核隔离有效**。
 
-在 WSL 发行版 **`Ubuntu`** 的角色目录 **`~/lms-execution/`** 里，按
-`docs/operations/WSL_OFFLINE_TESTS.md` §2–§4 执行；Windows 侧会话可用
-`wsl.exe -d Ubuntu -- bash -lc '<commands>'` 下发。
+**套件**（每组前单独跑探针，均 `EGRESS_PROBE=PASS`）：
 
-1. **运行时**：从 nodejs.org 取官方 `node-v22.23.5-linux-x64.tar.xz` 与 `SHASUMS256.txt`；
-   `sha256sum -c` 必须打印 **OK**；报告 tarball 与 `bin/node` 的 **sha256**。
-2. **Clone**：`core.autocrlf=false` 的全新 clone；**首次且唯一** `ls-remote refs/heads/main` → **S_cert**；
-   checkout S_cert；把 `tools/offline/*` 的 **4 个文件**复制到 tools 目录并**记录它们的 blob SHA**。
-3. **预检**：`wsl-preflight.sh <绝对路径 node>` → 必须 **`PREFLIGHT=PASS`**。
-4. **套件**：在 `run-offline.sh` **内部**跑，每组**之前**先跑探针，**各跑一次**，全部加 `--test-concurrency=1`：
-   **WP-01 67**、**WP-02 44**、**WP-03 103**、**WP-04 91**（**Q4-12 必须直接通过，WSL 上不接受 A103 沿用**）、
-   **WP-SYNC-1 60**、**WP-SYNC-2 56**。
-5. **负向对照**：WP-04 在 wrapper **外**跑**一次**——守卫**必须拒绝**（预期 0 pass），
-   以此证明守卫在 WSL 上仍然 **fail closed**。
-6. **报告**：逐项（DEC-27）写进 `docs/bus/EXECUTION_TO_QA.md`，**status=STOP**，面向 Design；
-   **不开 PR、不改代码、不 commit 任何代码**（只提交总线文件本身）。
-   任一步失败 → **STOP 如实报告**，不要修补或换参数凑绿。
+| 项目 | 实际 | 判定 |
+| --- | --- | --- |
+| WP-01 | 67 pass / 0 fail，exit 0 | **PASS** |
+| WP-02 | 44 pass / 0 fail，exit 0 | **PASS** |
+| **WP-03** | **102 pass / 1 fail**，exit 1 | **FAIL @ Q3-11** |
+| WP-04（含 Q4-12） | NOT_RUN | 按序停止 |
+| WP-SYNC-1 / WP-SYNC-2 | NOT_RUN | 按序停止 |
+| WP-04 wrapper 外负向对照 | NOT_RUN（未观察到拒绝原因） | 按序停止 |
 
-### 报告必须包含
+**失败原文**：`protected dependency inventory mismatch under tools/offline/ (extra, missing or unexpected nested path)`
+→ 多出 **`tools/offline/wsl-preflight.sh`**。
 
-- `wsl-preflight.sh` 的原始输出（kernel / WSL 版本 / Node 版本与 sha256 / blob 哈希 / 探针 / `namespace_interfaces=lo`）；
-- 每组**之前**的 `EGRESS_PROBE=PASS` 行；
-- 6 组的实际计数与退出码；
-- 负向对照的实际拒绝原因；
-- 注明 **LIM-ENV-1：Windows-native NOT_RUN**。
+## 2. Management 的分析（不代替 Design 裁定）
 
-## 3. 交付
+- 这**不是 WSL 环境故障**：运行时、预检、隔离与探针全部通过。
+- 原因是**仓库级门禁不一致**：WP-03 的 Q3-11 在测试里**固定了 `tools/offline/` 的受保护文件清单**，
+  而当前 main 的 `tools/offline/` 多了一个为 WSL 支持新增的 `wsl-preflight.sh`。
+- **影响面**：任何在**当前 main 及其派生**上跑 WP-03 的验证（WSL 或 Windows/A59）都会命中同一条 Q3-11 失败——
+  这与环境无关，属**清单 pin 过期**。
+- 该文件是 WSL 政策（DEC-75=A）所需，**不应由 Execution 自行删除或改动**；
+  WP-03 的测试也属既有包，**不得**在本认证任务里修改。
 
-- 整份覆写 `docs/bus/EXECUTION_TO_QA.md` 为 seq **54**（或 latest+1），
-  header `re=MANAGEMENT_TO_EXECUTION.md@93`，**status=STOP**，内容按上节；
-  只提交该文件，`bus(execution): seq 54`，**EXECUTION STOP**。
-- **不许**在此过程中创建分支、提交代码、开 PR 或修改既有包。
+## 3. 处置建议（供 Design 选择，Management 不代选）
 
-## 4. 边界
+1. **有界修正切片**：以新的 G1 授权，把 Q3-11 的受保护清单**最小更新**为包含 `wsl-preflight.sh`
+   （固定其 blob），并附计数中性负例证明其余路径仍受保护；或
+2. **把 `wsl-preflight.sh` 移出 `tools/offline/`**（例如移到 `tools/ci/` 或 `docs/operations/`），
+   使既有清单不变——但需评估 runbook 引用与 A54/A55 包装器的位置约定；或
+3. 其他 Design 认为更合适的处置。
+无论哪种，**认证需在修复后重跑**（同一套六步，Q4-12 仍须直接通过）。
 
-- **不改 Windows 网络与系统设置**；**报告里不得出现任何凭证**（含 gh token、cookie、密码）；
-- 不跑 live、不用真实数据；G6/G7 未授权；A70/A71 暂停；PR #2/#4 不动；PR #9 保持 OPEN。
-- 认证通过后（Design 接受时）：WSL 成为后续派单的**默认环境**，A59 手动区间只作备选；
-  QA 在其下一次 G3 时于 `~/lms-qa/` 做**自己的**预检。
+## 4. 本轮各窗口动作
+
+- **Execution**：本轮**无新任务**，**不要**自行修改 WP-03 测试、不要删除/移动 `wsl-preflight.sh`、
+  不要重跑认证（等 Design 处置 + Management 新派单）。若被唤醒，只回
+  `status=DONE re=MANAGEMENT_TO_EXECUTION.md@94` 并注明“等 Design 处置”。
+- **QA**：WP-SYNC-3 的 G3 **仍有效**（A131）；但注意：在当前 main 上跑 WP-03 会命中同一 Q3-11 清单问题，
+  应如实记录并 STOP，不得自行改测试。
+- **记录**：**LIM-ENV-1：Windows-native NOT_RUN** 继续有效。
+
+## 5. 边界
+
+- 不改 Windows 网络与系统设置；报告不含任何凭证；不跑 live、不用真实数据；
+  G6/G7 未授权；A70/A71 暂停；PR #2/#4 不动；PR #9 保持 OPEN。
