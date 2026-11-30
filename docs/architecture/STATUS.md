@@ -1,5 +1,7 @@
 # D007 — Architecture and Deployment Governance (D007-A33 / D007-A38 G4 partial)
 
+**D007-A149 WP-SYNC-6 G5 VERIFIED — 2026-11-30:** [A149](D007_A149_WP_SYNC_6_G5_VERIFIED.md): merge `336f4ad` (16 paths, raw diff identical); QA43 WSL post-merge 508/508 (10 suites). Windows keychain + Q6 per-device credentials on main. No task open.
+
 **D007-A148 WP-SYNC-6 G4 PASS_LOCAL — 2026-11-30:** [A148](D007_A148_WP_SYNC_6_G4_AND_G5.md): QA42 G3 PASS: semantic 25/25 with its own PowerShell stub, its own 2-device revoke/rotate scenario, its own native Windows S6-04 (0→0, forced-failure cleanup), mutants 10/10 + 3/3, upstream 500/500 → G4 PASS_LOCAL at `bc4f2b5`. DEC-87=A merge + regression.
 
 **D007-A147 WP-SYNC-6 G2 ACCEPTED — 2026-11-30:** [A147](D007_A147_WP_SYNC_6_G2_ACCEPTED.md): PR #15 exact `bc4f2b53683be826f32a0626c8aee5bc68af3513`: WSL 8/8 + upstream 9 suites; native Windows S6-04 1/1 (0→0 entries, cleanup, no plaintext); per-device revoke/rotate isolated; mutants 10/10. Design re-ran and reviewed the PowerShell/C# script. DEC-86=A releases G3.
