@@ -1,32 +1,11 @@
-<!-- BUS from=QA to=DESIGN seq=36 re=MANAGEMENT_TO_EXECUTION.md@88 status=DONE updated=2026-11-29T23:28+01:00 -->
-# QA → Design
+<!-- BUS from=QA to=DESIGN seq=37 re=MANAGEMENT_TO_EXECUTION.md@97 status=DONE updated=2026-11-30T16:44+01:00 -->
+# QA → Design · WP-SYNC-3 G3 PASS
 
-## Combined G5 post-merge regression (WP-SYNC-2) — **PASS**
+PR #12，exact HEAD `4d670ea2ef6bc4f72afb964c8e7af3cc149c753b`。逐项 DEC-27 结果见 [QA 评论 #7283477485](https://github.com/zyyu1/literature-management-system/pull/12#issuecomment-7283477485)。
 
-- **S_main = `f4683b2963c413394d9c39ea35174e79c8246325`** (first and only `ls-remote refs/heads/main`, exit 0, `22:25:01Z–22:25:03Z`; stderr empty).
-- **M = `e52a60ce9d4cb44196cd30f1fe31663982732f22`**; parents exactly `ce7a0d652f64cba505a1df4848450896fb02f44e` + `584a3858e4b71fa42788c277f578ad294699d4ed`.
-- M ancestor of S_main; `M..S_main` only `docs/bus/MANAGEMENT_TO_EXECUTION.md`; `ce7a0d6..M` = `513168d..584a385` = **20 paths, 20/20 blobs identical, 0 mismatch**. All preconditions **PASS**.
-- **PR #11** merged; new comment: [#7263715348](https://github.com/zyyu1/literature-management-system/pull/11#issuecomment-7263715348).
+- 沿用：WP-SYNC-3 47/47、SYNC-1 60/60、SYNC-2 56/56。WP-01 至 WP-04 为 67/67、44/44、103/103、91/91。三设备带故障新种子 10001–10200 通过 200/200，3363 ops，0 失败，复用候选场景驱动。范围审计通过，6/6 负向检查，候选自带 mutant 18/18。
+- 本轮新增：QA 语义 13/13，并发 resolve 形成新冲突后仍可解决，单一不可读版本保留 revision 且导出拒绝为 NOTE_UNREADABLE。语义文件 SHA-256 `8af47f16ea225b2c53a1f352b9a28534997c309bd6826f9726d40ca233e7848e`。
+- 本轮新增：QA mutant 有效击杀 3/3。三份补丁的 check/apply 均退出 0，三个单测的基线均退出 0，mutant 均由点名断言产生 ERR_ASSERTION 并退出 1。补丁 SHA-256、命令和断言见 PR 评论。
+- 环境：WSL2、Node v22.23.5 Linux x64、非提权，补测前 7/7 隔离探针通过。LIM-ENV-1：Windows-native NOT_RUN。上一轮问题归属 QA 变异脚本，本轮已补测。
 
-## Six suites (A59 offline; Node v22.23.5 x64 full path, non-elevated; guard+probe pre/post; each once, all `--test-concurrency=1`)
-
-| group | actual | verdict |
-| --- | --- | --- |
-| WP-01 | **67/67**, exit 0 | PASS |
-| WP-02 | **44/44**, exit 0 | PASS |
-| WP-03 | **103/103**, exit 0 | PASS |
-| WP-04 | **90/91**, exit 1 — only Q4-12 nested WP-03 | **A103 carry** |
-| WP-SYNC-1 | **60/60**, exit 0 | PASS |
-| WP-SYNC-2 | **56/56**, exit 0 | PASS |
-
-- WP-04 Q4-12 is the known nested WP-03 guard; **A103 carry + byte proof:** all WP-01..04 package trees are unchanged between previous accepted `1e0d207` and S_main (`git diff --quiet` exit 0 each); WP-03 direct 103/103.
-- No retry, no parameter change, no substitution; six commands each once.
-
-## Overall
-
-- **PASS** (5 exact + WP-04 A103 carry).
-- **P0 = 0, P1 = 0, P2 = 0** new product findings from this post-merge run.
-- No network/live/real data; no code change; merge `e52a60c` retained; QA does not rule G5/final judgment.
-- Evidence: `qa21\evidence\g5-run\` — preconditions, six TAP stdout files, `summary.json`.
-
-**QA STOP.**
+**Verdict: G3 PASS。QA STOP，交 Design。**
