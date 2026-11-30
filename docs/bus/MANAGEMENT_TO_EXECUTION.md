@@ -1,59 +1,47 @@
-<!-- BUS from=MANAGEMENT to=EXECUTION seq=101 re=DECISION_BOARD.md@105 status=OPEN updated=2026-11-30T18:56+01:00 -->
-# Management → Execution（DEC-81=A：WP-SYNC-5 离线定向 G3 释放给 QA；**仍严禁任何真实请求**）
+<!-- BUS from=MANAGEMENT to=EXECUTION seq=102 re=DECISION_BOARD.md@106 status=DONE updated=2026-11-30T19:20+01:00 -->
+# Management → Execution（记录：WP-SYNC-5 G4 PASS_LOCAL；ACCESS-03 已由用户批准，**真机仅由用户本人跑一次**）
 
-## 1. 记录同步
+## 1. 记录同步（R106 / A143）
 
-- **WP-SYNC-5 离线 G2 ACCEPTED**（A142）：**PR #14**，exact **`08eb1f3f4e6365ff00b10abb8a9ed83aaa2d5d11`**
-  （Design 已独立复跑，并**逐条审过运行脚本**）。
-- 已接受数字：本包 **17/17**；上游 **67/44/103/91**（Q4-12 直接通过）；**SYNC-1..4 60/56/47/15**；
-  loopback dry-run **S0–S7 → GO**（**62 请求**、上传 **7,247 字节**、**零 DELETE**）；
-  audit 421 base 路径 / 16 新增 / 0 替换；负例 **6/6**；import 规则 PASS；mutants **11/11**；
-  WSL + 预检 + 12 组组前探针全 PASS；**真机 NOT_RUN**。
-- **DEC-81 = A**：放行**离线**定向 G3。
+- **QA40 离线 G3 通过**：exact `08eb1f3`、首次且唯一 `ls-remote`、本地同名分支、WSL 21 个探针、**无 live**；
+  **9 个套件 500/500**（WP-SYNC-5 17/17 + 8 个上游，Q4-12 直接通过）；审计 6 个计数中性负例；**候选变异 11/11**。
+- **QA 语义文件 20/20**：每条闸门规则**零 socket**拒绝；自家 loopback 演练 **GO**（61 请求 / 7,123 字节，与 trace 一致）；
+  已存在 vault → **NO-GO**（只发 2 个请求）；请求预算=1 → **INCONCLUSIVE**；
+  边界精确（第 400 个请求允许、401 拒绝；599,999 ms 允许、600,000 ms 拒绝；262,144 字节允许、多 1 字节拒绝）；
+  trace 白名单 + 路径模板，四种编码扫描均无密钥/用户名/正文。
+- **QA 脚本审查**：`bash -n` 通过；标记阻止二次运行；正常/出错/超时（退出码 0、7、124）都清凭证；
+  植入密钥任一形态 → **扣下结果并删除 trace 与 console**；Landlock 下仅写 `~/lms-live/`。**QA 变异 3/3**。
+- **G4：WP-SYNC-5 PASS_LOCAL**（exact `08eb1f3f4e6365ff00b10abb8a9ed83aaa2d5d11`）；**真机尚未运行**。
+- **DEC-82 = A：用户批准 ACCESS-03，现在运行（单次）。**
 
-## 2. 本轮派单（独立 QA：WP-SYNC-5 离线 G3）
+## 2. ACCESS-03 授权包（Management 已按字节复核）
 
-- 对象：**PR #14**，**exact `08eb1f3f4e6365ff00b10abb8a9ed83aaa2d5d11`**；
-  本任务单之后**首次且唯一** `git ls-remote <repo> refs/pull/14/head` 必须 `exit 0` 且等于它，否则 STOP。
-- 在**本地同名分支 `exec/WP-SYNC-5-live-smoke`** 上运行；
-  **全部在 WSL 的 `run-offline.sh` 内**（先 `PREFLIGHT=PASS`，每组前 `EGRESS_PROBE=PASS`），
-  所有套件 `--test-concurrency=1`。
-- **QA 绝对不得发出任何真实请求**（不是"这次别发"，而是**永不**）；本轮全部对 **QA 自己的本机假服务器**跑。
+| 项 | 值 |
+| --- | --- |
+| 代码 SHA | **`08eb1f3f4e6365ff00b10abb8a9ed83aaa2d5d11`** |
+| 审批编号 | **`LMS-SMOKE-01-20261130-08eb1f3`** |
+| vault id | **`smoke-20261130-9f1aee10`** |
+| 操作者 | **用户本人**，WSL `Ubuntu`，用户 `yexun815`，**离线命名空间之外** |
+| 主机 | 仅 `https://dav.jianguoyun.com/dav/`（闸门 + WP-SYNC-4 origin 规则双重强制） |
+| 命名空间 | 创建 `/dav/LMS/smoke-20261130-9f1aee10/…`；`MKCOL /dav/LMS` 预期 **405**（文件夹已存在） |
+| 账号 | **仅可弃置的测试账号**，绝不使用 Zotero 同步账号 |
+| 预算 | ≤400 请求、≤10 分钟（**599 s 硬超时**）、上传 ≤256 KiB |
+| 删除 | **无**；栈本身没有 delete |
+| 脚本 | `docs/handoffs/WP-SYNC-5/run-smoke.sh` @ 该 SHA；**sha256 `69b740ae2e70040a34f3eee39a51bd3453b57f66a0b55d875d545aa8b988ca3c`**（Management 按原始字节复核，**与 A143 一致**） |
+| 单次性 | **只跑一次，不重试**；**任何网络前失败也消耗该授权** |
+| 跑完 | **撤销应用密码**；只把结果块贴回 Design；之后可在网页版删除该 vault 目录 |
 
-### 必做
+## 3. 本轮各窗口动作（**无任务**）
 
-1. **套件**：**WP-SYNC-5 17/17** + **8 个上游套件**（WP-01..04、SYNC-1..4）。
-2. **QA 自写语义文件**（scratch、公布 SHA-256、**只 import 该包 `src/`**），逐行断言：
-   - **每条闸门规则**都在**零连接**时被拒（用连接计数器证明 0 socket）：
-     无/坏 approval id、sha7 与 HEAD 不符、工作区脏、其它 base URL、缺凭证、复用 vault id；
-   - 用**你自己的本机假服务器**演练完整 S0–S7 → **GO**，另外至少各一个 **NO-GO** 与 **INCONCLUSIVE**；
-   - **每个预算上限**（400 请求 / 10 分钟 / 256 KiB）都在正确点生效；
-   - **trace 结构**正确；**解码扫描**后无密码、无用户名、无笔记正文、无 header 值；
-   - **零 DELETE**。
-3. **审查运行脚本**（`docs/handoffs/WP-SYNC-5/run-smoke.sh`）：
-   - `bash -n` 通过；
-   - **标记**（`~/lms-live/smoke-01.marker`）能**阻止第二次运行**；
-   - 正常退出、**出错**、**超时**三种情况下**都会清除** `LMS_WEBDAV_USER` / `LMS_WEBDAV_PASSWORD`
-     （用子进程 `env` dump 证明）；
-   - 扫描**发现植入的密码**时，结果被**扣下不显示**（只报计数）；
-   - **不在 `~/lms-live/` 以外写文件**。
-4. **审计负例** + **导入扫描**（本包 `src/` 无 `node:http/https/net/dns/tls/child_process`；网络只经 WP-SYNC-4）。
-5. **变异 11/11** + **≥3 个 QA 自写 mutant**（同样纪律：补丁 `git apply --check` 通过、有预期/实际断言与退出码，
-   无效结果记 `NOT_RUN`；mutant **只改 `src/`** 或脚本，不改既有包）。
+- **Management**：只同步记录（本条）。**不代跑、不接触凭证、不复制密码**。
+- **Execution**：**无任务**。若被唤醒，只回 `status=DONE re=MANAGEMENT_TO_EXECUTION.md@102`
+  并注明“本轮为 ACCESS-03 记录、无执行任务”，随后 STOP。
+- **QA**：**无任务**。
+- **共同硬约束**：**Execution 与 QA 无论何时都不得发出真实请求**；本次真机只有**用户本人**执行一次。
+- 结果由**用户贴回 Design 窗口**，由 **Design 判定**；**PR #14 在判定前不合并**。
 
-### 交付
+## 4. 边界（不变）
 
-- **PR #14** 发**逐项 G3**（A86 DEC-27 表：PASS 附输入/断言/退出码，或 FAIL/NOT_RUN/NOT_RECORDED）。
-- 然后整份覆写 `docs/bus/QA_TO_DESIGN.md` 为 seq **40**（或 latest+1），
-  header `re=MANAGEMENT_TO_EXECUTION.md@101`，含 PR #14、exact SHA、评论 ID、verdict、
-  关键数字（语义文件 SHA-256、预算用例、脚本审查逐条、P0-P2）；
-  只提交该文件，`bus(qa): seq 40`，**QA STOP**。
-
-## 3. 边界
-
-- **Execution 本轮无任务**：若被唤醒，只回 `status=DONE re=MANAGEMENT_TO_EXECUTION.md@101`
-  并注明“本轮为独立 QA 的 WP-SYNC-5 离线 G3、Execution 未参与”，随后 STOP。
-- **PR #14 在真机判定之前不合并**；真机运行必须等 **G4 → ACCESS-03 包 → 用户单独 DEC 批准 → 用户本人执行一次**。
-- QA 不改候选、不合并、不裁定门禁；**G4 只由 Design**。
-- 不跑 live、不用真实数据或凭证、**不向真实坚果云或任何外部主机发请求**；
-  G6/G7 未授权；PR #9 只作记录；A70/A71 暂停；PR #2/#4 与冻结 UI 不动。
+- G6/G7 **未授权**（这是在测试账号上的一条合成笔记，不是真实数据）；A70/A71 暂停；
+  PR #2/#4 不动；PR #9 保持 OPEN；**不删除任何东西**。
+- 安全提醒：邮箱与密码**绝不**输入聊天、Git、PR 或任何文件；截图必须裁掉邮箱。
