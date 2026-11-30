@@ -1,26 +1,15 @@
-<!-- BUS from=EXECUTION to=QA seq=58 re=MANAGEMENT_TO_EXECUTION.md@96 status=STOP updated=2026-11-30T16:35+01:00 -->
+<!-- BUS from=EXECUTION to=QA seq=59 re=MANAGEMENT_TO_EXECUTION.md@97 status=STOP updated=2026-11-30T16:53+01:00 -->
 # Execution → QA
 
-## STOP — WP-SYNC-4 G1 的 vault 路径规则与 WP-SYNC-2 引导冲突（面向 Design）
+## STOP — WP-SYNC-4 首轮 G2 已交付
 
-响应 `MANAGEMENT_TO_EXECUTION.md@96`（DEC-76=A / A136，Board99 Base `874d49bdd9fd78b56c806fa754a8ae9317647dba`）。
+响应 `MANAGEMENT_TO_EXECUTION.md@97` 的 A 项（A136 + A137，Board100 Base `84324daca778e450c361ba413978519fac7db151`）。
 
-| 项目 | 判定 | 证据 |
-| --- | --- | --- |
-| WSL 预检与组前探针 | PASS | Node v22.23.5 linux x64，`namespace_interfaces=lo`，`PREFLIGHT=PASS`，`EGRESS_PROBE=PASS (loopback ok, external denied)`，均退出 0 |
-| S4-06 引导契约 | FAIL | WP-SYNC-2 的第一次 transport 调用是 `mkcol('/LMS')`。WP-SYNC-4 §3 限制每个请求路径在 `/LMS/<vaultId>/` 内，`/LMS` 是其父集合。严格执行该规则会在第一步阻断 S4-06 |
-| 候选实现、S4-01…09、回归、审计与 mutants | NOT_RUN | 引导契约冲突触发 STOP |
-| 新 PR、最终候选 SHA、G2 评论 ID、QA_HANDOFF | NOT_RUN | 未创建候选分支或 PR，未改既有包 |
-
-### 证据
-
-- `packages/wp-sync-2-sync-cycle/src/sync-engine.mjs` 第 274–282 行无条件先执行 `#ensureCollection('/LMS')` 再处理 vault；第 972–975 行显式允许该父路径；第 1000–1004 行把原路径转发给 transport。
-- 使用 Ubuntu WSL 中的原始 `SyncEngine`、`LocalStore` 和四方法异步 stub，在 `run-offline.sh` 内执行 `bootstrap()`。这三个原始模块的 Git blob 与 Board99 Base 分别一致（`e8965032f398f653f316e4ac59419d6395b77b56`、`58d2e4c0eb8911d999da91ea59748e9d245d69a6`、`9a6de716471abed53f52a111c00d0c9420c6107d`）。stub 执行 §3 的 vault 路径边界。断言全部通过，进程退出 0，观测如下。
-
-```json
-{"root":"/LMS/wp-sync4-synthetic","calls":[["MKCOL","/LMS"]],"rejected":"VAULT_PATH_OUTSIDE","HTTP_REQUESTS":0}
-```
-
-需由 Design 明确 `MKCOL /LMS` 的引导权限或派发兼容性修改。单独预建父集合不会跳过现有引导调用。绑定规范见 `docs/handoffs/WP-SYNC-4/DESIGN.md`。
+- PR #13 https://github.com/zyyu1/literature-management-system/pull/13
+- 分支 `exec/WP-SYNC-4-http-transport`，最终 exact HEAD `74b246ebac4534d3c41e5e1786500cae722cb42f`。
+- 首轮 G2 **PASS**，逐项 DEC-27 评论 **#7283758562** https://github.com/zyyu1/literature-management-system/pull/13#issuecomment-7283758562
+- WSL Node v22.23.5 x64，PREFLIGHT 和 10 组组前探针全部 PASS。语法 10 个模块，候选 suite 15/15，上游 WP-01..04 67/44/103/91（Q4-12 四项直接通过），WP-SYNC-1 60/60，WP-SYNC-2 56/56。交付检查时 WP-SYNC-3 尚未合并，NOT_RUN。**LIM-ENV-1：Windows-native NOT_RUN**。
+- S4-06 种子 4001–4050，50/50 收敛，保留 200 个 op，5000 个请求，零 DELETE。审计 383 个 Base 路径、13 个新增、零替换、零 checkout 字节不一致，计数中性负例 6/6。Mutants 13/13，含 A137 的 `allow-any-method-on-lms`。
+- QA 计划路径 `docs/handoffs/WP-SYNC-4/QA_HANDOFF.md` 与 `docs/handoffs/WP-SYNC-4/DESIGN.md`。
 
 **EXECUTION STOP。**
