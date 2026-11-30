@@ -1,5 +1,7 @@
 # D007 — Architecture and Deployment Governance (D007-A33 / D007-A38 G4 partial)
 
+**D007-A145 WP-SYNC-5 G5 VERIFIED — 2026-11-30:** [A145](D007_A145_WP_SYNC_5_G5_VERIFIED.md): merge `27ec27c` (16 paths, raw diff identical); QA41 WSL post-merge 500/500 (9 suites). **Sync milestone complete: SYNC-1..5 on main, live smoke GO.** No task open.
+
 **D007-A144 WP-SYNC-5 LIVE SMOKE GO — 2026-11-30:** [A144](D007_A144_WP_SYNC_5_LIVE_SMOKE_GO.md): the user's single ACCESS-03 run on the Nutstore test account: **GO**, S0–S7 PASS, 61 requests, 7,123 bytes, 51 s, leak scan 0/0/0. The sync stack works against real Nutstore. DEC-83=A: merge PR #14 + regression. The user revokes the app password.
 
 **D007-A143 WP-SYNC-5 G4 + ACCESS-03 APPROVED — 2026-11-30:** [A143](D007_A143_WP_SYNC_5_G4_AND_ACCESS_03.md): QA40 offline G3 PASS (semantic 20/20, script review, 500/500) → G4 PASS_LOCAL at `08eb1f3`. The user approved one live smoke run: approval `LMS-SMOKE-01-20261130-08eb1f3`, vault `smoke-20261130-9f1aee10`, Nutstore test account, ≤ 400 requests / 10 min / 256 KiB, operated by the user.
