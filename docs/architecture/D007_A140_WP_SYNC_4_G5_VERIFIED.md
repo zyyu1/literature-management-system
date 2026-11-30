@@ -5,8 +5,9 @@
 ## 1. Evidence
 - **Merge.** Management99 merged PR #13 as M = `bbef20ab8d3dcef8a02d1fbc4dc35b714a0d4d6f`, with parents `9364abe` and `74b246e`; PR #13 is merged.
 - **Design check of the merge:**
-  - `git diff 74b246e bbef20a -- packages docs/handoffs/WP-SYNC-4` is empty;
-  - `9364abe..bbef20a` = **13** paths.
+  - `git diff 74b246e bbef20a -- packages/wp-sync-4-http-transport docs/handoffs/WP-SYNC-4` is empty. The only other package difference between them is `wp-sync-3-notes-bridge`, which was already on main before the merge;
+  - `9364abe..bbef20a` = **13** paths;
+  - the raw diff `9364abe..bbef20a` is identical to `84324da..74b246e`.
 - **QA39** ([#7285862106](https://github.com/zyyu1/literature-management-system/pull/13#issuecomment-7285862106)), read in full:
   - S_main = `f8555bf`: the first and only `ls-remote`, made after the merge record;
   - `M..S_main` touches the bus files only;
