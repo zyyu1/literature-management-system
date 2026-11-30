@@ -1,5 +1,7 @@
 # D007 — Architecture and Deployment Governance (D007-A33 / D007-A38 G4 partial)
 
+**D007-A142 WP-SYNC-5 OFFLINE G2 ACCEPTED — 2026-11-30:** [A142](D007_A142_WP_SYNC_5_G2_ACCEPTED.md): PR #14 exact `08eb1f3f4e6365ff00b10abb8a9ed83aaa2d5d11`: 17/17, loopback dry run GO (62 requests), upstream 8 suites, audit 6 negatives, mutants 11/11; Design re-ran them and reviewed the operator script. DEC-81=A releases offline targeted G3.
+
 **D007-A141 WP-SYNC-5 LIVE SMOKE SPEC — 2026-11-30:** [A141](D007_A141_WP_SYNC_5_LIVE_SMOKE_SPEC.md): DEC-80=A. Offline build of a gated live-smoke driver: 2 simulated devices over WP-SYNC-4 against the test Nutstore account, budget ≤ 400 requests / 10 min, WSL run script with hidden prompts, marker and leak scan ([spec](../handoffs/WP-SYNC-5/DESIGN.md)). The live run needs a later ACCESS-03 DEC; user preparation U-S1..U-S3.
 
 **D007-A140 WP-SYNC-4 G5 VERIFIED — 2026-11-30:** [A140](D007_A140_WP_SYNC_4_G5_VERIFIED.md): merge `bbef20a`; QA39 WSL post-merge 483/483 (8 suites, Q4-12 direct). Path count is 13, not 14 as A139 said (Design error, scope unaffected). **Local sync stack SYNC-1..4 complete (loopback only).** No task open.
