@@ -51,7 +51,7 @@ ACCESS-03 is consumed. Any further live run needs a new approval.
    - if anything does not match or the merge conflicts → STOP.
 2. **QA post-merge regression (WSL):**
    - the first and only `ls-remote refs/heads/main`, after the merge record;
-   - check the merge parents, and that `main-before..M` equals `7e94a74..08eb1f3` (18 paths, blob-identical);
+   - check the merge parents, and that `main-before..M` equals `7e94a74..08eb1f3` (**16** paths, blob-identical; counted by Design with `git diff --name-only 7e94a74 08eb1f3`);
    - run each suite in `run-offline.sh`, with a probe and `--test-concurrency=1`, once each: 67/44/103/91/60/56/47/15 and WP-SYNC-5 17.
 3. Design then rules G5.
 

@@ -14,7 +14,7 @@
    - 任一项不符或出现冲突 → STOP。
 2. **派独立 QA 在 WSL 中做合并后回归。**
    - 合并记录之后，做首次且唯一的 `ls-remote refs/heads/main`。
-   - 核对 merge 的两个 parent，以及 `main-before..M` 与 `7e94a74..08eb1f3` 相同（18 条路径，blob 一致）。
+   - 核对 merge 的两个 parent，以及 `main-before..M` 与 `7e94a74..08eb1f3` 相同（**16** 条路径，blob 一致；已由 Design 实数）。
    - 每组都在 `run-offline.sh` 中运行，组前先跑探针，加 `--test-concurrency=1`，各跑一次。期望结果：67/44/103/91/60/56/47/15，以及 **WP-SYNC-5 17**。
    - 按 DEC-27 逐项报告。
 
