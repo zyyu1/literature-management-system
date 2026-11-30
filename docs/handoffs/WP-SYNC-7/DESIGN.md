@@ -106,3 +106,28 @@ Raised by the Execution71 STOP, which was correct.
    - **S7-08:** 5 devices × 48 KiB conflicting versions. The summary fits under the cap; each versions route response fits; the fetched fields are byte-identical to what was written; the digests match.
    - **S7-01** gains the versions route envelope cases.
    - **Mutants** gain: "summary includes field text"; "versions route serves a non-head revision"; "`thisDevice` true on two servers for one version".
+
+## Amendment 2 (A155, 2026-11-30) — note-body response cap derived from the worst-case JSON escape
+Raised by the Execution72 STOP, which was correct. A legal note body can serialize larger than 256 KiB:
+- valid JSON must escape each U+0001 as the six bytes `\u0001`;
+- three 16 KiB fields of U+0001 therefore take 294,912 bytes for the values alone;
+- one version measured 295,121 bytes.
+
+The same bound applies to the ordinary single-version note GET.
+
+1. **Cap for note-body responses.** These responses get a **derived cap of 307,200 bytes (300 KiB)**:
+   - `GET …/research-note` (single version and unreadable);
+   - `GET …/research-note/versions/{revision}`;
+   - the idempotent PUT and resolve replay bodies.
+
+   The cap is **at most 6 bytes per stored field byte × 49,152 field bytes = 294,912**, plus metadata, which is bounded by the next rule. All other routes keep the WP-04 cap of 262,144. Only these named routes carry the derived cap; it is not a general increase.
+2. **Metadata bounds.** `deviceLabel` is at most 64 UTF-16 code units, with control characters refused when the label is set. Revision, HLC and `runId` follow their existing formats. A test asserts that metadata stays under 12 KiB in the worst case.
+3. **The conflict summary stays digest-based** (A154). It is still needed for N versions.
+4. **New test S7-09: worst-case bodies.**
+   - Cases: all fields U+0001 at the 16 KiB and 48 KiB limits; all `"` and `\`; mixed CJK and emoji.
+   - Every case is delivered byte-identically on both routes and stays under 307,200.
+   - A body forced past the cap by a test-only metadata injection is refused with `500 RESPONSE_TOO_LARGE`. No partial body is sent and no state changes.
+5. **New mutants:**
+   - "apply the 300 KiB cap to every route";
+   - "no cap on the versions route".
+6. **Recorded limitation LIM-WP04-RESP-1.** The historical WP-04 model-only package has the same latent issue. Under its own contract, an oversized confirmed response becomes UNKNOWN. WP-04 is not changed; it is superseded by WP-SYNC-7 for the synced app.

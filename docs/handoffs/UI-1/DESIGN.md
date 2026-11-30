@@ -90,3 +90,6 @@ G6/G7 NOT_AUTHORIZED.
 - **Failed fetch.** A version whose fetch fails is shown as "could not load — retry". It is not selectable until it loads, and **Resolve** stays inactive until it does.
 - **Fake API.** The fake API implements both routes, and scenario (f) includes a version large enough to need separate loading.
 - **New tests.** U1-01/U1-03 add digest-based collapse and fetch-failure handling. Mutants add: "compute `differs` from text instead of digests"; "allow resolve with an unloaded version".
+
+## Amendment 2 (A155, 2026-11-30)
+No change to the loading contract. The client accepts note-body responses up to 307,200 bytes. The fake API's scenario (f) adds a version whose fields are all control characters, to show that it renders and that a manual merge preserves it byte for byte.
