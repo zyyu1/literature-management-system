@@ -32,7 +32,7 @@ Docs: `docs/handoffs/WP-SYNC-4/QA_HANDOFF.md`. **Zero changes to existing packag
 ## 3. Normative HTTP behaviour
 **Origin rule.** `baseUrl` must be `https://dav.jianguoyun.com/dav/`, or, only when `allowLoopbackHttp:true`, `http://127.0.0.1:<port>/…`. Anything else is refused **at construction**, before any socket: another host or port, http to a non-loopback host, credentials in the URL, a query or a fragment.
 
-**Path rule.** Every request path is under `vaultRoot` (`/LMS/<vaultId>/`). Each segment is percent-encoded. These are refused before any socket:
+**Path rule (amended by A137).** Every request path is under `vaultRoot` (`/LMS/<vaultId>/`), with exactly one bootstrap exception: **`MKCOL` of the parent collection `/LMS` itself**. WP-SYNC-2 `#doBootstrap` creates `/LMS` first, and its own `#assertRequestPath` allows exactly `/LMS`. No other method on `/LMS`, nothing else outside `vaultRoot`, and never `/`. Each segment is percent-encoded. These are refused before any socket:
 - `..` or `.` segments;
 - encoded `/` or `\`;
 - NUL characters;
@@ -73,7 +73,7 @@ Errors are redacted. Log records hold method, path template, status and duration
 | --- | --- |
 | S4-01 contract | `assertTransport` passes; exactly four async methods; no `delete`; result shapes equal the mock's for the same scenario. |
 | S4-02 HTTP mapping | Methods, headers, Depth, conditional headers, percent-encoding of unicode/space/`#`/`%` names, status mapping, ETag forms (strong/weak/absent), PROPFIND parsing of Nutstore-like samples incl. encoded hrefs; malformed, oversized or entity-bearing XML is refused. |
-| S4-03 security | Origin and https rule; path rule; no redirect follow; proxy env vars ignored; Basic header only to the allowed origin; secret absent from every output (decoded scan of logs, errors and records); no request ever leaves 127.0.0.1 in tests (server-side connection log). |
+| S4-03 security | Origin and https rule; path rule incl. the A137 exception (`MKCOL /LMS` allowed; `PROPFIND`/`GET`/`PUT` on `/LMS`, `MKCOL /`, `/LMS/other-vault/…` and `/LMSx` refused before any socket); no redirect follow; proxy env vars ignored; Basic header only to the allowed origin; secret absent from every output (decoded scan of logs, errors and records); no request ever leaves 127.0.0.1 in tests (server-side connection log). |
 | S4-04 limits and faults | Timeout, reset, 5xx, truncated body, oversized body, slow headers → the right codes; no hang (every test bounded). |
 | S4-05 fake fidelity | The fake server reproduces the §2 Nutstore profile over HTTP: no PUT ETag, `If-None-Match` ignored, stale `If-Match` 412, MKCOL 409/405, eventual visibility, DELETE → 405 and counted. |
 | S4-06 end-to-end | WP-SYNC-2 `SyncEngine` × **3 devices** through `createHttpTransport` against one fake server: bootstrap, push, pull, conflict, resolve, crash/restart → identical state; **≥ 50 seeds** with HTTP-level faults on; zero DELETE. |
@@ -116,3 +116,6 @@ Then independent G3 (QA semantic file importing only `src/`), G4, and G5 with us
 - the app process that wires everything together.
 
 G6/G7 NOT_AUTHORIZED.
+
+## Amendment 1 (A137, 2026-11-30)
+The §3 path rule now allows exactly `MKCOL /LMS` as the bootstrap exception. Reason: WP-SYNC-2 bootstraps by `MKCOL /LMS` before the vault root (Execution58 STOP, correct). S4-03 tests the exception and its neighbours. Add one mutant: "allow any method on `/LMS`".

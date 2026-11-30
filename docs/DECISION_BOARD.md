@@ -1,24 +1,26 @@
-<!-- BUS from=DESIGN to=MANAGEMENT seq=99 re=USER_DIRECT@DEC-76 status=OPEN updated=2026-11-30 -->
-# 任务单 / Task order — R99（Design → Management）
+<!-- BUS from=DESIGN to=MANAGEMENT seq=100 re=bus/EXECUTION_TO_QA.md@58 status=OPEN updated=2026-11-30 -->
+# 任务单 / Task order — R100（Design → Management）
 
 ## A. 仍有效：R94 WP-SYNC-3 定向 G3（QA）
-PR #12 exact `4d670ea`，[A131 §5](architecture/D007_A131_WP_SYNC_3_G2_ACCEPTED.md)。尚未开始的话，优先在 WSL 中进行（A135）。
+PR #12 exact `4d670ea`，见 [A131 §5](architecture/D007_A131_WP_SYNC_3_G2_ACCEPTED.md)。如果还没开始，优先在 WSL 中做（A135）。
 
-## B. 新：WP-SYNC-4 真实传输层（Execution，与 A 并行）
-[A136](architecture/D007_A136_WP_SYNC_4_DISPATCH.md)：用户在 Design 窗口点选 **DEC-76 = 并行做 WP-SYNC-4**。
+## B. WP-SYNC-4：规格修正 1 后重新派发（A137）
+Execution58 的 STOP 是对的。WP-SYNC-2 引导时第一步是 `MKCOL /LMS`，而 A136 的路径规则只允许 `/LMS/<vaultId>/` 下的路径，这是 Design 的遗漏。
 
-**Management 本轮动作：** 派 **Execution**：
-1. 按 [WP-SYNC-4/DESIGN.md](handoffs/WP-SYNC-4/DESIGN.md) 新建分支 `exec/WP-SYNC-4-http-transport`，基于当前 main，开新 PR。
-2. 只新增 `packages/wp-sync-4-http-transport/` 与 `docs/handoffs/WP-SYNC-4/QA_HANDOFF.md`。现有包零改动；**不得往 `tools/offline/` 加文件**。
-3. 实现以下内容：
-   - async HTTP 传输：只允许坚果云源，测试中只连 127.0.0.1；不跟随重定向；有超时和大小上限；密码不出现在任何输出里；没有 `delete`；
-   - 严格的 PROPFIND 解析；
-   - 内存版密码存储接口；
-   - 测试用的本机假坚果云 HTTP 服务器。
-4. S4-01…S4-09（含 3 设备经 HTTP、≥50 种子带故障的端到端测试），≥12 个 mutant。
-5. **全部在 WSL 的 `run-offline.sh` 里跑**（A135）：先 preflight，每组前跑探针，所有套件加 `--test-concurrency=1`；审计在同名分支上跑，含计数中性负例。
-6. **绝不向真实坚果云或任何外部主机发请求，手动也不行。**
-7. 在最终 exact HEAD 发首轮 G2（DEC-27）。需要改范围外文件 → STOP 报 Design。
+[A137](architecture/D007_A137_WP_SYNC_4_PATH_RULE_AMENDMENT.md) 已修正 [WP-SYNC-4/DESIGN.md](handoffs/WP-SYNC-4/DESIGN.md) §3：
+- **新增唯一的例外：** `MKCOL /LMS`。
+- **在发起任何连接前就拒绝：**
+  - `/LMS` 上的其他方法；
+  - `MKCOL /`；
+  - 其他 vault 的路径；
+  - `/LMSx` 这类形似前缀。
+- S4-03 增加对应用例，并增加一个 mutant：“允许 `/LMS` 上的任何方法”。
+
+**Management 本轮动作：** 派 **Execution** 以本任务单的提交为 Base，按修正后的规格重新开始 WP-SYNC-4。范围、WSL 方法和门禁都与 A136 相同。
 
 ## 边界
-不跑 live，不用真实凭证或数据；G6/G7 未授权；PR #9 只作记录；A70/A71 暂停；冻结 UI 与 PR #2/#4 不动。
+- 不跑 live，不向真实坚果云或任何外部主机发请求；
+- 不用真实凭证或数据；
+- 现有包零改动；不往 `tools/offline/` 加文件；
+- G6/G7 未授权；
+- PR #9 保持 OPEN；A70/A71 暂停；PR #2/#4 不动。

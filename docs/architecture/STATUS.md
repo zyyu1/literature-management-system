@@ -1,5 +1,7 @@
 # D007 — Architecture and Deployment Governance (D007-A33 / D007-A38 G4 partial)
 
+**D007-A137 WP-SYNC-4 AMENDMENT 1 — 2026-11-30:** [A137](D007_A137_WP_SYNC_4_PATH_RULE_AMENDMENT.md): Execution58 STOP (correct): WP-SYNC-2 bootstrap begins with `MKCOL /LMS`, outside the A136 vault-only path rule. Rule amended to allow exactly `MKCOL /LMS`; re-dispatched.
+
 **D007-A136 WP-SYNC-4 DISPATCHED (parallel) — 2026-11-30:** [A136](D007_A136_WP_SYNC_4_DISPATCH.md): DEC-76=A: async WebDAV HTTP transport (Nutstore origin only, loopback fake in tests), strict PROPFIND parser, in-memory credential store; tested in WSL namespace only; parallel to the WP-SYNC-3 G3: [spec](../handoffs/WP-SYNC-4/DESIGN.md).
 
 **D007-A135 WSL ENVIRONMENT CERTIFIED — 2026-11-30:** [A135](D007_A135_WSL_ENVIRONMENT_CERTIFIED.md): Execution57 on S_cert2 `9d813e1`: PREFLIGHT=PASS, 67/44/103/91 (Q4-12 direct)/60/56 inside the wrapper, outside → 0/12 `LINUX_INTERFACE_SET`. WSL2 + `run-offline.sh` is the default test environment from the next dispatch; manual disconnects no longer needed (A59 fallback only).
