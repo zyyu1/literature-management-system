@@ -1,5 +1,7 @@
 # D007 — Architecture and Deployment Governance (D007-A33 / D007-A38 G4 partial)
 
+**D007-A138 WP-SYNC-3 G4 + G5 DISPATCH; WP-SYNC-4 G2 + G3 — 2026-11-30:** [A138](D007_A138_WP_SYNC_3_G4_AND_WP_SYNC_4_G2.md): WP-SYNC-3 exact `4d670ea` G4 PASS_LOCAL (QA37 semantic 13/13, QA mutants 3/3; Design checked byte fidelity and delete-vs-delete independently), DEC-77=A merge + WSL regression. WP-SYNC-4 exact `74b246e` G2 ACCEPTED (15/15, 50 seeds over HTTP, mutants 13/13; Design origin/path/leak probes), DEC-78=A targeted G3.
+
 **D007-A137 WP-SYNC-4 AMENDMENT 1 — 2026-11-30:** [A137](D007_A137_WP_SYNC_4_PATH_RULE_AMENDMENT.md): Execution58 STOP (correct): WP-SYNC-2 bootstrap begins with `MKCOL /LMS`, outside the A136 vault-only path rule. Rule amended to allow exactly `MKCOL /LMS`; re-dispatched.
 
 **D007-A136 WP-SYNC-4 DISPATCHED (parallel) — 2026-11-30:** [A136](D007_A136_WP_SYNC_4_DISPATCH.md): DEC-76=A: async WebDAV HTTP transport (Nutstore origin only, loopback fake in tests), strict PROPFIND parser, in-memory credential store; tested in WSL namespace only; parallel to the WP-SYNC-3 G3: [spec](../handoffs/WP-SYNC-4/DESIGN.md).

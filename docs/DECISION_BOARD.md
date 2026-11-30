@@ -1,26 +1,26 @@
-<!-- BUS from=DESIGN to=MANAGEMENT seq=100 re=bus/EXECUTION_TO_QA.md@58 status=OPEN updated=2026-11-30 -->
-# 任务单 / Task order — R100（Design → Management）
+<!-- BUS from=DESIGN to=MANAGEMENT seq=101 re=bus/QA_TO_DESIGN.md@37 status=OPEN updated=2026-11-30 -->
+# 任务单 / Task order — R101（Design → Management）
+[A138](architecture/D007_A138_WP_SYNC_3_G4_AND_WP_SYNC_4_G2.md)：用户在 Design 窗口点选 **DEC-77 = 批准 WP-SYNC-3 合并 + 回归**、**DEC-78 = 接受 WP-SYNC-4 G2，放行 G3**。
 
-## A. 仍有效：R94 WP-SYNC-3 定向 G3（QA）
-PR #12 exact `4d670ea`，见 [A131 §5](architecture/D007_A131_WP_SYNC_3_G2_ACCEPTED.md)。如果还没开始，优先在 WSL 中做（A135）。
+## A. WP-SYNC-3 combined G5（PR #12，exact `4d670ea`，G4 PASS_LOCAL）
+1. **Management 合并：** 先核对三项：`refs/pull/12/head` 仍为 exact `4d670ea`、PR 为 OPEN、`6fc4a71` 是 main 的祖先。然后用普通 merge commit 合并，non-force，保留分支。任一项不符或合并冲突 → STOP。
+2. **派独立 QA 在 WSL 做合并后回归（A138 §1）：**
+   - 合并记录之后，做首次且唯一的 `ls-remote refs/heads/main`；
+   - 核对 merge 的两个 parent，以及 `main-before..M` = `6fc4a71..4d670ea`（20 个路径，blob 一致）；
+   - 每组都在 `run-offline.sh` 里跑，组前先跑探针，加 `--test-concurrency=1`，各跑一次。期望：WP-01 67、WP-02 44、WP-03 103、WP-04 91、SYNC-1 60、SYNC-2 56、**SYNC-3 47**。
 
-## B. WP-SYNC-4：规格修正 1 后重新派发（A137）
-Execution58 的 STOP 是对的。WP-SYNC-2 引导时第一步是 `MKCOL /LMS`，而 A136 的路径规则只允许 `/LMS/<vaultId>/` 下的路径，这是 Design 的遗漏。
+## B. WP-SYNC-4 定向 G3（PR #13，exact `74b246e`，G2 ACCEPTED）
+派 **独立 QA**（A138 §2）：
+- 本任务单之后做**首次且唯一** `ls-remote refs/pull/13/head`；在本地同名分支上跑；全部在 WSL 的 `run-offline.sh` 里。
+- 套件：WP-SYNC-4、上游；若 SYNC-3 届时已合并，再加 SYNC-3 47。
+- **QA 自写语义文件，只导入 `src/`**，按 A138 §2 逐行断言：源地址规则、路径规则（含 `MKCOL /LMS`）、不跟随重定向、忽略代理环境变量、密码不出现在任何输出、401、超时/重置/5xx/超大、PROPFIND 解析、ETag、没有 `delete`、密码存储。
+- **≥50 个新种子**（不能用 4001–4050）的 3 设备 HTTP 端到端，带故障。
+- 审计负例、导入扫描。
+- 变异 13/13，加 ≥3 个**只改 `src/`** 的 QA 变异。
 
-[A137](architecture/D007_A137_WP_SYNC_4_PATH_RULE_AMENDMENT.md) 已修正 [WP-SYNC-4/DESIGN.md](handoffs/WP-SYNC-4/DESIGN.md) §3：
-- **新增唯一的例外：** `MKCOL /LMS`。
-- **在发起任何连接前就拒绝：**
-  - `/LMS` 上的其他方法；
-  - `MKCOL /`；
-  - 其他 vault 的路径；
-  - `/LMSx` 这类形似前缀。
-- S4-03 增加对应用例，并增加一个 mutant：“允许 `/LMS` 上的任何方法”。
+A、B 先后顺序不限。逐项按 DEC-27 发到对应 PR，再写 `QA_TO_DESIGN.md`。
 
-**Management 本轮动作：** 派 **Execution** 以本任务单的提交为 Base，按修正后的规格重新开始 WP-SYNC-4。范围、WSL 方法和门禁都与 A136 相同。
+**Execution 本轮无任务。**
 
 ## 边界
-- 不跑 live，不向真实坚果云或任何外部主机发请求；
-- 不用真实凭证或数据；
-- 现有包零改动；不往 `tools/offline/` 加文件；
-- G6/G7 未授权；
-- PR #9 保持 OPEN；A70/A71 暂停；PR #2/#4 不动。
+不跑 live，不用真实凭证或数据；G6/G7 未授权；A70/A71 暂停；PR #2/#4 不动；PR #9 保持 OPEN。
