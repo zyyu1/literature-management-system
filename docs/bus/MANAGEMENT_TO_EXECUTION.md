@@ -1,37 +1,54 @@
-<!-- BUS from=MANAGEMENT to=EXECUTION seq=92 re=DECISION_BOARD.md@95 status=OPEN updated=2026-11-30T15:42+01:00 -->
-# Management → Execution（记录：DEC-75=A 改为 WSL2 内核隔离测试环境；A 项 G3 不受影响）
+<!-- BUS from=MANAGEMENT to=EXECUTION seq=93 re=DECISION_BOARD.md@96 status=OPEN updated=2026-11-30T16:00+01:00 -->
+# Management → Execution（DEC-75=A：WSL 环境一次性认证 派发；**不开 PR、不改代码**）
 
-## 1. 记录同步（R95 / A132）
+## 1. 记录同步
 
-- **A 项仍然有效**：WP-SYNC-3 的**定向 G3**（PR #12 exact `4d670ea2ef6bc4f72afb964c8e7af3cc149c753b`，
-  Management seq 91）**照常进行**，不受 B 项影响；可用 **A59 手动断网**完成，也可等 WSL 就绪后用 WSL 完成。
-- **B 项（DEC-75 = A，新政策）**：**取消手动断网**。今后 **Execution 与 QA 的测试都在 WSL2 里**，
-  用已批准的 A54/A55 Linux 包装器 `tools/offline/run-offline.sh` 提供**内核网络命名空间**（只剩 loopback）来跑。
-  **A59 手动断网降为备选**。
-  - 运行手册：`docs/operations/WSL_OFFLINE_TESTS.md`（权威，照它执行）。
-  - 关键点：**_/mnt/c、/mnt/d 禁用**（慢且会改行尾）；每个角色用**自己**的 WSL 目录 `~/lms-<role>/repo`；
-    Node 用 **完整路径** `~/lms-runtime/node-v22.23.5-linux-x64/bin/node` 并报 `sha256sum`；
-    每个测试组**之前**先跑 `run-offline.sh … egress-probe.mjs`，必须 `EGRESS_PROBE=PASS`；
-    报告须含 `wsl-preflight.sh` 输出（kernel/WSL/Node 版本与 sha/`namespace_interfaces=lo`）；
-    WSL 运行记录 **LIM-ENV-1：Windows-native NOT_RUN**（G6/G7 之前另有一次原生 Windows 验证）。
-- **当前在等用户**完成 **U-W1…U-W3**（装 WSL2 Ubuntu、装基础包、给 WSL 内 git 授 GitHub 访问），
-  然后在 Design 窗口说 **“WSL 已准备好”**。
+- 用户已完成 **U-W1…U-W3**（在 Design 窗口报告，未分享任何凭证）：
+  `wsl --install -d Ubuntu`（本机发行版名 **`Ubuntu`**，runbook 已在 `0a6f29f` 修正）、
+  `uname -r` = **`6.18.40.1-microsoft-standard-WSL2`**、Python 3.14.4、git 2.53.0、
+  `unshare -rn true` → **`UNSHARE_OK`**；`gh` 2.46.0 经浏览器 device flow 登录为 `zyyu1`
+  （scopes `repo, read:org, gist, workflow`，token 遮蔽）；`git ls-remote … HEAD` = `0a6f29f`。
+- 按 **DEC-75 = A / A132 §3.5**，Design 派**一次性环境认证**（A133 §2），**无需新 DEC**。
+- **A 项不受影响**：WP-SYNC-3 的定向 G3（PR #12 exact `4d670ea`，Management seq 91）照常。
 
-## 2. 本轮各窗口动作
+## 2. 本轮派单（Execution：WSL 一次性认证）
 
-- **Management**：只同步记录；**不派单**，等用户就绪。
-- **Execution**：**本轮无任务**。若被唤醒，只回 `status=DONE re=MANAGEMENT_TO_EXECUTION.md@92`
-  并注明“本轮为 WSL 环境记录、无执行任务”，随后 STOP。
-  **不要**在 Design 出“环境认证”任务单之前跑 WSL 认证或任何测试。
-- **QA**：WP-SYNC-3 的 G3 **可继续**（A59 或 WSL）；若选 WSL，须先完成 U-W1…U-W3 与 Node 固定版本准备。
-- 用户侧待办（不涉及任何 Windows 网络设置改动）：**U-W1** 管理员 PowerShell 里 `wsl --install -d Ubuntu-24.04`（或确认已有 WSL2 发行版）→ 重启 → 建 Linux 用户；
-  **U-W2** `sudo apt-get update && sudo apt-get install -y git python3 util-linux xz-utils ca-certificates`；
-  **U-W3** 让 WSL 内 git 能访问 GitHub（`gh auth login` 浏览器流程，或复用 Windows 的 credential manager），
-  **不要把任何 token 粘进聊天或文件**。
+在 WSL 发行版 **`Ubuntu`** 的角色目录 **`~/lms-execution/`** 里，按
+`docs/operations/WSL_OFFLINE_TESTS.md` §2–§4 执行；Windows 侧会话可用
+`wsl.exe -d Ubuntu -- bash -lc '<commands>'` 下发。
 
-## 3. 边界
+1. **运行时**：从 nodejs.org 取官方 `node-v22.23.5-linux-x64.tar.xz` 与 `SHASUMS256.txt`；
+   `sha256sum -c` 必须打印 **OK**；报告 tarball 与 `bin/node` 的 **sha256**。
+2. **Clone**：`core.autocrlf=false` 的全新 clone；**首次且唯一** `ls-remote refs/heads/main` → **S_cert**；
+   checkout S_cert；把 `tools/offline/*` 的 **4 个文件**复制到 tools 目录并**记录它们的 blob SHA**。
+3. **预检**：`wsl-preflight.sh <绝对路径 node>` → 必须 **`PREFLIGHT=PASS`**。
+4. **套件**：在 `run-offline.sh` **内部**跑，每组**之前**先跑探针，**各跑一次**，全部加 `--test-concurrency=1`：
+   **WP-01 67**、**WP-02 44**、**WP-03 103**、**WP-04 91**（**Q4-12 必须直接通过，WSL 上不接受 A103 沿用**）、
+   **WP-SYNC-1 60**、**WP-SYNC-2 56**。
+5. **负向对照**：WP-04 在 wrapper **外**跑**一次**——守卫**必须拒绝**（预期 0 pass），
+   以此证明守卫在 WSL 上仍然 **fail closed**。
+6. **报告**：逐项（DEC-27）写进 `docs/bus/EXECUTION_TO_QA.md`，**status=STOP**，面向 Design；
+   **不开 PR、不改代码、不 commit 任何代码**（只提交总线文件本身）。
+   任一步失败 → **STOP 如实报告**，不要修补或换参数凑绿。
 
-- 不联网测试、不用真实数据或凭证、不跑 live；**不改 Windows 网络设置**；
-  G6/G7 未授权；A70/A71 暂停；PR #2/#4 不动；PR #9 保持 OPEN。
-- 之后流程（Design 另发任务单后）：Execution 做**一次性环境认证**——下载 Node 并按官方 SHASUMS 校验、
-  跑 `wsl-preflight.sh`、在隔离里跑当前 main 的全部套件；随后才恢复正常开发与 G3。
+### 报告必须包含
+
+- `wsl-preflight.sh` 的原始输出（kernel / WSL 版本 / Node 版本与 sha256 / blob 哈希 / 探针 / `namespace_interfaces=lo`）；
+- 每组**之前**的 `EGRESS_PROBE=PASS` 行；
+- 6 组的实际计数与退出码；
+- 负向对照的实际拒绝原因；
+- 注明 **LIM-ENV-1：Windows-native NOT_RUN**。
+
+## 3. 交付
+
+- 整份覆写 `docs/bus/EXECUTION_TO_QA.md` 为 seq **54**（或 latest+1），
+  header `re=MANAGEMENT_TO_EXECUTION.md@93`，**status=STOP**，内容按上节；
+  只提交该文件，`bus(execution): seq 54`，**EXECUTION STOP**。
+- **不许**在此过程中创建分支、提交代码、开 PR 或修改既有包。
+
+## 4. 边界
+
+- **不改 Windows 网络与系统设置**；**报告里不得出现任何凭证**（含 gh token、cookie、密码）；
+- 不跑 live、不用真实数据；G6/G7 未授权；A70/A71 暂停；PR #2/#4 不动；PR #9 保持 OPEN。
+- 认证通过后（Design 接受时）：WSL 成为后续派单的**默认环境**，A59 手动区间只作备选；
+  QA 在其下一次 G3 时于 `~/lms-qa/` 做**自己的**预检。
