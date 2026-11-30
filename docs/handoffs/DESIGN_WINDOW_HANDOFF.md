@@ -407,6 +407,7 @@ Canonical risk sources: [POST_G4_RISK_REGISTER](POC-001/POST_G4_RISK_REGISTER.md
 | 2026-11-30 | `BUS\|EXEC@67\|PR15\|bc4f2b53683be826f32a0626c8aee5bc68af3513\|#7289627007` · [A147](../architecture/D007_A147_WP_SYNC_6_G2_ACCEPTED.md) | WP-SYNC-6 G2: WSL 8/8, native WK 1/1, upstream 9, mutants 10/10; Design re-run + script review. DEC-86=A. | **G2 ACCEPTED; G3 RELEASED (Board110)** |
 | 2026-11-30 | `BUS\|QA@42\|PR15 bc4f2b5\|#7289914575` · [A148](../architecture/D007_A148_WP_SYNC_6_G4_AND_G5.md) | WP-SYNC-6 G3 PASS → G4 PASS_LOCAL; DEC-87=A merge + regression (16 paths). | **SYNC-6 G5 DISPATCHED (Board111)** |
 | 2026-11-30 | `BUS\|QA@43\|M=336f4ad\|S_main=155e91a\|#7290290631` · [A149](../architecture/D007_A149_WP_SYNC_6_G5_VERIFIED.md) | Post-merge 508/508 → G5 VERIFIED. Management: header times should match commit times. | **SYNC-6 COMPLETE; no task open (Board112)** |
+| 2026-11-30 | `USER_DIRECT\|DEC-88=A` · [A150](../architecture/D007_A150_UI_AMEND_01_CONFLICT_DRAFT.md) | UI-AMEND-01 conflict UI draft for user review; Q-C1..Q-C4 open. | **DRAFT FOR USER REVIEW; no task** |
 
 Append future Management entries **beneath** the current table and update linked §3–5 statuses after actual GitHub evidence verification. Keep full source comment link and SHA; never silently replace old receipt content with the latest status. If the table grows, preserve history in a separately linked archival file via a new approved governance decision, not by dropping rows.
 
