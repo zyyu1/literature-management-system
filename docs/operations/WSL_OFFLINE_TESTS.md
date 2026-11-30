@@ -7,7 +7,7 @@ The method is the approved A54/A55 Linux wrapper `tools/offline/run-offline.sh`.
 ## 1. One-time setup (user)
 | Step | What | Who |
 | --- | --- | --- |
-| U-W1 | In Windows PowerShell, run `wsl -l -v`. If no Ubuntu distro with VERSION 2 is listed, run `wsl --install -d Ubuntu-24.04` once in an **administrator** PowerShell, reboot, and create the Linux user when asked. | user |
+| U-W1 | In Windows PowerShell, run `wsl -l -v`. If no Ubuntu distro with VERSION 2 is listed, run `wsl --install -d Ubuntu` (use the NAME shown by `wsl --list --online`; on this PC it is `Ubuntu`) once in an **administrator** PowerShell, reboot, and create the Linux user when asked. | user |
 | U-W2 | In Ubuntu, run `sudo apt-get update && sudo apt-get install -y git python3 util-linux xz-utils ca-certificates`. Most of these are usually present already. | user |
 | U-W3 | Give git in WSL access to GitHub, without pasting any token into chat or files. Use **either** `gh auth login` (browser flow) **or** the Windows credential manager: `git config --global credential.helper "/mnt/c/Program Files/Git/mingw64/bin/git-credential-manager.exe"`. | user |
 | U-W4 | Tell Design "WSL 已准备好". | user |
@@ -49,7 +49,7 @@ PATH=$NP "$T/run-offline.sh" "$NODE" "$T/egress-probe.mjs"          # before eac
 cd packages/<pkg> && PATH=$NP "$T/run-offline.sh" "$NODE" --test --test-concurrency=1
 ```
 
-From a Windows-side agent window, the same commands can be sent with `wsl.exe -d Ubuntu-24.04 -- bash -lc '<commands>'`.
+From a Windows-side agent window, the same commands can be sent with `wsl.exe -d Ubuntu -- bash -lc '<commands>'`.
 
 Every report includes:
 - the preflight output: kernel, WSL, Node version and sha256, blob hashes, probe, `namespace_interfaces=lo`;
