@@ -403,6 +403,7 @@ Canonical risk sources: [POST_G4_RISK_REGISTER](POC-001/POST_G4_RISK_REGISTER.md
 | 2026-11-30 | `BUS\|QA@40\|PR14 08eb1f3\|#7287388797` · [A143](../architecture/D007_A143_WP_SYNC_5_G4_AND_ACCESS_03.md) | Offline G3 PASS → G4 PASS_LOCAL. DEC-82=A: ACCESS-03 one live smoke run approved, operated by the user now. | **LIVE RUN APPROVED (Board106)** |
 | 2026-11-30 | `USER_DIRECT\|ACCESS-03 run\|08eb1f3` · [A144](../architecture/D007_A144_WP_SYNC_5_LIVE_SMOKE_GO.md) | Live smoke GO: S0–S7 PASS, 61 req, 7,123 B, 51 s, leak 0/0/0. ACCESS-03 consumed. DEC-83=A merge PR #14. | **LIVE GO; PR #14 MERGE (Board107)** |
 | 2026-11-30 | `BUS\|QA@41\|M=27ec27c\|S_main=3595d2e\|#7288899013` · [A145](../architecture/D007_A145_WP_SYNC_5_G5_VERIFIED.md) | Post-merge 500/500 → G5 VERIFIED. Sync milestone complete. | **SYNC-5 COMPLETE; no task open (Board108)** |
+| 2026-11-30 | `USER_DIRECT\|DEC-84=A\|DEC-85=A` · [A146](../architecture/D007_A146_WP_SYNC_6_KEYCHAIN_DISPATCH.md) | WP-SYNC-6 spec: Windows Credential Manager via PowerShell stdin protocol, per-device Q6 flow, S6-01..S6-05; WK group native Windows without isolation (DEC-85). | **WP-SYNC-6 DISPATCHED (Board109)** |
 
 Append future Management entries **beneath** the current table and update linked §3–5 statuses after actual GitHub evidence verification. Keep full source comment link and SHA; never silently replace old receipt content with the latest status. If the table grows, preserve history in a separately linked archival file via a new approved governance decision, not by dropping rows.
 
