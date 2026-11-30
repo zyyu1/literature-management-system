@@ -1,5 +1,7 @@
 # D007 — Architecture and Deployment Governance (D007-A33 / D007-A38 G4 partial)
 
+**D007-A140 WP-SYNC-4 G5 VERIFIED — 2026-11-30:** [A140](D007_A140_WP_SYNC_4_G5_VERIFIED.md): merge `bbef20a`; QA39 WSL post-merge 483/483 (8 suites, Q4-12 direct). Path count is 13, not 14 as A139 said (Design error, scope unaffected). **Local sync stack SYNC-1..4 complete (loopback only).** No task open.
+
 **D007-A139 WP-SYNC-3 G5 VERIFIED; WP-SYNC-4 G4 PASS_LOCAL — 2026-11-30:** [A139](D007_A139_WP_SYNC_3_G5_VERIFIED_WP_SYNC_4_G4.md): WP-SYNC-3 merged `5d216d2`, QA38 WSL regression 67/44/103/91/60/56/47 → **complete (local synthetic)**. WP-SYNC-4 exact `74b246e`: QA semantic 43/43, QA-owned 3-device HTTP E2E seeds 6151–6200 50/50, mutants 13/13 + 3/3 → G4 PASS_LOCAL; DEC-79=A merge + regression.
 
 **D007-A138 WP-SYNC-3 G4 + G5 DISPATCH; WP-SYNC-4 G2 + G3 — 2026-11-30:** [A138](D007_A138_WP_SYNC_3_G4_AND_WP_SYNC_4_G2.md): WP-SYNC-3 exact `4d670ea` G4 PASS_LOCAL (QA37 semantic 13/13, QA mutants 3/3; Design checked byte fidelity and delete-vs-delete independently), DEC-77=A merge + WSL regression. WP-SYNC-4 exact `74b246e` G2 ACCEPTED (15/15, 50 seeds over HTTP, mutants 13/13; Design origin/path/leak probes), DEC-78=A targeted G3.
