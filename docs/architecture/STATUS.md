@@ -1,5 +1,7 @@
 # D007 — Architecture and Deployment Governance (D007-A33 / D007-A38 G4 partial)
 
+**D007-A159 WP-SYNC-7 + UI-1 G4 PASS_LOCAL — 2026-11-30:** [A159](D007_A159_WP_SYNC_7_UI_1_G4_AND_G5.md): QA44 G3 PASS for both. WP-SYNC-7: semantic 50/50, own seeds 9101–9150 50/50, mutants 17+3. UI-1: semantic 33/33, static/demo 5/5, mutants 15+3, UX-R PASS. DEC-94=A merges #16 then #17, followed by one regression of 12 suites.
+
 **D007-A158 UI-1 UX-R PASS — 2026-11-30:** [A158](D007_A158_UI_1_UX_R_PASS.md): the user reviewed the demo at `73885bb` (scenarios a–g, desktop and phone, focus and language) and passed it. G4 waits for the QA G3.
 
 **D007-A157 UI-1 G2 ACCEPTED — 2026-11-30:** [A157](D007_A157_UI_1_G2_ACCEPTED.md): PR #17 exact `73885bbd3fb99e10bc3e87271bc28f08c525dd15`: 13/13, audit 6 negatives, mutants 15/15. Design re-ran the checks, smoke-tested the demo server (loopback, CSP, traversal) and took headless screenshots. DEC-93=A: QA G3 and the user's UX-R run in parallel.

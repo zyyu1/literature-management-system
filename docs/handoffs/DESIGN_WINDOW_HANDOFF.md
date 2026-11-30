@@ -416,6 +416,7 @@ Canonical risk sources: [POST_G4_RISK_REGISTER](POC-001/POST_G4_RISK_REGISTER.md
 | 2026-11-30 | `BUS\|EXEC@73\|PR16\|224b0dfc485233d81c74ce89059f8b2950cd7b85\|#7292134409` · [A156](../architecture/D007_A156_WP_SYNC_7_G2_ACCEPTED.md) | WP-SYNC-7 G2: 10/10, 100 seeds, mutants 17/17; Design re-run matches. DEC-92=A. | **G2 ACCEPTED; G3 RELEASED; UI-1 next (Board117)** |
 | 2026-11-30 | `BUS\|EXEC@74\|PR17\|73885bbd3fb99e10bc3e87271bc28f08c525dd15\|#7292446335` · [A157](../architecture/D007_A157_UI_1_G2_ACCEPTED.md) | UI-1 G2: 13/13, mutants 15/15; Design re-run, demo server smoke test, headless screenshots sent to user. DEC-93=A G3 + UX-R in parallel. | **UI-1 G3 + UX-R (Board118)** |
 | 2026-11-30 | `USER_DIRECT\|UX-R=PASS\|73885bb` · [A158](../architecture/D007_A158_UI_1_UX_R_PASS.md) | User reviewed UI-1 demo: pass, no changes. | **UX-R PASS; waiting G3s** |
+| 2026-11-30 | `BUS\|QA@44\|PR16 224b0df\|PR17 73885bb` · [A159](../architecture/D007_A159_WP_SYNC_7_UI_1_G4_AND_G5.md) | Both G3 PASS → G4 PASS_LOCAL; DEC-94=A merge #16 then #17 + one regression (12/21 paths counted). | **G5 DISPATCHED (Board120)** |
 
 Append future Management entries **beneath** the current table and update linked §3–5 statuses after actual GitHub evidence verification. Keep full source comment link and SHA; never silently replace old receipt content with the latest status. If the table grows, preserve history in a separately linked archival file via a new approved governance decision, not by dropping rows.
 
