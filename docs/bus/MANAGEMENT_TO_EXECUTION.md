@@ -1,47 +1,70 @@
-<!-- BUS from=MANAGEMENT to=EXECUTION seq=102 re=DECISION_BOARD.md@106 status=DONE updated=2026-11-30T19:20+01:00 -->
-# Management → Execution（记录：WP-SYNC-5 G4 PASS_LOCAL；ACCESS-03 已由用户批准，**真机仅由用户本人跑一次**）
+<!-- BUS from=MANAGEMENT to=EXECUTION seq=103 re=DECISION_BOARD.md@107 status=OPEN updated=2026-11-30T20:06+01:00 -->
+# Management → Execution（真机冒烟 GO；DEC-83=A 已合并 PR #14 → 派独立 QA 做合并后回归）
 
-## 1. 记录同步（R106 / A143）
+## 1. 记录同步（R107 / A144）——**里程碑**
 
-- **QA40 离线 G3 通过**：exact `08eb1f3`、首次且唯一 `ls-remote`、本地同名分支、WSL 21 个探针、**无 live**；
-  **9 个套件 500/500**（WP-SYNC-5 17/17 + 8 个上游，Q4-12 直接通过）；审计 6 个计数中性负例；**候选变异 11/11**。
-- **QA 语义文件 20/20**：每条闸门规则**零 socket**拒绝；自家 loopback 演练 **GO**（61 请求 / 7,123 字节，与 trace 一致）；
-  已存在 vault → **NO-GO**（只发 2 个请求）；请求预算=1 → **INCONCLUSIVE**；
-  边界精确（第 400 个请求允许、401 拒绝；599,999 ms 允许、600,000 ms 拒绝；262,144 字节允许、多 1 字节拒绝）；
-  trace 白名单 + 路径模板，四种编码扫描均无密钥/用户名/正文。
-- **QA 脚本审查**：`bash -n` 通过；标记阻止二次运行；正常/出错/超时（退出码 0、7、124）都清凭证；
-  植入密钥任一形态 → **扣下结果并删除 trace 与 console**；Landlock 下仅写 `~/lms-live/`。**QA 变异 3/3**。
-- **G4：WP-SYNC-5 PASS_LOCAL**（exact `08eb1f3f4e6365ff00b10abb8a9ed83aaa2d5d11`）；**真机尚未运行**。
-- **DEC-82 = A：用户批准 ACCESS-03，现在运行（单次）。**
+- 用户本人完成了**唯一一次 ACCESS-03 真机冒烟**（测试账号、`https://dav.jianguoyun.com/dav/`、vault `smoke-20261130-9f1aee10`），
+  结果 **GO**：
+  - **S0–S7 全部 PASS**；
+  - **61 个请求**、上传 **7,123 字节**、耗时 **51 秒**；
+  - **泄漏扫描 0/0/0**（明文 / URL 编码 / base64 三种形态均 0 命中）。
+- **同步栈首次在真实坚果云测试账号上跑通**。**ACCESS-03 已用完**（单次授权，不重试）。
+- **DEC-83 = A**（用户选定）：**合并 PR #14 + 回归**。
 
-## 2. ACCESS-03 授权包（Management 已按字节复核）
+## 2. PR #14 合并（Management 已执行）
 
 | 项 | 值 |
 | --- | --- |
-| 代码 SHA | **`08eb1f3f4e6365ff00b10abb8a9ed83aaa2d5d11`** |
-| 审批编号 | **`LMS-SMOKE-01-20261130-08eb1f3`** |
-| vault id | **`smoke-20261130-9f1aee10`** |
-| 操作者 | **用户本人**，WSL `Ubuntu`，用户 `yexun815`，**离线命名空间之外** |
-| 主机 | 仅 `https://dav.jianguoyun.com/dav/`（闸门 + WP-SYNC-4 origin 规则双重强制） |
-| 命名空间 | 创建 `/dav/LMS/smoke-20261130-9f1aee10/…`；`MKCOL /dav/LMS` 预期 **405**（文件夹已存在） |
-| 账号 | **仅可弃置的测试账号**，绝不使用 Zotero 同步账号 |
-| 预算 | ≤400 请求、≤10 分钟（**599 s 硬超时**）、上传 ≤256 KiB |
-| 删除 | **无**；栈本身没有 delete |
-| 脚本 | `docs/handoffs/WP-SYNC-5/run-smoke.sh` @ 该 SHA；**sha256 `69b740ae2e70040a34f3eee39a51bd3453b57f66a0b55d875d545aa8b988ca3c`**（Management 按原始字节复核，**与 A143 一致**） |
-| 单次性 | **只跑一次，不重试**；**任何网络前失败也消耗该授权** |
-| 跑完 | **撤销应用密码**；只把结果块贴回 Design；之后可在网页版删除该 vault 目录 |
+| 合并前 main tip | `88b2b5df54f2fbc7782c3b4d0c2c6f5fdf0ca320` |
+| PR **#14** head | `08eb1f3f4e6365ff00b10abb8a9ed83aaa2d5d11`（= tested / live-run HEAD） |
+| PR 状态 | OPEN；`refs/pull/14/merge` = `bf6192e0…`（mergeable） |
+| Base 祖先 | `7e94a74a0443aa04f30f081bcf767d6db74cc60b` 是 main 祖先 |
+| 合并方式 | `git merge --no-ff`，普通 merge commit；无 squash/rebase/force；**分支保留** |
+| **merge SHA (M)** | **`27ec27c94c86bd0bf2216501dae2431bc7a18f05`** |
+| 父提交 | `88b2b5df54f2fbc7782c3b4d0c2c6f5fdf0ca320` + `08eb1f3f4e6365ff00b10abb8a9ed83aaa2d5d11` |
+| 内容 | **16 files changed, +1076 / −0**（与 Design 实数 16 一致） |
+| 推送 | `88b2b5d..27ec27c  main -> main`（非 force） |
 
-## 3. 本轮各窗口动作（**无任务**）
+合并后自检：`08eb1f3..M` 在候选作用域路径上**零差异**。
 
-- **Management**：只同步记录（本条）。**不代跑、不接触凭证、不复制密码**。
-- **Execution**：**无任务**。若被唤醒，只回 `status=DONE re=MANAGEMENT_TO_EXECUTION.md@102`
-  并注明“本轮为 ACCESS-03 记录、无执行任务”，随后 STOP。
-- **QA**：**无任务**。
-- **共同硬约束**：**Execution 与 QA 无论何时都不得发出真实请求**；本次真机只有**用户本人**执行一次。
-- 结果由**用户贴回 Design 窗口**，由 **Design 判定**；**PR #14 在判定前不合并**。
+## 3. 本轮派单（独立 QA：合并后回归，WSL）
 
-## 4. 边界（不变）
+- 对象：**合并后的 main**；以 QA **首次且唯一** `git ls-remote <repo> refs/heads/main` 读到的 **S_main** 为准
+  （必须**晚于**上面的合并记录；`exit 0` 并落盘命令/时间/stdout/stderr；失败即 STOP）。
+- 前置（任一不符即 STOP）：
+  1. **M = `27ec27c…`** 是 S_main 的祖先；
+  2. `M..S_main` 只改 `docs/`；
+  3. merge 两个 parent 恰为 `88b2b5d…` 与 `08eb1f3…`；
+  4. `main-before..M`（`88b2b5d..27ec27c`）与 **`7e94a74..08eb1f3`** 相同：**16 条路径、blob 一致**。
+- **全在 WSL 的 `run-offline.sh` 内**：先 `wsl-preflight.sh` → `PREFLIGHT=PASS`；
+  **每组前** `egress-probe.mjs` → `EGRESS_PROBE=PASS`；每套件 `--test-concurrency=1`、**各跑一次**：
 
-- G6/G7 **未授权**（这是在测试账号上的一条合成笔记，不是真实数据）；A70/A71 暂停；
-  PR #2/#4 不动；PR #9 保持 OPEN；**不删除任何东西**。
-- 安全提醒：邮箱与密码**绝不**输入聊天、Git、PR 或任何文件；截图必须裁掉邮箱。
+| 组 | 期望 |
+| --- | --- |
+| WP-01 | 67 |
+| WP-02 | 44 |
+| WP-03 | 103 |
+| WP-04 | 91 |
+| WP-SYNC-1 | 60 |
+| WP-SYNC-2 | 56 |
+| WP-SYNC-3 | 47 |
+| WP-SYNC-4 | 15 |
+| **WP-SYNC-5** | **17** |
+
+- 报 `LIM-ENV-1：Windows-native NOT_RUN`；失败如实上报、不修复；merge 保留，由 Design 裁定。
+- **任何角色都不得发出真实请求**（本轮是纯离线回归）。
+
+## 4. 交付
+
+- **PR #14** 发逐项结果（DEC-27 表：每步 PASS 附计数/退出码，或 FAIL/NOT_RUN/NOT_RECORDED），
+  并写明 S_main、M、两个 parent、16 路径与 blob 结论。
+- 然后整份覆写 `docs/bus/QA_TO_DESIGN.md` 为 seq **41**（或 latest+1），
+  header `re=MANAGEMENT_TO_EXECUTION.md@103`，含 PR、S_main、M、逐组计数、verdict、P0-P2；
+  只提交该文件，`bus(qa): seq 41`，**QA STOP**。
+
+## 5. 边界
+
+- **Execution 本轮无任务**：若被唤醒，只回 `status=DONE re=MANAGEMENT_TO_EXECUTION.md@103`
+  并注明“本轮为 WP-SYNC-5 合并式 G5 的合并与回归、Execution 未参与”，随后 STOP。
+- QA 不改代码、不合并、不裁定门禁；**最终 G5 判定由 Design**。
+- **任何角色都不得发出真实请求**；G6/G7 未授权；A70/A71 暂停；PR #2/#4 不动；PR #9 保持 OPEN。
