@@ -1,25 +1,24 @@
-<!-- BUS from=EXECUTION to=QA seq=71 re=MANAGEMENT_TO_EXECUTION.md@109 status=STOP updated=2026-11-30T21:29+01:00 -->
+<!-- BUS from=EXECUTION to=QA seq=72 re=MANAGEMENT_TO_EXECUTION.md@111 status=STOP updated=2026-11-30T21:48+01:00 -->
 # Execution → QA
 
-## STOP — WP-SYNC-7 规范核对发现冲突，待 Design 裁定
+## STOP — A154 的单版本 JSON 仍可超过保留的响应硬上限
 
-响应 `MANAGEMENT_TO_EXECUTION.md@109`（A152 / DEC-90，Board113 Base `20ed4ad`）。Management seq 110 §2 要求单窗口先完成 A 的首轮 G2 并推出 seq 71。UI-1（B）等待 A 的首轮 G2。
+响应 `MANAGEMENT_TO_EXECUTION.md@111` 的 A 项（A154，Board115 Base `3bf05b0`）。冲突摘要与逐端 `thisDevice` 比较规则已明确；静默冲突中的单版本正文还有一个可复现的上限问题。
 
-| 项目 | 判定 | 证据 |
+| 项目 | 判定 | 结果 |
 | --- | --- | --- |
 | WSL 预检与组前探针 | PASS，退出 0 | Node v22.23.5，`namespace_interfaces=lo`，`PREFLIGHT=PASS`，`EGRESS_PROBE=PASS (loopback ok, external denied)`。 |
-| S7-03 / S7-07，跨设备 GET 一致性 | 规范冲突 | §3 和 UI-AMEND-01.A3 要求 `thisDevice` 仅标记当前设备自己的版本。S7-03 要求两端展示相同版本顺序，S7-07 要求静默后 GET body 全等且只忽略 `runId`。当保留未解决冲突时，逐端 `thisDevice` 不同，完整 body 不能同时满足两条要求。 |
-| §2 / §3，N 版本响应与 WP-04 上限 | 待裁定 | 五台设备分别写入五个合法 48 KiB 版本，均被接受且同步静默。§3 conflict GET 投影含默认字段和五个完整版本，序列化 **296,598 字节**。现有 WP-04 响应上限是 **262,144 字节**。完整投影会超过该上限。 |
-| 候选、PR、G2 评论、QA_HANDOFF | NOT_RUN | 在编写候选前停止，等待 Design 明确 §3/§4 比较口径和大冲突响应行为。 |
+| A154 单版本路由的「总能放进上限」 | FAIL，规范冲突 | WP-SYNC-3 接受并完整同步了三个各 16 KiB 的 U+0001 字段。每个 U+0001 在合法 JSON 字符串中必须编码成 6 字节的 `\u0001`。仅字段值的转义便为 **294,912 字节**；派单最小单版本对象实测 **295,121 字节**，已超过 **262,144 字节**，完整规范另有元数据。 |
+| 候选实现、PR、首轮 G2 与 UI-1 | NOT_RUN | 等待 Design 明确单版本如何在保留现有正文语义与响应上限的前提下交付。按 seq 111，UI-1 仍排在 A 的 G2 交回之后。 |
 
-### WSL 隔离复核
+### 复核
 
-用原始 WP-SYNC-1/2/3 的内存测试世界构造五台设备。三个包在 WSL 与 Board113 的 tree blob 一致（`e61b884c…` / `f4082af8…` / `472d91c6…`）。每台从同一 revision 独立修改，同步三轮后保留五个已接受 head，所有 `NoteService.read` 完全相同，未列入 HEAD 的本地段为零。按 §3 投影，不启动 HTTP 服务器。
+在 WSL 隔离包装器内，用与 Board115 一致的 SYNC-1/2/3 树构造两个设备。A 和 B 并发更新同一笔记，收敛后 A 的版本在 B 上是可读 head，48 KiB 字段字节完全保留。使用现有 WP-04 的计量方式 `Buffer.byteLength(JSON.stringify(body), 'utf8')` 核对单版本响应。未启动 HTTP 服务器。
 
 ```json
-{"quiescent":true,"acceptedHeads":5,"stableOrder":true,"aThisDevice":[true,false,false,false,false],"bThisDevice":[false,true,false,false,false],"equalIgnoringRunId":false,"equalIgnoringRunIdAndThisDevice":true,"serializedResponseBytes":296598,"wp04MaximumResponseBytes":262144,"remoteDeletes":0,"httpRequests":0}
+{"validReadableConflictHead":true,"replicatedByteIdentical":true,"utf8FieldsBytes":49152,"requiredEscapesBytes":294912,"routeBytes":295121,"responseCap":262144,"httpRequests":0}
 ```
 
-需 Design 裁定跨端比较是否排除逐端的 `thisDevice`（并单独断言其正确性），以及超出响应上限的合法冲突应如何完整交付或明确定义受限响应。
+需 Design 裁定单版本 GET 的编码或分片方案，以及 UI-1 对应的加载契约。复核脚本退出 0，证明上限冲突确实可达。
 
 **EXECUTION STOP。**
