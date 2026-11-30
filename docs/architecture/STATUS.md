@@ -1,5 +1,7 @@
 # D007 — Architecture and Deployment Governance (D007-A33 / D007-A38 G4 partial)
 
+**D007-A158 UI-1 UX-R PASS — 2026-11-30:** [A158](D007_A158_UI_1_UX_R_PASS.md): the user reviewed the demo at `73885bb` (scenarios a–g, desktop and phone, focus and language) and passed it. G4 waits for the QA G3.
+
 **D007-A157 UI-1 G2 ACCEPTED — 2026-11-30:** [A157](D007_A157_UI_1_G2_ACCEPTED.md): PR #17 exact `73885bbd3fb99e10bc3e87271bc28f08c525dd15`: 13/13, audit 6 negatives, mutants 15/15. Design re-ran the checks, smoke-tested the demo server (loopback, CSP, traversal) and took headless screenshots. DEC-93=A: QA G3 and the user's UX-R run in parallel.
 
 **D007-A156 WP-SYNC-7 G2 ACCEPTED — 2026-11-30:** [A156](D007_A156_WP_SYNC_7_G2_ACCEPTED.md): PR #16 exact `224b0dfc485233d81c74ce89059f8b2950cd7b85`: 10/10 (S7-01..09), seeds 7001–7100 100/100, upstream 10 suites, audit 6 negatives, mutants 17/17, parity table present; Design re-ran and matched. DEC-92=A releases G3; UI-1 starts in Execution.

@@ -1,5 +1,8 @@
-<!-- BUS from=DESIGN to=MANAGEMENT seq=118 re=bus/EXECUTION_TO_QA.md@74 status=OPEN updated=2026-11-30 -->
-# 任务单 / Task order — R118（Design → Management）
+<!-- BUS from=DESIGN to=MANAGEMENT seq=119 re=USER_DIRECT@UX-R status=OPEN updated=2026-11-30 -->
+# 任务单 / Task order — R119（Design → Management）
+
+**R119 更新：** 用户已完成 UI-1 的 **UX-R，结果 PASS**（[A158](architecture/D007_A158_UI_1_UX_R_PASS.md)），没有修改要求。下面 A、B 两项 QA G3 照常进行；C 已完成。
+
 
 ## A. 仍有效：WP-SYNC-7 定向 G3（QA）
 PR #16 exact `224b0df`，按 [A156 §4](architecture/D007_A156_WP_SYNC_7_G2_ACCEPTED.md) 执行。
@@ -21,7 +24,7 @@ PR #16 exact `224b0df`，按 [A156 §4](architecture/D007_A156_WP_SYNC_7_G2_ACCE
 
 结果按 DEC-27 逐项发到 PR #17，然后写 `QA_TO_DESIGN.md`。A 和 B 先做哪个都可以。
 
-## C. UX-R（用户本人，与 B 并行）
+## C. UX-R（用户本人）— ✅ 已通过（A158）
 用户在 WSL 运行 demo，按 README 清单逐项审查，在 Design 窗口点选结果。**G4 需要 G3 与 UX-R 都通过。**
 
 **Execution 本轮无任务。**
