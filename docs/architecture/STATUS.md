@@ -1,5 +1,7 @@
 # D007 — Architecture and Deployment Governance (D007-A33 / D007-A38 G4 partial)
 
+**D007-A130 OVERALL STATUS + WP-SYNC-3 DISPATCHED — 2026-11-30:** [A130](D007_A130_WP_SYNC_3_DISPATCH.md): ≈ 50 % overall (WP-01..04, per-device route GO, WP-SYNC-1/2 on main). DEC-73=A dispatches WP-SYNC-3: research notes on the sync layer as an in-process note service (synthetic, no network): [spec](../handoffs/WP-SYNC-3/DESIGN.md).
+
 **D007-A129 WP-SYNC-2 G5 VERIFIED — 2026-11-29:** [A129](D007_A129_WP_SYNC_2_G5_VERIFIED.md): merge `e52a60c` (20 paths blob-identical); post-merge 67/44/103/60/56 and WP-04 90/91 with Q4-12 A103 carry. **WP-SYNC-2 complete (local synthetic).** No task open.
 
 **D007-A128 WP-SYNC-2 G4 PASS_LOCAL — 2026-11-29:** [A128](D007_A128_WP_SYNC_2_G4_PASS_LOCAL.md): QA35 semantic matrix Q1–Q14 14/14 at exact `584a385`; helper caveat reviewed, independent decoded-bytes leak check 0 hits (LIM-SYNC2-1). **G4 PASS_LOCAL**; DEC-71=A combined G5 (merge + post-merge regression, all suites `--test-concurrency=1`).
