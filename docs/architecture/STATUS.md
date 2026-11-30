@@ -1,5 +1,7 @@
 # D007 — Architecture and Deployment Governance (D007-A33 / D007-A38 G4 partial)
 
+**D007-A154 WP-SYNC-7 / UI-1 AMENDMENT 1 — 2026-11-30:** [A154](D007_A154_WP_SYNC_7_AMENDMENT_1.md): Execution71 STOP was correct on two points: `thisDevice` breaks cross-device equality, and a full 5×48 KiB conflict GET is 296,598 B, over the 262,144 B cap. Fix: equality ignores `thisDevice` (asserted per server); the conflict GET becomes a digest summary plus a per-version route (≤64 versions); UI-1 follows. Re-dispatched.
+
 **D007-A153 UI-1 AUTHORIZED AND DISPATCHED — 2026-11-30:** [A153](D007_A153_UI_1_DISPATCH.md): DEC-91. The first Module 002 UI code is the UI-AMEND-01 conflict slice only: zero-dependency HTML/JS custom elements, a pure view model tested in Node, and a demo with a fake API reviewed by the user (UX-R gate); parallel to WP-SYNC-7 ([spec](../handoffs/UI-1/DESIGN.md)).
 
 **D007-A152 WP-SYNC-7 DISPATCHED — 2026-11-30:** [A152](D007_A152_WP_SYNC_7_DISPATCH.md): DEC-90. WP-04 note HTTP contract backed by `NoteService`, with conflict-aware GET/PUT, resolve with a `basedOn` check, and `/sync/status` + `/sync/now` per UI-AMEND-01; offline in WSL ([spec](../handoffs/WP-SYNC-7/DESIGN.md)).

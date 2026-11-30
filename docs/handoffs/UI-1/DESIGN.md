@@ -83,3 +83,10 @@ Wiring the UI to the real WP-SYNC-7 server is a later slice (UI-2), after WP-SYN
 - real data.
 
 G6/G7 NOT_AUTHORIZED.
+
+## Amendment 1 (A154, 2026-11-30) — follows WP-SYNC-7 amendment 1
+- **Data loading.** The conflict model's input is the **conflict summary** (with `fieldDigests` and `defaultRevision`) plus the **version bodies**, fetched separately from `GET …/research-note/versions/{revision}` when the dialog opens. Delete and unreadable versions are not fetched.
+- **Differing fields.** Whether a field `differs` is computed from `fieldDigests`. Field text comes only from the fetched version bodies.
+- **Failed fetch.** A version whose fetch fails is shown as "could not load — retry". It is not selectable until it loads, and **Resolve** stays inactive until it does.
+- **Fake API.** The fake API implements both routes, and scenario (f) includes a version large enough to need separate loading.
+- **New tests.** U1-01/U1-03 add digest-based collapse and fetch-failure handling. Mutants add: "compute `differs` from text instead of digests"; "allow resolve with an unloaded version".

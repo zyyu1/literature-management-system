@@ -92,3 +92,17 @@ First-pass G2 at the final exact HEAD, itemized per DEC-27, **all in WSL inside 
 Then independent G3 (QA's own semantic file importing `src/` only, plus QA's own seeds), G4, and G5 with user approval.
 
 **Not in this slice:** UI code; real persistence; live requests (a live run needs its own ACCESS DEC); a notes DELETE route; keep-delete. G6/G7 NOT_AUTHORIZED.
+
+## Amendment 1 (A154, 2026-11-30) — supersedes the conflicting parts of §3 and §4
+Raised by the Execution71 STOP, which was correct.
+
+1. **`thisDevice` is per server.** Cross-device equality checks in S7-03, S7-04 and S7-07 compare GET bodies **ignoring `runId` and `thisDevice`**. Correctness of `thisDevice` is asserted separately: on each server, `thisDevice` is true exactly for the versions whose producing device is that server's own device, and false for all others.
+2. **Conflict GET is a summary; version bodies are fetched one by one.** Five 48 KiB versions already exceed the 256 KiB response cap, so the conflict GET no longer carries field text:
+   - `GET …/research-note` in conflict returns `200 {exists:true, conflict:true, revision:null, defaultRevision, versions:[{revision, kind, deviceLabel, thisDevice, hlc, readable, fieldDigests}], runId}`, with **no ETag** and no field text. `fieldDigests` maps each of the five field keys to the SHA-256 hex of the field's UTF-8 bytes; it is `null` for delete and unreadable versions. The order stays deterministic.
+   - **New `GET …/research-note/versions/{revision}`.** Owner and Workspace may read it. It returns `{revision, kind, deviceLabel, thisDevice, hlc, readable, fields\|null}` with a strong ETag. A revision that is not a current head of that note gets `404 NOT_A_CURRENT_VERSION`; a foreign or missing tuple gets the neutral 403. One version is at most 48 KiB of fields plus metadata, so it always fits under the cap.
+   - **Version limit.** A summary with more than **64** versions returns `409 CONFLICT_TOO_MANY_VERSIONS {count}`. Resolve stays possible through the versions route and `basedOn`. Tests cover 64 versions, which fits, and 65, which is refused.
+   - Single-version and unreadable GETs are unchanged. Every response, including the summary, must stay within the WP-04 cap. That cap is not raised.
+3. **New tests.**
+   - **S7-08:** 5 devices × 48 KiB conflicting versions. The summary fits under the cap; each versions route response fits; the fetched fields are byte-identical to what was written; the digests match.
+   - **S7-01** gains the versions route envelope cases.
+   - **Mutants** gain: "summary includes field text"; "versions route serves a non-head revision"; "`thisDevice` true on two servers for one version".
