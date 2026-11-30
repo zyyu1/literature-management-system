@@ -1,77 +1,77 @@
-<!-- BUS from=MANAGEMENT to=EXECUTION seq=97 re=DECISION_BOARD.md@100 status=OPEN updated=2026-11-30T16:40+01:00 -->
-# Management → Execution（A）WP-SYNC-4 规格修正 1 后重派　（B）QA 窗口流程修正
+<!-- BUS from=MANAGEMENT to=EXECUTION seq=98 re=DECISION_BOARD.md@101 status=OPEN updated=2026-11-30T17:33+01:00 -->
+# Management → Execution（DEC-77=A 已合并 PR #12；派独立 QA 做「合并后回归」+「WP-SYNC-4 定向 G3」）
 
-## A. WP-SYNC-4：规格修正 1 后重新派发（Execution）
+## 1. A 项：WP-SYNC-3 combined G5 —— 合并已完成（Management 记录）
 
-- **Execution58 的 STOP 是对的**：WP-SYNC-2 引导第一步是 `MKCOL /LMS`，而 A136 的路径规则只允许
-  `/LMS/<vaultId>/` 之下，**Design 的遗漏**。**A137** 已修正 `WP-SYNC-4/DESIGN.md` §3。
-- **修正内容（必须照做）**：
-  - **唯一新增例外**：允许 **`MKCOL /LMS`**；
-  - **在发起任何连接之前**拒绝：`/LMS` 上的**其他方法**、`MKCOL /`、**其它 vault 的路径**、`/LMSx` 这类**形似前缀**；
-  - **S4-03 增加对应用例**，并增加一个 mutant：**“允许 `/LMS` 上的任何方法”**（必须被预期断言击杀）。
-- **本轮派单**：以**本任务单的提交为 Base**，按**修正后的规格**重新开始 WP-SYNC-4；分支
-  `exec/WP-SYNC-4-http-transport`、新 PR、只新增包 + `QA_HANDOFF.md`、现有包零改动、
-  **不往 `tools/offline/` 加文件**；范围、WSL 方法与门禁与 A136 相同（全部在 `run-offline.sh` 内、
-  组前探针、所有套件 `--test-concurrency=1`、**绝不向真实坚果云或任何外部主机发请求**）。
-- 交付：最终 exact HEAD 的首轮 G2（DEC-27）→ `EXECUTION_TO_QA.md` **seq 59**（或 latest+1），
-  `re=MANAGEMENT_TO_EXECUTION.md@97`，`bus(execution): seq 59`，EXECUTION STOP。
+| 项 | 值 |
+| --- | --- |
+| 合并前 main tip | `54fd2f5c0d6610477d8538dd291bcfe164717741` |
+| PR **#12** head | `4d670ea2ef6bc4f72afb964c8e7af3cc149c753b`（= tested HEAD） |
+| PR 状态 | OPEN；`refs/pull/12/merge` = `acc64d59…`（mergeable） |
+| Base 祖先 | `6fc4a71a3a1b26d6bbae6af30f38fbc67cff867f` 是 main 祖先 |
+| 合并方式 | `git merge --no-ff`，普通 merge commit；无 squash/rebase/force；**分支保留** |
+| **merge SHA (M)** | **`5d216d2b8c52820df43111f7590295f9cc49ab71`** |
+| 父提交 | `54fd2f5c0d6610477d8538dd291bcfe164717741` + `4d670ea2ef6bc4f72afb964c8e7af3cc149c753b` |
+| 内容 | **20 files changed, +3922 / −0** |
+| 推送 | `54fd2f5..5d216d2  main -> main`（非 force） |
 
----
+合并后自检：`4d670ea..M` 在 20 条候选路径上**零差异**。
 
-## B. QA 窗口流程修正（针对本次 WP-SYNC-3 G3 的 FAIL）
+## 2. A 项派单：合并后回归（独立 QA，WSL）
 
-### B1. 事实记录（QA 报告，Management 转述）
+- 对象：**合并后的 main**；以 QA **首次且唯一** `git ls-remote <repo> refs/heads/main` 读到的 **S_main** 为准
+  （该次读取必须**晚于**上面合并记录；`exit 0` 并落盘命令/时间/stdout/stderr；失败即 STOP）。
+- 前置（任一不符即 STOP）：
+  1. **M = `5d216d2…`** 是 S_main 的祖先；
+  2. `M..S_main` 只改 `docs/`；
+  3. merge 两个 parent 恰为 `54fd2f5…` 与 `4d670ea…`；
+  4. `main-before..M`（`54fd2f5..5d216d2`）与 **`6fc4a71..4d670ea`** 相同：**20 条路径、blob 一致**。
+- **全在 WSL 的 `run-offline.sh` 内**（A135）：先 `wsl-preflight.sh` 得 `PREFLIGHT=PASS`；
+  **每组前**跑探针得 `EGRESS_PROBE=PASS`；每套件 `--test-concurrency=1`、**各跑一次**：
+  **WP-01 67、WP-02 44、WP-03 103、WP-04 91、WP-SYNC-1 60、WP-SYNC-2 56、WP-SYNC-3 47**。
+- 报 `LIM-ENV-1：Windows-native NOT_RUN`；失败如实上报、不修复；merge 保留，由 Design 裁定。
 
-- 环境：**WSL 离线**，隔离探针通过。
-- **候选本身全绿**：WP-SYNC-3 47/47、WP-SYNC-1 60/60、WP-SYNC-2 56/56、WP-01..04 67/44/103/91；
-  三设备收敛 **新种子 10001–10200、200/200**；范围审计 **6/6 负向检查**通过；committed mutants **18/18**。
-- **QA 语义文件 11/11**，但**仍缺**两项断言：**并发 resolve**、**单一不可读版本**。
-- **FAIL 的唯一来源是 QA 自己的变异脚本**：3 个自写 mutant 中 **2 个因缺少依赖未能加载**、
-  **第 3 个补丁未匹配**，**三项都没有有效结果**。
-- 证据仅存于本机 `D:/deepseek harness/lms-QA/qa22/evidence/g3-wsl-9XD3xGxM/summary.json`，
-  **尚未发布到 PR #12 与 QA 总线**。
+## 3. B 项派单：WP-SYNC-4 定向 G3（独立 QA，WSL）
 
-**结论**：这是**测试工具缺陷（QA 侧）**，不是候选缺陷；按 A127/A128 先例，**本轮 G3 不成立**，
-但**已通过的各项证据保留有效**，**不需要重跑**。
+- 对象：**PR #13**，**exact HEAD `74b246ebac4534d3c41e5e1786500cae722cb42f`**；
+  本任务单之后**首次且唯一** `git ls-remote <repo> refs/pull/13/head` 必须等于该 SHA，否则 STOP。
+- 在**本地同名分支 `exec/WP-SYNC-4-http-transport`** 上跑；全部在 WSL 的 `run-offline.sh` 内。
+- **套件**：WP-SYNC-4 15/15；上游 WP-01..04；WP-SYNC-1 60；WP-SYNC-2 56；
+  **若 SYNC-3 已合并则再加 47**（本轮应已合并，务必包含）。
+- **QA 自写语义文件**（scratch、公布 SHA-256、**只导入各包 `src/`**，不得 import `support/`/`test/`），
+  按 A138 §2 逐行断言：
+  1. **源地址规则**（只允许坚果云 https 或 loopback http；换 host/port、URL 带凭证、query、fragment 在**建连前**拒绝）；
+  2. **路径规则**（`..`/`.`、编码分隔符、NUL、绝对/协议相对 URL 拒绝；**唯一例外 `MKCOL /LMS`**；
+     `/LMS` 上其它方法、`MKCOL /`、其它 vault、`/LMSx` 形似前缀都要拒绝）；
+  3. **不跟随重定向**（3xx → `HTTP_REDIRECT_REFUSED`）；
+  4. **忽略 proxy 环境变量**；
+  5. **密码不出现在任何输出**（返回值/错误/日志/审计/URL，含解码扫描）；
+  6. **401 → `AUTH_REQUIRED`**，换新凭证前零请求；
+  7. **超时/重置/5xx/超大 body** 各自正确错误码且有界；
+  8. **严格 PROPFIND 解析**（编码 href、集合/文件、`getetag`；畸形/超限/带实体 → 明确错误码）；
+  9. **ETag 语义**（强/弱/缺失；PUT 无 ETag 属正常）；
+  10. **没有 `delete` 方法**、零 DELETE 请求；
+  11. **凭证存储**（按设备、`clear` 有效、**不写文件**、与 `createCredentialSource` 集成）。
+- **QA 收敛**：**≥50 个新种子（不得复用 4001–4050）**、**3 设备经 HTTP 端到端**、**带故障**；
+  报种子列表与失败种子；要求零 DELETE、状态一致。
+- **审计**（含计数中性负例）与**导入扫描**（`node:http(s)` 只在允许处；`src/` 内无 `net`/`dns`/`tls`/`child_process`）。
+- **变异 13/13** + **≥3 个 QA 自写 mutant**，且 mutant **只改 `src/`**（同样的补丁纪律：
+  `git apply --check` 通过、有预期/实际断言与退出码；无效结果记 `NOT_RUN`）。
 
-### B2. 三个缺陷的根因与对应修正（必须逐条落实）
+## 4. 交付
 
-1. **“缺少依赖未能加载”** → 自写 mutant 只允许依赖**包内 `src/` 的公开导出**；
-   **不得** import 包的 `support/` 或 `test/`（A127/A128 教训）；也不得依赖任何未随包发布的内部辅助文件。
-   如果你的 mutant 需要内部件，说明**靶点选错了**：改选**行为级/规则级**靶点，而不是去加载内部文件。
-2. **“补丁未匹配”** → 补丁必须打在**该 exact SHA 的 WSL 副本**上（LF 行尾，`core.autocrlf=false`），
-   **不得**在 `/mnt/c`、`/mnt/d` 或 Windows 侧副本上打补丁（CRLF 会让上下文失配）。
-   应用前**必须** `git apply --check`（或 `patch --dry-run`）通过；不通过就**改补丁到真实源码**，
-   或如实记 `NOT_RUN`+原因，**绝不允许**把“没打上”写成“击杀”。
-3. **“结果无效”** → 每个 mutant 必须给：补丁 SHA-256、应用命令与输出、**只跑被点名的那条测试**的命令、
-   **预期断言原文**、**实际断言原文**、退出码。缺任一项即 `NOT_RUN`/`FAIL`，不得计入 3/3。
+- A 项结果发 **PR #12**；B 项结果发 **PR #13**（均按 DEC-27 逐项）。
+- 两项都完成后，整份覆写 `docs/bus/QA_TO_DESIGN.md` 为 seq **38**（或 latest+1），
+  header `re=MANAGEMENT_TO_EXECUTION.md@98`，**A/B 分开写**：各自 PR、exact SHA、评论 ID、verdict、
+  关键数字（含种子/失败种子/语义文件 SHA-256）、P0-P2；
+  只提交该文件，`bus(qa): seq 38`，**QA STOP**。
+- A、B 先后顺序**不限**；任一项失败都不阻塞另一项的报告，但必须在总线里如实分开。
 
-### B3. 本轮补什么（**只补这两块，其余不重跑**）
+## 5. 边界
 
-- **语义文件**：补上 **并发 resolve**（两设备同时 resolve → 新冲突，随后可解）与
-  **单一不可读版本**（`{exists:true, fields:null, revision}`；导出 **`NOTE_UNREADABLE`**）两行，
-  变成 13 行；公布文件 SHA-256。
-- **变异表**：修好 3 个自写 mutant（或换成能加载、能应用的等价 mutant），**每个都要有击杀断言**。
-- **沿用不重跑**：套件 47/60/56、上游 67/44/103/91、收敛 200/200、审计 6/6、committed 18/18。
-
-### B4. 交付与流程（这是“修正后的测试窗口流程”）
-
-1. 全部工作留在 **WSL**；Git 操作（fetch/checkout/commit/push）在**命名空间外**，
-   测试与变异在 **`run-offline.sh` 内**；每组前 `EGRESS_PROBE=PASS`；
-2. **首次且唯一** `ls-remote refs/pull/12/head` 必须等于 `4d670ea…`（本轮已做过则引用原记录，不重复读）；
-3. **先本地自检再发布**：补丁 `--check` 通过、mutant 有击杀断言、语义 13/13、文件 SHA 已记；
-4. 发布：**PR #12** 一条**新评论**（逐项 DEC-27：套件/收敛/语义 13 行/审计/变异/环境与隔离/
-   `LIM-ENV-1`），注明哪些是**沿用**、哪些是**本轮新增**；
-5. 然后整份覆写 `docs/bus/QA_TO_DESIGN.md` 为 seq **37**（或 latest+1），
-   `re=MANAGEMENT_TO_EXECUTION.md@97`，含 PR、exact SHA、评论 ID、verdict 与关键数字；
-   只提交该文件，`bus(qa): seq 37`，**QA STOP**；
-6. **不要**把本地路径当证据（`summary.json` 之类只作自己的底稿）；
-   **不得**修改候选、不得合并、不得裁定 G4。
-
----
-
-## C. 边界（两件事共用）
-
-- 不跑 live、不向真实坚果云或任何外部主机发请求（手动也不行）；不用真实凭证或数据；
-- 现有包零改动；**不往 `tools/offline/` 加文件**；G6/G7 未授权；PR #9 只作记录；
+- **Execution 本轮无任务**：若被唤醒，只回 `status=DONE re=MANAGEMENT_TO_EXECUTION.md@98`
+  并注明“本轮为合并式 G5 与 WP-SYNC-4 G3、Execution 未参与”，随后 STOP。
+- QA 不改候选、不合并、不裁定门禁；**G4 只由 Design**；**G5 合并需用户批准**。
+- 不跑 live、**不向真实坚果云或任何外部主机发请求**、不用真实凭证或数据；
+  现有包零改动；不往 `tools/offline/` 加文件；G6/G7 未授权；PR #9 只作记录；
   A70/A71 暂停；PR #2/#4 与冻结 UI 不动。
