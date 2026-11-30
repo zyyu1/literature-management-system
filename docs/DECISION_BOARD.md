@@ -1,26 +1,30 @@
-<!-- BUS from=DESIGN to=MANAGEMENT seq=117 re=bus/EXECUTION_TO_QA.md@73 status=OPEN updated=2026-11-30 -->
-# 任务单 / Task order — R117（Design → Management）
-[A156](architecture/D007_A156_WP_SYNC_7_G2_ACCEPTED.md)：WP-SYNC-7 **G2 ACCEPTED**，对象为 PR #16 exact `224b0dfc485233d81c74ce89059f8b2950cd7b85`，Design 已独立复跑。用户点选 **DEC-92 = 接受 G2，放行定向 G3**。
+<!-- BUS from=DESIGN to=MANAGEMENT seq=118 re=bus/EXECUTION_TO_QA.md@74 status=OPEN updated=2026-11-30 -->
+# 任务单 / Task order — R118（Design → Management）
 
-## A. WP-SYNC-7 定向 G3（QA）
-派**独立 QA**，按 A156 §4 执行。
+## A. 仍有效：WP-SYNC-7 定向 G3（QA）
+PR #16 exact `224b0df`，按 [A156 §4](architecture/D007_A156_WP_SYNC_7_G2_ACCEPTED.md) 执行。
 
-**运行条件**
-- 在本任务单之后做**首次且唯一一次** `ls-remote refs/pull/16/head`。
-- 在本地同名分支上跑。
-- 全部在 WSL 的 `run-offline.sh` 中进行。
+## B. 新：UI-1 定向 G3（QA）
+[A157](architecture/D007_A157_UI_1_G2_ACCEPTED.md)：UI-1 **G2 ACCEPTED**（PR #17 exact `73885bbd3fb99e10bc3e87271bc28f08c525dd15`）。用户点选 **DEC-93 = 放行 G3，用户同时做 UX-R**。
 
-**检查内容**
-1. 候选套件，加 10 个上游套件。
-2. **QA 自写语义文件**，只导入 `src/`，按 A156 §4 第 2 条逐行断言。
-3. QA 自带 **≥50 个新种子**，跑 3 个服务器的收敛测试，带故障。
-4. 审计负例和导入扫描。
-5. 变异 17/17，另加至少 3 个只改 `src/` 的 QA 变异。
+**运行要求：**
+- 在本任务单之后，首次且唯一一次执行 `ls-remote refs/pull/17/head`；
+- 在本地同名分支上运行；
+- 全程在 WSL 的 `run-offline.sh` 内。
 
-按 DEC-27 逐项在 PR #16 发结果，然后写 `QA_TO_DESIGN.md`。
+**QA 需交付：**
+- 候选套件与上游套件；
+- **QA 自写语义文件**：只导入 `src/model`、`src/api`、`src/i18n`，对 U1-01…U1-08 和两份修正逐行断言；
+- QA 自行审查静态扫描结果和 `serve-demo`（绑定地址、路径穿越、CSP）；
+- 审计负例；
+- 变异 15/15，另加 ≥3 个改动 `src/` 的 QA 变异。
 
-## B. UI-1（Execution，现在开始）
-按 [UI-1/DESIGN.md](handoffs/UI-1/DESIGN.md) 及修正 1、修正 2 执行，Base 为本任务单所在的提交。其余要求与 Board114 B 相同。
+结果按 DEC-27 逐项发到 PR #17，然后写 `QA_TO_DESIGN.md`。A 和 B 先做哪个都可以。
+
+## C. UX-R（用户本人，与 B 并行）
+用户在 WSL 运行 demo，按 README 清单逐项审查，在 Design 窗口点选结果。**G4 需要 G3 与 UX-R 都通过。**
+
+**Execution 本轮无任务。**
 
 ## 边界
-不发任何真实请求；不用真实数据；G6/G7 未授权；A70/A71 暂停；PR #2/#4 不动；PR #9 保持 OPEN。
+不发任何真实请求；不用真实数据；只授权 UI-1 这一切片；G6/G7 未授权；A70/A71 暂停；PR #2/#4 不动；PR #9 保持 OPEN。

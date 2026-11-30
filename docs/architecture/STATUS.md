@@ -1,5 +1,7 @@
 # D007 — Architecture and Deployment Governance (D007-A33 / D007-A38 G4 partial)
 
+**D007-A157 UI-1 G2 ACCEPTED — 2026-11-30:** [A157](D007_A157_UI_1_G2_ACCEPTED.md): PR #17 exact `73885bbd3fb99e10bc3e87271bc28f08c525dd15`: 13/13, audit 6 negatives, mutants 15/15. Design re-ran the checks, smoke-tested the demo server (loopback, CSP, traversal) and took headless screenshots. DEC-93=A: QA G3 and the user's UX-R run in parallel.
+
 **D007-A156 WP-SYNC-7 G2 ACCEPTED — 2026-11-30:** [A156](D007_A156_WP_SYNC_7_G2_ACCEPTED.md): PR #16 exact `224b0dfc485233d81c74ce89059f8b2950cd7b85`: 10/10 (S7-01..09), seeds 7001–7100 100/100, upstream 10 suites, audit 6 negatives, mutants 17/17, parity table present; Design re-ran and matched. DEC-92=A releases G3; UI-1 starts in Execution.
 
 **D007-A155 WP-SYNC-7 AMENDMENT 2 — 2026-11-30:** [A155](D007_A155_WP_SYNC_7_AMENDMENT_2.md): Execution72 STOP was correct — a single version with U+0001 fields escapes to 295,121 B. Note-body routes now have a derived cap of 307,200 B (6 × 49,152 + bounded metadata); other routes stay at 256 KiB; new test S7-09; LIM-WP04-RESP-1 recorded. Re-dispatched.
