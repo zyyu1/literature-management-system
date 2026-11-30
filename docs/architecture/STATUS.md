@@ -1,5 +1,7 @@
 # D007 — Architecture and Deployment Governance (D007-A33 / D007-A38 G4 partial)
 
+**D007-A131 WP-SYNC-3 G2 ACCEPTED — 2026-11-30:** [A131](D007_A131_WP_SYNC_3_G2_ACCEPTED.md): PR #12 exact `4d670ea2ef6bc4f72afb964c8e7af3cc149c753b`: 47/47, SYNC-1 60, SYNC-2 56, upstream 67/44/103/91, audit + 6 negatives, mutants 18/18, 200 seeds converge; Design Linux re-run matches; four README decisions accepted. DEC-74=A releases targeted G3 (QA semantic file must import only `src/`).
+
 **D007-A130 OVERALL STATUS + WP-SYNC-3 DISPATCHED — 2026-11-30:** [A130](D007_A130_WP_SYNC_3_DISPATCH.md): ≈ 50 % overall (WP-01..04, per-device route GO, WP-SYNC-1/2 on main). DEC-73=A dispatches WP-SYNC-3: research notes on the sync layer as an in-process note service (synthetic, no network): [spec](../handoffs/WP-SYNC-3/DESIGN.md).
 
 **D007-A129 WP-SYNC-2 G5 VERIFIED — 2026-11-29:** [A129](D007_A129_WP_SYNC_2_G5_VERIFIED.md): merge `e52a60c` (20 paths blob-identical); post-merge 67/44/103/60/56 and WP-04 90/91 with Q4-12 A103 carry. **WP-SYNC-2 complete (local synthetic).** No task open.
