@@ -1,9 +1,12 @@
 #!/bin/sh
-# D007-A132: read-only preflight for the WSL2 / Linux offline test environment.
-# Usage: tools/offline/wsl-preflight.sh /path/to/node-v22.23.5-linux-x64/bin/node
+# D007-A132/A134: read-only preflight for the WSL2 / Linux offline test environment.
+# Usage: wsl-preflight.sh /path/to/node-v22.23.5-linux-x64/bin/node
+# The A54 files (run-offline.sh, lo-up.py, egress-probe.mjs) are looked up next to this script,
+# then in ../offline (repository layout). Kept outside tools/offline/ because WP-03 Q3-11 pins that directory.
 # It installs nothing, changes no setting and needs no network. Exit 0 only when every check passes.
 NODE="$1"
 HERE=$(cd "$(dirname "$0")" && pwd)
+if [ ! -f "$HERE/run-offline.sh" ] && [ -f "$HERE/../offline/run-offline.sh" ]; then HERE=$(cd "$HERE/../offline" && pwd); fi
 fail() { echo "PREFLIGHT=FAIL $1"; exit 1; }
 
 [ -n "$NODE" ] || fail "usage: wsl-preflight.sh <absolute path to node>"

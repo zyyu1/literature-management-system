@@ -1,5 +1,7 @@
 # WSL2 offline test environment (D007-A132, DEC-75)
 
+> **A134:** `wsl-preflight.sh` lives in `tools/wsl/`, not in `tools/offline/`, because WP-03 Q3-11 pins the exact file list of `tools/offline/`. Never add files to `tools/offline/`.
+
 Purpose: run every Execution and QA test group inside a kernel network namespace in which only loopback exists. Nobody has to disconnect the network by hand.
 
 The method is the approved A54/A55 Linux wrapper `tools/offline/run-offline.sh`. WSL2 provides the Linux host on the user's PC.
@@ -33,7 +35,8 @@ Each role uses its **own** directory inside the WSL file system. Do not use `/mn
 ```sh
 git -c core.autocrlf=false clone https://github.com/zyyu1/literature-management-system.git ~/lms-<role>/repo
 mkdir -p ~/lms-<role>/tools && cd ~/lms-<role>/repo
-for f in run-offline.sh lo-up.py egress-probe.mjs wsl-preflight.sh; do git show origin/main:tools/offline/$f > ~/lms-<role>/tools/$f; done
+for f in run-offline.sh lo-up.py egress-probe.mjs; do git show origin/main:tools/offline/$f > ~/lms-<role>/tools/$f; done
+git show origin/main:tools/wsl/wsl-preflight.sh > ~/lms-<role>/tools/wsl-preflight.sh
 chmod +x ~/lms-<role>/tools/*.sh
 sh ~/lms-<role>/tools/wsl-preflight.sh ~/lms-runtime/node-v22.23.5-linux-x64/bin/node   # must end PREFLIGHT=PASS
 ```

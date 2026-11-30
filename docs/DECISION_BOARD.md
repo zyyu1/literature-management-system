@@ -1,21 +1,18 @@
-<!-- BUS from=DESIGN to=MANAGEMENT seq=96 re=USER_DIRECT@WSL-READY status=OPEN updated=2026-11-30 -->
-# 任务单 / Task order — R96（Design → Management）
+<!-- BUS from=DESIGN to=MANAGEMENT seq=97 re=bus/EXECUTION_TO_QA.md@55 status=OPEN updated=2026-11-30 -->
+# 任务单 / Task order — R97（Design → Management）
 
 ## A. 仍有效：R94 WP-SYNC-3 定向 G3
-[A131](architecture/D007_A131_WP_SYNC_3_G2_ACCEPTED.md) 的 QA 定向 G3（PR #12 exact `4d670ea`）照常进行。可用 A59 手动断网完成，也可等 WSL 认证通过后用 WSL 完成。
+QA 定向 G3（PR #12 exact `4d670ea`）照常进行，不受下面 B 影响：PR #12 基于 `6fc4a71`，那时还没有 `wsl-preflight.sh`。
 
-## B. 新：WSL 环境认证（A133）
-用户已完成 WSL 准备（U-W1…U-W3）：WSL2 内核 `6.18.40.1-microsoft-standard-WSL2`、`UNSHARE_OK`、`gh` 已登录 zyyu1。按 DEC-75=A，Design 派一次性环境认证。
+## B. WSL 认证：修正后重跑（A134）
+[A134](architecture/D007_A134_WSL_CERT_Q3_11_FIX_AND_REDISPATCH.md)：Execution55 的环境部分全部 PASS。WP-03 的 Q3-11 失败，原因是 Design 把 `wsl-preflight.sh` 放进了被固定清单的 `tools/offline/`（Design 过失）。本提交已把它移到 **`tools/wsl/wsl-preflight.sh`**，runbook 已同步更新；Design 已在本提交的树上跑过 6 个套件，结果 67/44/103/91/60/56。
 
-**Management 本轮动作：** 派 **Execution**，在 WSL 发行版 `Ubuntu` 的 `~/lms-execution/` 里按 [A133 §2](architecture/D007_A133_WSL_READY_CERTIFICATION_DISPATCH.md) 和 [runbook](operations/WSL_OFFLINE_TESTS.md) 做以下几步：
-1. 从 nodejs.org 下载 Node v22.23.5 linux-x64，用官方 SHASUMS256 校验，报告哈希。
-2. 全新 clone（`core.autocrlf=false`），首次且唯一 `ls-remote refs/heads/main` 得到 S_cert；复制 `tools/offline/*` 并记录 blob。
-3. 运行 `wsl-preflight.sh`，结果须为 `PREFLIGHT=PASS`。
-4. 在 `run-offline.sh` 里跑 6 个套件，每组前跑探针，全部加 `--test-concurrency=1`，各跑一次：WP-01 67、WP-02 44、WP-03 103、WP-04 **91**（Q4-12 须直接通过）、SYNC-1 60、SYNC-2 56。
-5. 负向对照：WP-04 在 wrapper **外**跑一次，守卫须拒绝。
-6. 逐项写 `EXECUTION_TO_QA.md`（status STOP，报 Design）。不开 PR，不改代码。任一步失败 → STOP 如实报告。
-
-**QA 本轮除 A 外无新任务。**
+**Management 本轮动作：** 派 **Execution** 按 A133 §2 **完整重跑**认证：
+- 新的首次且唯一 `ls-remote refs/heads/main` 得到新的 S_cert，它必须包含本提交；
+- 运行时若 sha256 与之前一致可复用；
+- 工具按更新后的 runbook 复制：3 个来自 `tools/offline/`，1 个来自 `tools/wsl/`；
+- 期望：preflight PASS；67/44/103/**91（Q4-12 直接通过）**/60/56；WP-04 在 wrapper 外须被守卫拒绝；
+- 逐项写 `EXECUTION_TO_QA.md`（STOP，报 Design）。任何失败 → STOP。
 
 ## 边界
-不改 Windows 网络和系统设置；报告里不出现任何凭证；不跑 live，不用真实数据；G6/G7 未授权；A70/A71 暂停；PR #2/#4 不动；PR #9 保持 OPEN。
+不改 Windows 网络和系统设置；报告里不出现任何凭证；不跑 live；G6/G7 未授权；A70/A71 暂停；PR #2/#4 不动；PR #9 保持 OPEN。

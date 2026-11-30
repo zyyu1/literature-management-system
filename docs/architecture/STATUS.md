@@ -1,5 +1,7 @@
 # D007 — Architecture and Deployment Governance (D007-A33 / D007-A38 G4 partial)
 
+**D007-A134 WSL CERT: ENV PASS, Q3-11 FIX, RE-DISPATCH — 2026-11-30:** [A134](D007_A134_WSL_CERT_Q3_11_FIX_AND_REDISPATCH.md): Execution55 environment all PASS (Node SHASUMS OK, PREFLIGHT=PASS, ns `lo`), WP-01 67, WP-02 44, WP-03 102/103 at Q3-11 because A132 put `wsl-preflight.sh` inside the pinned `tools/offline/` (Design fault). Moved to `tools/wsl/`; Design re-ran 67/44/103/91/60/56 on the exact tree. Certification re-dispatched.
+
 **D007-A133 WSL READY; CERTIFICATION DISPATCHED — 2026-11-30:** [A133](D007_A133_WSL_READY_CERTIFICATION_DISPATCH.md): user finished U-W1..U-W3 (WSL2 kernel 6.18.40.1, `UNSHARE_OK`, `gh` login as zyyu1, ls-remote OK). Execution does the one-time environment certification on WSL (Node from nodejs.org with SHASUMS, preflight, 6 suites in the wrapper, guard negative control).
 
 **D007-A132 WSL2 OFFLINE TEST ENVIRONMENT — 2026-11-30:** [A132](D007_A132_WSL_OFFLINE_TEST_ENVIRONMENT.md): DEC-75=A. Tests run in WSL2 inside the A54 namespace wrapper ([runbook](../operations/WSL_OFFLINE_TESTS.md), `tools/offline/wsl-preflight.sh`); the manual A59 offline interval is retired as a requirement (fallback only). Design proof: 421/421 tests in the namespace, Q4-12 3× pass, 0/12 outside. Activation after user setup U-W1..U-W3 and an Execution certification run. LIM-ENV-1 Windows-native NOT_RUN until before G6/G7.
