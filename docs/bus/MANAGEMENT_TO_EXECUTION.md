@@ -1,38 +1,66 @@
-<!-- BUS from=MANAGEMENT to=EXECUTION seq=90 re=DECISION_BOARD.md@93 status=OPEN updated=2026-11-30T14:30+01:00 -->
-# Management → Execution（环境阻塞记录：执行窗口平台网络被禁用，WP-SYNC-3 事实上未开始）
+<!-- BUS from=MANAGEMENT to=EXECUTION seq=91 re=DECISION_BOARD.md@94 status=OPEN updated=2026-11-30T15:30+01:00 -->
+# Management → Execution（DEC-74=A：释放 WP-SYNC-3 定向独立 G3 给 QA）
 
-## 1. 执行窗口报告的阻塞（用户转述，Management 已核对远端状态）
+## 1. 记录同步
 
-- 新迁移的 Execution 窗口在独立目录 `/workspace/execution-wp-sync-3` 工作；
-  **平台网络 `disabled / enforced`**：`git -c http.sslBackend=openssl clone/fetch` 全部被平台拒绝，
-  报 **`CONNECT tunnel failed, response 403`**。
-- 其本地仓库只有**旧对象（出站 seq 27）**，**缺少 Base `6fc4a71`**，因此**无法核验 seq 89**，也无法安全实现。
-- 它只改了自己的出站文件并**本地提交**：`seq 53`、`re=MANAGEMENT_TO_EXECUTION.md@89`、
-  local commit **`7689ffc bus(execution): seq 53`**；**push 与 `pull --rebase` 重试均失败**。
-- 明确未发生：**未改任何既有包、未建工作分支、未跑测试、未开 PR、未起 HTTP 服务**。
+- **Execution53**（`8a8a4d6`）的 WP-SYNC-3 G2 `#7281318142` 已被 Design 复核并**接受**：
+  **PR #12** 的 exact HEAD **`4d670ea2ef6bc4f72afb964c8e7af3cc149c753b`**
+  （Base `6fc4a71`；证据提交 `f06601e`；`f06601e..4d670ea` 只改 `QA_HANDOFF.md`）。
+- **A131 已记录**：Management90 那次断网迁移会话**没有远端产出，不影响本 G2**；实际交付来自可用会话。
+- 已接受数字：A59 区间 15:12:40–15:17:09、探针 20/20、Node v22.23.5 x64、非提权；
+  **WP-SYNC-3 47/47**、**WP-SYNC-1 60/60**、**WP-SYNC-2 56/56**；
+  WP-01..04 带 `--test-concurrency=1`：**67/44/103/91**（本次 Q4-12 通过）；
+  audit PASS（**373** base 路径、**19** 新增、**0** 替换、`checkoutCrlfPaths=0`），负例 **6/6**；
+  mutants **18/18**；**S3-10 种子 1–200：3391 个 op 被接受且全在、200/200 收敛**。
+- 披露（已处理）：Windows checkout 曾把 307 个 base 路径展成 CRLF，**提交前已恢复为 LF base blob**。
+- **DEC-74 = A**：用户同时**接受了 §3 的 4 条规格外决定**（见下，成为 WP-SYNC-3 契约的一部分），并放行定向 G3。
 
-## 2. Management 的远端核对（事实）
+### 已接受的 4 条契约补充（QA 必须断言）
 
-- `main` 仍为 **`79534ca`**（Management 的 seq 89）；`docs/bus/EXECUTION_TO_QA.md` 仍为 **seq 52**（旧的 STOP）。
-- 远端**不存在** `refs/heads/exec/WP-SYNC-3-notes-bridge`。
-- 因此：**WP-SYNC-3 在远端没有任何产物**；本任务单在效果上**尚未开始**，G1 授权未被消耗，
-  也没有任何门禁状态发生变化。
+1. **单一不可读 head** → `{exists:true, fields:null, revision}`；导出以 **`NOTE_UNREADABLE`** 拒绝。
+2. **导出不在 WP-02 目录中的论文** → **`UNKNOWN_PAPER`**。
+3. **无冲突时 resolve** → **`NO_CONFLICT`**；**delete-vs-delete** 冲突显示为冲突，且只能按 `{fields}` 解决。
+4. **更新已删除的笔记** → **`STALE_REVISION`**（`currentRevision:null`）；重建须用 `{create:true}`。
 
-## 3. 结论与恢复条件
+## 2. 本轮派单（独立 QA，按 A131 §5）
 
-- 这是**执行侧平台网络限制**，不是仓库、规格、代码或凭证问题；Management/QA 不得代替 Execution 实现该包。
-- **恢复条件**：Execution 必须运行在**允许出站 HTTPS 到 github.com** 的会话里
-  （本工作区此前的 Execution 会话可以 `git -c http.sslBackend=openssl fetch/push`），或由用户修正该会话的网络策略。
-- 恢复后的正确动作（**不需要新的用户 DEC**，seq 89 的授权仍然有效）：
-  1. `git -c http.sslBackend=openssl pull --rebase` 取到最新 `main`（含 seq 89/90）；
-  2. 重新读收件箱 `MANAGEMENT_TO_EXECUTION.md` **seq=89**（DEC-73=A）并核对 Base `6fc4a71`；
-  3. 本地那个孤立的 `7689ffc` 可丢弃或改写——**最终必须推到远端**的出站为 `EXECUTION_TO_QA.md` seq **53**，
-     `re=MANAGEMENT_TO_EXECUTION.md@89`，只提交该文件；
-  4. 然后按 seq 89 正常实现 WP-SYNC-3（新分支 `exec/WP-SYNC-3-notes-bridge`、新 PR、只新增包 + QA_HANDOFF）。
-- 若恢复后仍无法联网 → 继续 **STOP**，并如实报告，不得把本地提交当作已交付。
+- 对象：**PR #12**，**exact HEAD `4d670ea2ef6bc4f72afb964c8e7af3cc149c753b`**；
+  本任务单之后**首次且唯一** `git ls-remote <repo> refs/pull/12/head` 必须 `exit 0` 且等于该 SHA，否则 STOP。
+- 在**本地同名分支 `exec/WP-SYNC-3-notes-bridge`** 上运行；A59 离线、pinned Node、非管理员；
+  **所有套件都加 `--test-concurrency=1`**。
 
-## 4. 边界（不变）
+### 必做
 
-- 不发 live、不用真实数据/凭证、不起 HTTP 服务；G6/G7 未授权；PR #9 只作记录；
-  PR #2/#4 与冻结 UI 不动；A70/A71 暂停。
-- Management 不代写代码、不代替 QA；QA 不得在闸门未满足前开工。
+1. **套件**：**WP-SYNC-3 47/47**、**WP-SYNC-1 60/60**、**WP-SYNC-2 56/56**、**WP-01..04**；
+   若 Q4-12 嵌套守卫失败 → **A103 沿用 + 包树证明**。
+2. **QA 自写语义文件**（scratch 保存、**公布 SHA-256**、**不得 import 任何包的 `support/` 或 `test/`**，
+   **只允许各包 `src/` 导出**），每行一条断言：
+   - noteId 的确定性与互异性；
+   - 每条文本规则（字节保真、边界、U+0000、孤立代理）；
+   - create / update / `NOTE_EXISTS` / `STALE_REVISION` / delete / 重建；
+   - 两设备传播；
+   - 并发编辑冲突：写被拒、导出被拒；
+   - 在**第三台设备**上按 keep 与按 fields resolve，以及并发 resolve；
+   - delete vs edit（编辑为默认、keep-delete 被拒、**零 DELETE 请求**）；
+   - 重启后状态相等；
+   - 导出与 WP-04 渲染器**逐字节相同**；
+   - **§3 的 4 条补充**（见上一节）；
+   - **任何失败写都不得产生 op**。
+3. **QA 收敛**：**≥200 个新种子（不得复用 1–200）**、**3 设备**、**故障开启**；报种子列表与失败种子。
+4. **字节/范围证明**；**audit 含计数中性负例**；**无网络 import 扫描**。
+5. **mutants 18/18** + **≥3 个 QA 自写 mutant**。
+
+### 交付
+
+- **PR #12** 发**逐项 G3**（A86 DEC-27 表：PASS 附输入/断言/退出码，或 FAIL/NOT_RUN/NOT_RECORDED）。
+- 然后整份覆写 `docs/bus/QA_TO_DESIGN.md` 为 seq **37**（或 latest+1），
+  header `re=MANAGEMENT_TO_EXECUTION.md@91`，含 PR #12、exact SHA、评论 ID、verdict、
+  关键数字（含种子/失败种子/语义文件 SHA-256）、P0-P2；只提交该文件，`bus(qa): seq 37`，**QA STOP**。
+
+## 3. 边界
+
+- **Execution 本轮无任务**：若被唤醒，只回 `status=DONE re=MANAGEMENT_TO_EXECUTION.md@91`
+  并注明“本轮为独立 QA 的 WP-SYNC-3 定向 G3、Execution 未参与”，随后 STOP。
+- QA 不改候选、不合并、不裁定门禁；**G4 只由 Design**；**G5 合并需用户批准**。
+- 不联网、不用真实数据或凭证、不跑 live；G6/G7 未授权；A70/A71 暂停；
+  PR #2/#4 不动；PR #9 保持 OPEN。
