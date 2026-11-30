@@ -1,5 +1,7 @@
 # D007 — Architecture and Deployment Governance (D007-A33 / D007-A38 G4 partial)
 
+**D007-A153 UI-1 AUTHORIZED AND DISPATCHED — 2026-11-30:** [A153](D007_A153_UI_1_DISPATCH.md): DEC-91. The first Module 002 UI code is the UI-AMEND-01 conflict slice only: zero-dependency HTML/JS custom elements, a pure view model tested in Node, and a demo with a fake API reviewed by the user (UX-R gate); parallel to WP-SYNC-7 ([spec](../handoffs/UI-1/DESIGN.md)).
+
 **D007-A152 WP-SYNC-7 DISPATCHED — 2026-11-30:** [A152](D007_A152_WP_SYNC_7_DISPATCH.md): DEC-90. WP-04 note HTTP contract backed by `NoteService`, with conflict-aware GET/PUT, resolve with a `basedOn` check, and `/sync/status` + `/sync/now` per UI-AMEND-01; offline in WSL ([spec](../handoffs/WP-SYNC-7/DESIGN.md)).
 
 **D007-A151 UI-AMEND-01 APPROVED — 2026-11-30:** [A151](D007_A151_UI_AMEND_01_APPROVED.md): DEC-89. Note conflict UI for per-device sync approved as a versioned amendment ([UI_AMEND_01_APPROVED](../ui/002/UI_AMEND_01_APPROVED.md)); it amends UI-D005.1/1c. Implementation not authorized. No task open.

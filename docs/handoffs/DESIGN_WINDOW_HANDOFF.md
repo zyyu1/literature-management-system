@@ -410,6 +410,7 @@ Canonical risk sources: [POST_G4_RISK_REGISTER](POC-001/POST_G4_RISK_REGISTER.md
 | 2026-11-30 | `USER_DIRECT\|DEC-88=A` · [A150](../architecture/D007_A150_UI_AMEND_01_CONFLICT_DRAFT.md) | UI-AMEND-01 conflict UI draft for user review; Q-C1..Q-C4 open. | **DRAFT FOR USER REVIEW; no task** |
 | 2026-11-30 | `USER_DIRECT\|DEC-89=A` · [A151](../architecture/D007_A151_UI_AMEND_01_APPROVED.md) | UI-AMEND-01 approved (Q-C1..4 answered, mockup shown). Frozen spec amended by versioned doc; no implementation. | **UI-AMEND-01 APPROVED; no task** |
 | 2026-11-30 | `USER_DIRECT\|DEC-90=A` · [A152](../architecture/D007_A152_WP_SYNC_7_DISPATCH.md) | WP-SYNC-7 spec: notes HTTP on NoteService, resolve/basedOn, sync status/now, S7-01..S7-07, ≥100-seed 3-device HTTP convergence, ≥12 mutants. | **WP-SYNC-7 DISPATCHED (Board113)** |
+| 2026-11-30 | `USER_DIRECT\|DEC-91` · [A153](../architecture/D007_A153_UI_1_DISPATCH.md) | UI-1 conflict UI slice authorized: zero-dep HTML/JS, Node-tested view model, demo + fake API, user UX-R review; parallel to WP-SYNC-7. | **UI-1 DISPATCHED (Board114)** |
 
 Append future Management entries **beneath** the current table and update linked §3–5 statuses after actual GitHub evidence verification. Keep full source comment link and SHA; never silently replace old receipt content with the latest status. If the table grows, preserve history in a separately linked archival file via a new approved governance decision, not by dropping rows.
 
