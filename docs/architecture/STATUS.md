@@ -1,5 +1,7 @@
 # D007 — Architecture and Deployment Governance (D007-A33 / D007-A38 G4 partial)
 
+**D007-A161 UI-2 DISPATCHED — 2026-11-30:** [A161](D007_A161_UI_2_DISPATCH.md): DEC-95. Multi-device local dev sandbox: per-device same-origin loopback gateway (dev shim) in front of the real WP-SYNC-7 server; UI-1 components unchanged; DEV panel to create conflicts; UX-R2 with two browser windows ([spec](../handoffs/UI-2/DESIGN.md)).
+
 **D007-A160 WP-SYNC-7 + UI-1 G5 VERIFIED — 2026-11-30:** [A160](D007_A160_WP_SYNC_7_UI_1_G5_VERIFIED.md): merges `3ce25c0` (12 paths) and `4f6e46c` (21 paths), each with a raw diff identical to its PR; QA45 WSL post-merge 531/531 (12 suites). Note HTTP over sync and the first UI slice are on main. No task open.
 
 **D007-A159 WP-SYNC-7 + UI-1 G4 PASS_LOCAL — 2026-11-30:** [A159](D007_A159_WP_SYNC_7_UI_1_G4_AND_G5.md): QA44 G3 PASS for both. WP-SYNC-7: semantic 50/50, own seeds 9101–9150 50/50, mutants 17+3. UI-1: semantic 33/33, static/demo 5/5, mutants 15+3, UX-R PASS. DEC-94=A merges #16 then #17, followed by one regression of 12 suites.
