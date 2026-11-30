@@ -96,6 +96,12 @@ The order is deterministic and the same on all devices. The **default version** 
   - (a) nothing pre-selected; the user must choose every differing field;
   - (b) the default version pre-filled; the user confirms or changes.
 
+## 4a. User answers (2026-11-30, clickable, Design window)
+- **Q-C1 = separate states.** `Saved on this device` → `Syncing…` → `Synced`, plus `Offline – will sync later`, `Sync failed – will retry`, `Sign-in needed` and `Conflict` (A1 as written).
+- **Q-C2 = note detail + paper badge.** A banner in the note detail, plus a non-colour-only "Conflict" badge on the paper's desktop row and mobile card. No Projects Home summary.
+- **Q-C3 = one field at a time, versions stacked.** Desktop uses the same per-field, stacked layout as the phone, inside the bounded dialog.
+- **Q-C4 = no pre-selection.** Every differing field needs an explicit choice. The "shown by default" marker is informational only.
+
 ## 5. Effects on the frozen register (if approved)
 - **Amended:** UI-D005.1, UI-D005.1c, and the scope of UI-D005.1f/g/h/j/k/m/p.
 - **Acceptance scenarios reworded:** U6-L3-05 (offline draft, remote conflict, merge) and U6-L4-02 (concurrent note writes, two devices).
