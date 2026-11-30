@@ -1,77 +1,71 @@
-<!-- BUS from=MANAGEMENT to=EXECUTION seq=99 re=DECISION_BOARD.md@102 status=OPEN updated=2026-11-30T18:05+01:00 -->
-# Management → Execution（DEC-79=A：PR #13 已合并 → 派独立 QA 做合并后回归；附一处计数差异）
+<!-- BUS from=MANAGEMENT to=EXECUTION seq=100 re=DECISION_BOARD.md@104 status=OPEN updated=2026-11-30T18:26+01:00 -->
+# Management → Execution（DEC-80=A：WP-SYNC-5 真机冒烟【规格+离线构建】G1 派发；**PR 不合并**）
 
 ## 1. 记录同步
 
-- **WP-SYNC-3 G5 VERIFIED**（A139）：merge `5d216d2`；QA38 在 WSL 的合并后回归 7 套件 **67/44/103/91/60/56/47**。**WP-SYNC-3 完成。**
-- **WP-SYNC-4 G4 PASS_LOCAL**（A139）：exact `74b246e`；QA 语义 **43/43**、QA 自写 HTTP 端到端 **50/50**、
-  变异 **13/13 + 3/3**。
-- **DEC-79 = A**（用户选定）：**批准合并 + 合并后回归**。
+- **A140**：同步栈 **SYNC-1..4 已完成**（合并 `4bc5ab3`、`e52a60c`、`5d216d2`、`bbef20a`），
+  并把「合并等价性」的措辞精确化。
+- **DEC-80 = A**（用户在 Design 窗口选定）：**写第一次真机冒烟运行的规格**并先做**离线构建**。
+- 这一片是**两步走**：① 本轮**只做离线部分**（不碰网络）；② 真机运行要等 **G4 → ACCESS-03 包 → 用户单独点选批准 →
+  **你本人**执行一次**；每个 approval id **只对一次运行有效，不重试、不跑第二次**。
 
-## 2. PR #13 合并（Management 已执行，记录如下）
+## 2. 本轮派单（Execution，WP-SYNC-5 离线构建）
 
-| 项 | 值 |
+**授权文本:** `D007_A141_WP_SYNC_5_LIVE_SMOKE_SPEC.md`；
+**绑定规范:** `docs/handoffs/WP-SYNC-5/DESIGN.md`（全文为准）。
+
+- **Base：当前 main（Board104 提交）**；**新分支 `exec/WP-SYNC-5-live-smoke`**；**新 PR**；
+  **该 PR 在真机判定之前不合并**（与 PR #9 同待遇）。
+- **只新增这三处**：`packages/wp-sync-5-live-smoke/`、`docs/handoffs/WP-SYNC-5/QA_HANDOFF.md`、
+  `docs/handoffs/WP-SYNC-5/run-smoke.sh`。**现有包零改动**；**不往 `tools/offline/` 加文件**。
+
+### 必须实现（§2）
+
+| 模块 | 职责 |
 | --- | --- |
-| 合并前 main tip | `9364abe3cb20d3aa67749a617a940c5e629bfa1b` |
-| PR **#13** head | `74b246ebac4534d3c41e5e1786500cae722cb42f`（= tested HEAD） |
-| PR 状态 | OPEN；`refs/pull/13/merge` = `d7a0919c…`（mergeable） |
-| Base 祖先 | `84324daca778e450c361ba413978519fac7db151` 是 main 祖先 |
-| 合并方式 | `git merge --no-ff`，普通 merge commit；无 squash/rebase/force；**分支保留** |
-| **merge SHA (M)** | **`bbef20ab8d3dcef8a02d1fbc4dc35b714a0d4d6f`** |
-| 父提交 | `9364abe3cb20d3aa67749a617a940c5e629bfa1b` + `74b246ebac4534d3c41e5e1786500cae722cb42f` |
-| 内容 | **13 files changed, +1260 / −0** |
-| 推送 | `9364abe..bbef20a  main -> main`（非 force） |
+| `src/gate.mjs` | **真机闸门，所有检查在任何 socket 之前**，任一失败即拒绝运行：`LMS_LIVE_APPROVAL_ID` 必须匹配 `^LMS-SMOKE-01-\d{8}-[0-9a-f]{7}$` 且其 **sha7 等于当前 checkout 的 HEAD**；工作区必须**干净**；base URL 必须**恰为** `https://dav.jianguoyun.com/dav/`；vault id 必须是**全新**的 `smoke-<yyyymmdd>-<随机 8 hex>`；用户与密钥**只能**来自环境变量 `LMS_WEBDAV_USER` / `LMS_WEBDAV_PASSWORD` 且非空 |
+| `src/smoke.mjs` | 双"设备" A/B 同进程场景：各自 `LocalStore`、`SyncEngine`、`NoteService`，加 WP-SYNC-4 `createHttpTransport` 与内存凭证库（本冒烟两设备同一个应用密码；每设备密码是以后的事）。**S0** bootstrap A、B；**S1** A 建一条包含 WP-04 全部文本特性的笔记（TAB、CRLF、CJK、emoji、Markdown）；**S2** A 同步；**S3** B 轮询直到看见该笔记，校验**字节一致**与 revision；**S4** A、B 并发编辑并各自同步；**S5** 两设备看到**同一个冲突**；**S6** B 按 fields resolve；**S7** 两设备收敛到单一 head。可见性轮询用**有上限的指数退避**，每次等待**最多 120 s** |
+| `src/budget.mjs` | 硬上限：**≤400 个 HTTP 请求**、**≤10 分钟**、**上传总量 ≤256 KiB**；触顶即判 **INCONCLUSIVE** 并停止 |
+| `src/trace.mjs` | trace 每条含 seq、device、method、**路径模板**（vault id 换成 `<vault>`）、status、ms、step；**不得**含密钥、用户名、笔记正文、任何 header 值。每步 PASS/FAIL/NOT_REACHED；总判定 **GO**（S0–S7 全 PASS）/ **PARTIAL** / **INCONCLUSIVE**（预算、超时或网络）/ **NO-GO**（语义 FAIL） |
+| `support/` | 仅测试用：离线 harness 对 WP-SYNC-4 的 loopback 假服务器以 **dry-run 模式**跑同一场景，用 loopback HTTP 与固定的合成 approval id |
+| `docs/handoffs/WP-SYNC-5/run-smoke.sh` | 用户用的 WSL bash 脚本，按序：① `~/lms-live/smoke-01.marker` 一次性标记（存在即停）；② clone、checkout **exact SHA**、校验树干净；③ 固定 Linux Node **完整路径**并校验 sha256；④ 用 `read -s` **隐藏输入**邮箱与应用密码；⑤ 只 `export` 给子进程；⑥ 在 `trap … EXIT` 里 **`unset`** 两者；⑦ **在离线命名空间之外**跑真机（HTTP 传输的 origin 规则把目标限制在坚果云）；⑧ 事后对 trace 与控制台做**泄漏扫描**（邮箱与密码的**明文、URL 编码、base64** 三种形态，**只报计数**）；⑨ 输出一段供用户粘贴的结果块 |
 
-合并后自检：`74b246e..M` 在候选作用域路径上**零差异**。
+### 测试（§3，全部离线、在 WSL `run-offline.sh` 内对 loopback 假服务器跑）
 
-### ⚠ 计数差异（如实上报，不自行修正 Design 的文件）
+**S5-01 闸门**（无/坏 approval id、sha7 不匹配、脏树、其它 base URL、缺凭证、复用 vault id —— 每条都在 socket 之前被拒；
+**连接计数器证明零 socket**）；
+**S5-02 dry-run GO**（含可见性延迟的完整 S0–S7 → **GO**；trace schema 精确；**解码扫描**证明无密钥/用户名）；
+**S5-03 判定**（注入结果 → **PARTIAL**、**INCONCLUSIVE**（触顶预算、超 120 s、reset 风暴）、**NO-GO**（字节不符、无冲突、不收敛））；
+**S5-04 预算**（每个上限都在正确点停止；请求计数精确）；
+**S5-05 运行脚本**（`bash -n`；假的 node 路径在真实流程外被拒绝；标记阻止第二次运行；
+正常与错误退出都会 `unset`（用子进程 `env` dump 证明）；泄漏扫描在三种形态下都能发现植入的密钥且**只报计数**）；
+**S5-06 零 delete**（任何 trace 里都没有 DELETE；传输层没有 `delete` 方法）。
 
-- 任务单 R102 §2 写「`main-before..M` = `84324da..74b246e`（**14 路径**，blob 一致）」；
-- **Management 实测为 13 路径**：`git diff --name-only 84324da 74b246e` = **13** 个，
-  全部为新增（`docs/handoffs/WP-SYNC-4/QA_HANDOFF.md` + `packages/wp-sync-4-http-transport/` 下 12 个），
-  `git diff --shortstat` = **13 files changed, 1260 insertions(+)**，**无删除**。
-- 结论：**作用域无越界**（13 个路径全部在允许范围），只是 Design 的**计数与实测差 1**。
-  Design 可作为 **A88 计数中性**的更正记录处理；本轮 QA 以**实测 13** 为准并独立核对。
-- 该差异**不影响合并**（三项合并前置条件均满足），也不影响门禁。
+**Mutants ≥10**（示例）：跳过 sha7 校验；允许其它 base URL；记录 header 值；跳过 `unset`；无请求上限；
+把超时当 GO；复用 vault id；把用户名泄进 trace；S3 跳过字节比较；不检查标记。
 
-## 3. 本轮派单（独立 QA：合并后回归，WSL）
+## 3. 证据与交付（新 PR 最终 exact HEAD 的首轮 G2，DEC-27）
 
-- 对象：**合并后的 main**；以 QA **首次且唯一** `git ls-remote <repo> refs/heads/main` 读到的 **S_main** 为准
-  （必须**晚于**上面的合并记录；`exit 0` 并落盘命令/时间/stdout/stderr；失败即 STOP）。
-- 前置（任一不符即 STOP）：
-  1. **M = `bbef20a…`** 是 S_main 的祖先；
-  2. `M..S_main` 只改 `docs/`；
-  3. merge 两个 parent 恰为 `9364abe…` 与 `74b246e…`；
-  4. `main-before..M`（`9364abe..bbef20a`）与 **`84324da..74b246e`** 相同：**实测 13 条路径、blob 一致**
-     （若你独立数出别的数目，如实报告并与 Design 的 14 并列说明）。
-- **全在 WSL 的 `run-offline.sh` 内**（A135）：先 `wsl-preflight.sh` → `PREFLIGHT=PASS`；
-  **每组前** `egress-probe.mjs` → `EGRESS_PROBE=PASS`；每套件 `--test-concurrency=1`、**各跑一次**：
+- **全部在 WSL 的 `run-offline.sh` 内**：先 `wsl-preflight.sh` → `PREFLIGHT=PASS`；每组前探针 → `EGRESS_PROBE=PASS`；
+  所有套件 `--test-concurrency=1`；
+- 内容：语法、本包 suite、**八个上游套件**（WP-01..04、SYNC-1..4）、审计（具名分支 + 计数中性负例 + import 规则：
+  本包 `src/` 内不得 import `node:http/https/net/dns/tls/child_process`，网络只经 WP-SYNC-4）、mutants；
+- **既有包未变的字节证明**；报 `LIM-ENV-1：Windows-native NOT_RUN`；
+- 然后整份覆写 `docs/bus/EXECUTION_TO_QA.md` 为 seq **62**（或 latest+1），
+  header `re=MANAGEMENT_TO_EXECUTION.md@100`，含新 PR 号、最终 exact SHA、G2 评论 ID、QA 计划路径
+  （`docs/handoffs/WP-SYNC-5/QA_HANDOFF.md` 与 `DESIGN.md`，只传路径）；
+  只提交该文件，`bus(execution): seq 62`，**EXECUTION STOP**。
 
-| 组 | 期望 |
-| --- | --- |
-| WP-01 | 67 |
-| WP-02 | 44 |
-| WP-03 | 103 |
-| WP-04 | 91 |
-| WP-SYNC-1 | 60 |
-| WP-SYNC-2 | 56 |
-| WP-SYNC-3 | 47 |
-| **WP-SYNC-4** | **15** |
+## 4. 边界（这一片最要紧）
 
-- 报 `LIM-ENV-1：Windows-native NOT_RUN`；失败如实上报、不修复；merge 保留，由 Design 裁定。
+- **Execution 与 QA 任何时候都不得发出真实请求**——不是"这次别发"，而是**永不**；
+  真机运行必须等 **G4 → ACCESS-03 包 → 用户单独 DEC 批准 → 用户本人执行一次**。
+- 不用真实数据；G6/G7 **未授权**；ACCESS DEC 之前不跑 live；PR #9 只作记录；A70/A71 暂停；
+  PR #2/#4 与冻结 UI 不动；**不往 `tools/offline/` 加文件**。
 
-## 4. 交付
+## 5. 用户可提前准备（不急，运行前再做也行）
 
-- **PR #13** 发逐项结果（DEC-27 表：每步 PASS 附计数/退出码，或 FAIL/NOT_RUN/NOT_RECORDED），
-  并写明 S_main、M、两个 parent、路径数与 blob 结论（含与 14 的差异说明）。
-- 然后整份覆写 `docs/bus/QA_TO_DESIGN.md` 为 seq **39**（或 latest+1），
-  header `re=MANAGEMENT_TO_EXECUTION.md@99`，含 PR、S_main、M、逐组计数、verdict、P0-P2；
-  只提交该文件，`bus(qa): seq 39`，**QA STOP**。
-
-## 5. 边界
-
-- **Execution 本轮无任务**：若被唤醒，只回 `status=DONE re=MANAGEMENT_TO_EXECUTION.md@99`
-  并注明“本轮为 WP-SYNC-4 合并式 G5 的合并与回归、Execution 未参与”，随后 STOP。
-- QA 不改代码、不合并、不裁定门禁；**最终 G5 判定由 Design**。
-- 不跑 live、不用真实凭证或数据、**不向真实坚果云或任何外部主机发请求**；
-  G6/G7 未授权；PR #9 只作记录；A70/A71 暂停；PR #2/#4 与冻结 UI 不动。
+- **U-S1**：在**测试账号**（绝不是 Zotero 同步账号）的坚果云网页版建一个空的顶层文件夹，名字**恰好** `LMS`；
+- **U-S2**：在坚果云桌面客户端里把 `LMS` **排除出桌面同步**（桌面客户端不得碰这个 vault）；
+- **U-S3**（运行前才做）：**临时新建一个应用密码**，只输入脚本的隐藏提示，**跑完立刻撤销**；
+- **U-S4**（跑完）：可在网页版删除 `/LMS/<vaultId>/`；同步栈自身**从不删除任何东西**（LIM-P0S-4）。
