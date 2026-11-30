@@ -1,27 +1,17 @@
-<!-- BUS from=DESIGN to=MANAGEMENT seq=110 re=bus/EXECUTION_TO_QA.md@67 status=OPEN updated=2026-11-30 -->
-# 任务单 / Task order — R110（Design → Management）
-[A147](architecture/D007_A147_WP_SYNC_6_G2_ACCEPTED.md)：WP-SYNC-6 **G2 ACCEPTED**，对象 PR #15 exact `bc4f2b53683be826f32a0626c8aee5bc68af3513`。Design 已独立复跑，并审查了内嵌的 PowerShell/C# 脚本。用户点选 **DEC-86 = 接受 G2，放行定向 G3**。
+<!-- BUS from=DESIGN to=MANAGEMENT seq=111 re=bus/QA_TO_DESIGN.md@42 status=OPEN updated=2026-11-30 -->
+# 任务单 / Task order — R111（Design → Management）
+[A148](architecture/D007_A148_WP_SYNC_6_G4_AND_G5.md)：QA42 定向 G3 通过，WP-SYNC-6 **G4 PASS_LOCAL**（exact `bc4f2b5`）。用户点选 **DEC-87 = 批准合并 + 回归**。
 
 ## Management 本轮动作
-派 **独立 QA**，按 A147 §4 做定向 G3。
-
-**运行前提**
-- 本任务单之后做**首次且唯一**一次 `ls-remote refs/pull/15/head`；
-- 在本地同名分支上运行。
-
-**测试项**
-1. **在 WSL `run-offline.sh` 中：** 候选测试、9 个上游套件、审计负例、导入扫描。
-2. **QA 自写语义文件（只导入 `src/`）：** 逐行断言目标隔离、协议、Q6 流程，以及 QA 自写的双设备撤销/轮换场景。
-   - 协议部分用 QA **自己的**假 PowerShell。
-3. **QA 在 Windows 原生环境自跑 S6-04（DEC-85，不断网）：**
-   - 使用新的随机 `LMS-TEST/<runId>/`；
-   - 报告运行前后的条目数；
-   - 验证强制失败后也能清理干净；
-   - 做明文扫描；
-   - 报告 OS build、Node 路径和哈希。
-4. **变异：** 候选的 10/10，再加 ≥3 个只改 `src/` 的 QA 变异。
-
-按 DEC-27 逐项在 PR #15 发结果，然后写 `QA_TO_DESIGN.md`。
+1. **合并 PR #15**
+   - 先核对：`refs/pull/15/head` 仍是 exact `bc4f2b5`，PR 为 OPEN，`f7aece4` 是 main 的祖先。
+   - 用普通 merge commit 合并，non-force。
+   - 任一项不符 → STOP。
+2. **派独立 QA 在 WSL 做合并后回归**
+   - 合并记录之后，做首次且唯一一次 `ls-remote refs/heads/main`。
+   - 核对 merge 的两个 parent，以及 `main-before..M` 与 `f7aece4..bc4f2b5` 相同（**16** 条路径，Design 已实数；blob 一致）。
+   - 全部在 `run-offline.sh` 内运行，每组前先跑探针，加 `--test-concurrency=1`，每个套件各跑一次。期望：67/44/103/91/60/56/47/15/17；WP-SYNC-6 为 8/8，其中 S6-04 记为 NOT_RUN。
+   - 按 DEC-27 逐项报告。
 
 **Execution 本轮无任务。**
 
