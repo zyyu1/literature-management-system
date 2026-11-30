@@ -1,5 +1,7 @@
 # D007 — Architecture and Deployment Governance (D007-A33 / D007-A38 G4 partial)
 
+**D007-A156 WP-SYNC-7 G2 ACCEPTED — 2026-11-30:** [A156](D007_A156_WP_SYNC_7_G2_ACCEPTED.md): PR #16 exact `224b0dfc485233d81c74ce89059f8b2950cd7b85`: 10/10 (S7-01..09), seeds 7001–7100 100/100, upstream 10 suites, audit 6 negatives, mutants 17/17, parity table present; Design re-ran and matched. DEC-92=A releases G3; UI-1 starts in Execution.
+
 **D007-A155 WP-SYNC-7 AMENDMENT 2 — 2026-11-30:** [A155](D007_A155_WP_SYNC_7_AMENDMENT_2.md): Execution72 STOP was correct — a single version with U+0001 fields escapes to 295,121 B. Note-body routes now have a derived cap of 307,200 B (6 × 49,152 + bounded metadata); other routes stay at 256 KiB; new test S7-09; LIM-WP04-RESP-1 recorded. Re-dispatched.
 
 **D007-A154 WP-SYNC-7 / UI-1 AMENDMENT 1 — 2026-11-30:** [A154](D007_A154_WP_SYNC_7_AMENDMENT_1.md): Execution71 STOP was correct on two points: `thisDevice` breaks cross-device equality, and a full 5×48 KiB conflict GET is 296,598 B, over the 262,144 B cap. Fix: equality ignores `thisDevice` (asserted per server); the conflict GET becomes a digest summary plus a per-version route (≤64 versions); UI-1 follows. Re-dispatched.
