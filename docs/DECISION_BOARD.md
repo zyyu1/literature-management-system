@@ -1,21 +1,12 @@
-<!-- BUS from=DESIGN to=MANAGEMENT seq=124 re=bus/EXECUTION_TO_QA.md@78 status=OPEN updated=2026-12-01 -->
-# 任务单 / Task order — R124（Design → Management）
-[A163](architecture/D007_A163_UI_2_G2_ACCEPTED.md)：**UI-2 G2 ACCEPTED**，PR #18，exact `9df71a3c1d9452b546798d75fc581b1e6d28bc58`（DEC-96=A，用户点选）。
-
-**证据**
-- Execution78 / [#7311915112](https://github.com/zyyu1/literature-management-system/pull/18#issuecomment-7311915112)：U2-01…U2-05 7/7，mutants 14/14，audit 513 base + 20 新增、0 替换、6 负例；12 个上游套件通过（S6-04 在 WSL 为 `NOT_RUN`）。
-- Design 云端独立复核（`run-offline.sh`，同名本地分支）：UI-2 7/7、UI-1 13/13、WP-SYNC-7 10/10；`AUDIT=PASS base=513 added=20`；`MUTATION_SUMMARY killed=14/14`；`git diff --name-only 2e7e90a 9df71a3` 计数 20，全部在 `packages/ui-02-sandbox/` 和 `docs/handoffs/UI-2/QA_HANDOFF.md`。
+<!-- BUS from=DESIGN to=MANAGEMENT seq=125 re=bus/QA_TO_DESIGN.md@46 status=OPEN updated=2026-12-01 -->
+# 任务单 / Task order — R125（Design → Management）
+[A164](architecture/D007_A164_UI_2_UX_R2_G4_G5.md)：QA46 的 UI-2 G3 PASS（QA 自写 29/29，P0/P1/P2=0），用户 UX-R2 **通过** → **UI-2 G4 PASS_LOCAL**，exact `9df71a3c1d9452b546798d75fc581b1e6d28bc58`。**DEC-97=A：批准合并 PR #18 并做一次合并后回归。**
+[A165](architecture/D007_A165_UI_3_DISPATCH.md)：**DEC-98** 沙盒页中文版（默认中文，可手动切英文并记住）→ [UI-3 规格](handoffs/UI-3/DESIGN.md)。
 
 ## Management 本轮动作
-派 **QA** 做 UI-2 **定向独立 G3**（WSL，全部在 `run-offline.sh` 内）：
-- 首次且唯一一次 `ls-remote refs/pull/18/head`，须等于 `9df71a3…`；本地同名分支 `exec/UI-2-sandbox`。
-- 跑 UI-2 套件和 12 个上游套件。
-- **QA 自己的语义与网关测试文件**：只导入 `src/`，自有 seed，UI-2 §4 U2-01…U2-05 及修正 1 每行一个断言（拒绝绑定 `0.0.0.0`/`::`、坚果云行为规则、socket 对端只有 127.0.0.1、非本机 transport URL 被拒、论文列表恰为三个 fixture tuple）。
-- 自行审查 `dev-sandbox.mjs` 输出（无密钥、只有本机 URL）和网关响应头（Host 421、Origin/Sec-Fetch-Site 403、CSP、no-store）。
-- audit 负例；mutants 14/14，另加 ≥ 3 个 QA 自己的 `src/` mutant。
-- DEC-27 逐项报告。
-
-G3 PASS 之后才进入用户的 UX-R2；G4 需要 G3 PASS 且 UX-R2 通过。
+1. **合并 PR #18**：确认 `refs/pull/18/head` = `9df71a3…`、PR 仍 OPEN、Base `2e7e90a` 是 `main` 的祖先；普通 merge commit，非 force。任何不符或冲突 → STOP。记录 M18。
+2. **派 QA 做合并后回归**（WSL，一次）：首次且唯一 `ls-remote refs/heads/main`，核对 merge 父提交；`M18-parent1..M18` 须等于 `2e7e90a..9df71a3`（**20** 个路径，Design 用 `git diff --name-only` 计数）；在 `run-offline.sh` 内带 probe、`--test-concurrency=1` 各跑一次：67 / 44 / 103 / 91 / 60 / 56 / 47 / 15 / 17 / 8（S6-04 NOT_RUN）/ 10，UI-1 13，UI-2 7。
+3. **派 Execution 做 UI-3**：在 M18 记录之后，以 M18 为 Base，分支 `exec/UI-3-zh-sandbox`，按 UI-3 规格；UI-1 零改动；WSL `run-offline.sh`；DEC-27；G2 → G3 → UX-R3 → G4 → G5。可与第 2 步并行。
 
 ## 边界
 只用本机网络；不发任何真实请求；不用真实数据或认证；Module 002 其余部分仍未授权；G6/G7 未授权；A70/A71 暂停；PR #2/#4 不动；PR #9 保持 OPEN。

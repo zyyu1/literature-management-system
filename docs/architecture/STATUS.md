@@ -1,5 +1,7 @@
 # D007 — Architecture and Deployment Governance (D007-A33 / D007-A38 G4 partial)
 
+**D007-A164/A165 UI-2 G4 + G5; UI-3 — 2026-12-01:** [A164](D007_A164_UI_2_UX_R2_G4_G5.md): QA46 G3 PASS (29/29, 0 issues), user UX-R2 PASS → UI-2 G4 PASS_LOCAL at `9df71a3`; DEC-97=A merge PR #18 + post-merge regression (20 paths, counted). [A165](D007_A165_UI_3_DISPATCH.md): DEC-98 Chinese sandbox page, default zh-CN with manual English switch; starts on M18.
+
 **D007-A163 UI-2 G2 ACCEPTED — 2026-12-01:** [A163](D007_A163_UI_2_G2_ACCEPTED.md): PR #18 at exact `9df71a3`: 7/7, mutants 14/14, audit 513+20; Design re-run matches. DEC-96=A, targeted G3 released; UX-R2 after G3.
 
 **D007-A162 UI-2 AMENDMENT 1 — 2026-12-01:** [A162](D007_A162_UI_2_AMENDMENT_1.md): Execution77 STOP was correct. The WP-SYNC-4 fake WebDAV is guarded test support and cannot be reached by a browser, and XFAKE003/004 are not owner tuples. UI-2 now gets its own loopback-only WebDAV front over MockNutstore (the manual run happens outside the namespace, all tests inside it) and uses the three fixture papers. Re-dispatched.
