@@ -10,6 +10,7 @@
 
 - **UI-AMEND-01 APPROVED (2026-11-30, DEC-89):** note conflict UI for the per-device sync model. See [UI_AMEND_01_APPROVED.md](UI_AMEND_01_APPROVED.md). It amends UI-D005.1 and 1c, and narrows the scope of 1f/g/h/j/k/m/p. Implementation is NOT AUTHORIZED.
 - **UI-1 implementation slice AUTHORIZED (2026-11-30, DEC-91, A153):** only the UI-AMEND-01 conflict pieces (status label, banner, badge, conflict dialog, demo host page). The rest of Module 002 stays NOT AUTHORIZED.
+- **UI-AMEND-02 DRAFT (2026-12-01, DEC-99, A166):** whole-system Chinese UI, default zh-CN with an English switch. See [UI_AMEND_02_CHINESE_UI_DRAFT.md](UI_AMEND_02_CHINESE_UI_DRAFT.md). Not in force until approved.
 
 ## Design decisions
 
