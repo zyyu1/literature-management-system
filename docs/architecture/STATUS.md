@@ -1,5 +1,7 @@
 # D007 — Architecture and Deployment Governance (D007-A33 / D007-A38 G4 partial)
 
+**D007-A163 UI-2 G2 ACCEPTED — 2026-12-01:** [A163](D007_A163_UI_2_G2_ACCEPTED.md): PR #18 at exact `9df71a3`: 7/7, mutants 14/14, audit 513+20; Design re-run matches. DEC-96=A, targeted G3 released; UX-R2 after G3.
+
 **D007-A162 UI-2 AMENDMENT 1 — 2026-12-01:** [A162](D007_A162_UI_2_AMENDMENT_1.md): Execution77 STOP was correct. The WP-SYNC-4 fake WebDAV is guarded test support and cannot be reached by a browser, and XFAKE003/004 are not owner tuples. UI-2 now gets its own loopback-only WebDAV front over MockNutstore (the manual run happens outside the namespace, all tests inside it) and uses the three fixture papers. Re-dispatched.
 
 **D007-A161 UI-2 DISPATCHED — 2026-11-30:** [A161](D007_A161_UI_2_DISPATCH.md): DEC-95. Multi-device local dev sandbox: per-device same-origin loopback gateway (dev shim) in front of the real WP-SYNC-7 server; UI-1 components unchanged; DEV panel to create conflicts; UX-R2 with two browser windows ([spec](../handoffs/UI-2/DESIGN.md)).
