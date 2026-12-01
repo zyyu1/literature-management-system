@@ -1,0 +1,36 @@
+:root { color-scheme: light; font-family: system-ui, sans-serif; color: #172331; background: #f2f6fa; }
+* { box-sizing: border-box; }
+body { margin: 0; }
+body > header { padding: 1.25rem max(1rem, calc((100% - 68rem) / 2)); background: #fff; border-top: 8px solid #225b8a; }
+header[data-color="green"] { border-color: #157352; }
+header[data-color="purple"] { border-color: #6449a0; }
+h1, h2, p { margin: 0 0 .65rem; }
+h1 { font-size: 1.65rem; }
+h2 { font-size: 1.2rem; }
+main { display: grid; gap: 1rem; grid-template-columns: minmax(13rem, 1fr) minmax(0, 2fr); max-width: 70rem; margin: auto; padding: 1rem; }
+nav, main > section { background: white; padding: 1rem; border: 1px solid #c9d4df; border-radius: .65rem; }
+#dev { grid-column: 1 / -1; }
+ul { padding: 0; list-style: none; }
+li { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; margin-block: .45rem; }
+button, select { font: inherit; min-height: 2.75rem; border: 1px solid #56748e; border-radius: .35rem; padding: .45rem .7rem; color: #172331; background: #fff; }
+button:not([disabled]) { cursor: pointer; }
+button[aria-pressed="true"], button:hover:not([disabled]) { background: #e0edf7; }
+:focus-visible { outline: 3px solid #225b8a; outline-offset: 3px; }
+.note-header, .controls, .dialog-footer { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem; }
+.note-header { justify-content: space-between; }
+.controls { margin-top: .75rem; }
+dl { margin-bottom: 0; }
+dt { font-weight: 650; }
+dd { margin: 0 0 .7rem; min-height: 1rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+lms-conflict-banner { display: block; padding: .85rem; margin: .65rem 0; border: 1px solid #ae7333; background: #fff4e5; }
+[hidden] { display: none !important; }
+.status-icon { margin-right: .4rem; }
+.conflict-dialog { width: min(94vw, 58rem); max-height: min(92dvh, var(--visible-height, 100dvh)); padding: 0; border: 1px solid #56748e; border-radius: .6rem; }
+.conflict-dialog::backdrop { background: #14283c99; }
+.dialog-pane { display: flex; flex-direction: column; max-height: min(90dvh, var(--visible-height, 100dvh)); }
+.dialog-header, .dialog-content, .dialog-footer { padding: .8rem 1rem; }
+.dialog-content { overflow: auto; }
+.dialog-footer { border-top: 1px solid #c9d4df; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+textarea { width: 100%; }
+@media (max-width: 42rem) { main { grid-template-columns: 1fr; } }
