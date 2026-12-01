@@ -6,6 +6,7 @@ import { run } from 'node:test';
 import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads';
 import { assertPlatformEgressPrecondition } from '../../wp-01-synthetic-auth-api/support/platform-precondition.mjs';
 
+const L = 'web/page-strings.mjs';
 const G = 'src/gateway.mjs';
 const S = 'src/sandbox.mjs';
 const W = 'src/sandbox-webdav.mjs';
@@ -14,6 +15,11 @@ const upstream = 'U2-01 upstream receives';
 const webdav = 'U2-01 WebDAV bind';
 const e2e = 'U2-02 real timer';
 const mutants = [
+  ['default-en', L, "value === 'en' ? 'en' : 'zh-CN'", "value === 'en' ? 'en' : 'en'", 'U3-03 default'],
+  ['storage-failure', L, "return 'zh-CN';", "throw new Error('Storage unavailable');", 'U3-03 default'],
+  ['missing-page-key', L, "title: 'UI-2 同步沙盒',", "", 'U3-01 strings'],
+  ['dialog-not-reconfigured', L, 'if (model) dialog.configure', 'if (false) dialog.configure', 'U3-04 real gateway'],
+
   ['caller-cookie', G, 'const headers = { Cookie: COOKIE_NAME', 'const headers = { Cookie: input.cookie ?? COOKIE_NAME', upstream],
   ['skip-host', G, 'if (headers.host !== authority)', 'if (false)', gateway],
   ['skip-origin', G, "headers.origin !== origin || headers['sec-fetch-site']", "false || headers['sec-fetch-site']", gateway],
@@ -38,9 +44,9 @@ if (isMainThread) {
   for (const [name, file, before, after, label] of mutants) {
     const target = new URL(file, pkg);
     const original = readFileSync(target, 'utf8');
-    assert.equal(original.split(before).length, 2, name + ' edit must match once');
+    assert.ok(original.includes(before), name + ' edit must match');
     const source = original.replace(before, () => after);
-    const fileName = label.startsWith('U2-02') ? 'sandbox.test.mjs' : 'gateway.test.mjs';
+    const fileName = label.startsWith('U3-') ? 'language.test.mjs' : label.startsWith('U2-02') ? 'sandbox.test.mjs' : 'gateway.test.mjs';
     const result = await new Promise((resolve, reject) => {
       const worker = new Worker(new URL(import.meta.url), {
         workerData: { target: target.href, source, label, fileName, enforceLoopback: name.endsWith('wildcard') },

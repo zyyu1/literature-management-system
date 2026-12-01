@@ -27,6 +27,9 @@ function safePath(path) {
 }
 
 const assets = new Map([
+  ['/page-strings.mjs', ['web', 'page-strings.mjs', 'text/javascript']],
+  ['/ui-01-note-conflict/src/i18n/en.mjs', ['ui1', 'i18n/en.mjs', 'text/javascript']],
+  ['/ui-01-note-conflict/src/i18n/zh-CN.mjs', ['ui1', 'i18n/zh-CN.mjs', 'text/javascript']],
   ['/', ['web', 'index.html', 'text/html']],
   ['/app.mjs', ['web', 'app.mjs', 'text/javascript']],
   ['/styles.css', ['web', 'styles.css', 'text/css']],
