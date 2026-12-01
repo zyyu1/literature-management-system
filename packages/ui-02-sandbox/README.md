@@ -21,3 +21,16 @@ Add a trailing 3 to open a third device. Open Device A and Device B from the ter
 The fixture list contains user/fakeLib01/XFAKE001, group/fakeLib02/XFAKE001 and user/fakeLib01/XFAKE002. The transport requires the exact sandbox WebDAV URL on 127.0.0.1. The WebDAV frontend rejects and counts DELETE. Synthetic credentials are generated on startup and are kept in memory.
 
 All automated verification runs in the certified WSL offline wrapper. It includes U2-01 through U2-05, the startup and SIGINT check, scope and import auditing, mutations, and the upstream suites. The browser checklist above is the manual UX-R2 gate in ordinary WSL.
+
+## 语言切换
+
+首次打开默认中文。头部的语言选择可切换中文和 English，冲突对话框打开时也会立即更新语言并保留已有选择。仅语言偏好保存在 localStorage 的 lms.ui.lang 中，存储不可用时使用中文。
+
+## Windows checkout
+
+在专用的干净 checkout 中使用 LF 行尾。先用 git status 确认需要保留的修改已经提交，再执行下面的重新检出命令。
+
+    git config core.autocrlf false
+    git restore --source=HEAD --worktree -- docs/handoffs/WP-01/fixtures/wp01.v1.json docs/handoffs/WP-02/fixtures/wp02.v1.json
+
+然后在普通 WSL 中运行手动沙盒命令。浏览器测试仍按 UX-R3 检查中文默认值、切换、重新加载后的记忆、打开中的冲突对话框，以及手机和桌面宽度。
