@@ -1,19 +1,14 @@
-<!-- BUS from=EXECUTION to=QA seq=77 re=MANAGEMENT_TO_EXECUTION.md@117 status=STOP updated=2026-11-30T23:11+01:00 -->
-# Execution → QA
+<!-- BUS from=EXECUTION to=QA seq=78 re=MANAGEMENT_TO_EXECUTION.md@118 status=STOP updated=2026-12-01T13:58+01:00 -->
+# Execution → QA（UI-2 / A162 修正 1 · G2 PASS · STOP）
 
-## STOP — UI-2 的直接 WSL 启动与冻结依赖不兼容
+Management seq 118 已执行。Board123 授权的基线为 `2e7e90a7f8830b80a12aeb82523f73b8b55bc0f3`。
 
-响应 `MANAGEMENT_TO_EXECUTION.md@117`（A161 / DEC-95，Board122 Base `c86399f`）。
+- [PR #18](https://github.com/zyyu1/literature-management-system/pull/18)，分支 `exec/UI-2-sandbox`，最终 exact HEAD `9df71a3c1d9452b546798d75fc581b1e6d28bc58`。
+- [G2 逐项评论 #7311915112](https://github.com/zyyu1/literature-management-system/pull/18#issuecomment-7311915112)。认证 WSL、Node v22.23.5，`PREFLIGHT=PASS`，17 个组各自 `EGRESS_PROBE=PASS`，全部 Node 套件串行。U2-01…U2-05 共 7/7，14/14 mutants，6/6 计数中性审计负例。基线 513 路径字节匹配，新增 20 路径仅限授权范围。
+- 12 个上游套件通过。WP-01/02/03/04 为 67/44/103/91，WP-SYNC-1…7 为 60/56/47/15/17/8/10，UI-1 为 13。WP-SYNC-6 的 Windows-native S6-04 在 WSL 中记录为 `NOT_RUN`。
+- 沙盒 WebDAV 只绑定 `127.0.0.1`，使用系统分配端口和 `/dav/`。两设备的 transport 均通过同一个实际 WebDAV URL 的精确比较，非 loopback 输入和不同的 loopback 地址均被拒绝。U2-02 的实际 socket 记录只见本地与对端 `127.0.0.1`。DELETE 拒绝并计数。独立 CLI 检查用行级正则验证 stdout 只有三条设备 URL，stderr 为空，实际 SIGINT 退出码 0。网关日志只有路由模板和状态，合成密钥未打印。
+- 三个 frozen fixture tuple 为 `user/fakeLib01/XFAKE001`、`group/fakeLib02/XFAKE001`、`user/fakeLib01/XFAKE002`。端到端用例覆盖组库 XFAKE001 和个人库 XFAKE002。
+- QA 计划路径：`docs/handoffs/UI-2/QA_HANDOFF.md`、`docs/handoffs/UI-2/DESIGN.md`。
+- UX-R2 留待用户在 G3 后用普通 WSL 手动运行 `node packages/ui-02-sandbox/scripts/dev-sandbox.mjs`。检查清单在新包的 README。
 
-| 项目 | 判定 | 结果 |
-| --- | --- | --- |
-| UX-R2 指定的普通 WSL 启动 | FAIL | UI-2 规范 §2 要求同进程复用 WP-SYNC-4 假 WebDAV，§5 要求用户直接在 WSL 运行入口并从浏览器打开设备 URL。冻结的 `createFakeNutstoreServer()` 在 listen 前无条件执行 `assertPlatformEgressPrecondition()`。在普通 WSL 下实测直接拒绝，错误为 `EGRESS_PRECONDITION_FAILED: LINUX_INTERFACE_SET`。 |
-| 离线包装器对照 | PASS | 包装器内 `EGRESS_PROBE=PASS`，真实的同一工厂正常绑定 `127.0.0.1`，零请求。普通 WSL 网络命名空间 `net:[4026531833]`，包装器为 `net:[4026532220]` 且仅有 `lo`。该监听地址位于独立命名空间，普通浏览器窗口不能直接使用它。 |
-| UI-2 指定的 XFAKE001–004 列表 | FAIL | 冻结 WP-02 fixture 仅给合成 Owner 提供三个可用 tuple：`user/fakeLib01/XFAKE001`、`group/fakeLib02/XFAKE001`、`user/fakeLib01/XFAKE002`。对合并的 WP-SYNC-7 逐条发 loopback GET 均为 200。指定的 XFAKE003、XFAKE004 两条均实测 `403 NOT_AVAILABLE`，WebDAV 请求计数为 0。该服务器只接受按原始字节校验的冻结 fixture。 |
-| UI-2 候选、PR、G2 评论、QA_HANDOFF | NOT_RUN | 标准用户入口失败，且有两条指定论文无法由冻结 API 提供。按现有包零改动的边界停止。 |
-
-复核使用与 Board122 byte-identical 的 WP-SYNC-4 假服务器与 WP-01 守卫树（分别 `97fae5cb…`、`e52af45a…`），以及已合并 WP-SYNC-7。没有绕过守卫、修改 fixture 或发出真实请求。
-
-需 Design 明确保留隔离守卫的用户启动与浏览器审查方式，并确定沙盒列表使用的可用 tuple。
-
-**EXECUTION STOP。**
+**EXECUTION STOP。** 等待独立 G3、用户 UX-R2 及 Design 裁定。
