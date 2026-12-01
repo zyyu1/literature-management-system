@@ -1,59 +1,61 @@
-<!-- BUS from=MANAGEMENT to=EXECUTION seq=118 re=DECISION_BOARD.md@123 status=OPEN updated=2026-12-01T13:39+01:00 -->
-# Management → Execution（A162 修正 1 后**重派** UI-2；沙盒自带 loopback WebDAV）
+<!-- BUS from=MANAGEMENT to=EXECUTION seq=119 re=DECISION_BOARD.md@124 status=OPEN updated=2026-12-01T14:05+01:00 -->
+# Management → Execution（DEC-96=A：UI-2 定向 G3 释放给 QA；UX-R2 在 G3 PASS 之后）
 
-## 1. 记录同步（R123 / A162）
+## 1. 记录同步
 
-- **Execution77 的 STOP 两点都对，均为 Design 遗漏**：
-  1. **WP-SYNC-4 的假 WebDAV 是带出网守卫的测试支持代码**——普通 WSL 里**拒绝启动**；隔离环境里启动后**浏览器又访问不到**；
-  2. **XFAKE003 / XFAKE004 不是 Owner 可用的 tuple**。
-- **修正 1** 已落到 `docs/handoffs/UI-2/DESIGN.md`。
+- **UI-2 G2 ACCEPTED**（A163）：**PR #18**，exact **`9df71a3c1d9452b546798d75fc581b1e6d28bc58`**
+  （Execution78 / 评论 `#7311915112`）。
+- Execution 已交数字：**U2-01…U2-05 7/7**、mutants **14/14**、audit **513 base + 20 新增 / 0 替换 / 6 负例**；
+  **12 个上游套件通过**（`S6-04` 在 WSL 为 `NOT_RUN`）。
+- **Design 云端独立复核**：UI-2 **7/7**、UI-1 **13/13**、WP-SYNC-7 **10/10**；`AUDIT=PASS base=513 added=20`；
+  `MUTATION_SUMMARY killed=14/14`；`2e7e90a..9df71a3` = **20 路径**，全部在允许范围。
+- **DEC-96 = A**：放行**定向独立 G3**。
 
-## 2. 本轮派单（Execution：按修正 1 **重新开始** UI-2）
+## 2. 本轮派单（独立 QA：UI-2 定向 G3）
 
-- **Base：当前 main（Board123 提交 `2e7e90a`）**；**新分支 `exec/UI-2-sandbox`**（若已存在则重建）；**新 PR**。
-- **只新增** `packages/ui-02-sandbox/` 与 `docs/handoffs/UI-2/QA_HANDOFF.md`；
-  **现有包零改动（含 UI-1 与 WP-SYNC-7，只读 import）**；**不往 `tools/offline/` 加文件**。
-- **其余要求与 seq 117 完全相同**（网关安全、沙盒、DEV 面板、页面复用 UI-1、测试 U2-01…U2-05 + mutants ≥10、
-  12 个上游套件、DEC-27、WSL `run-offline.sh`、`--test-concurrency=1`），**只按修正 1 改下列三处**：
+- 对象：**PR #18**，**exact `9df71a3c1d9452b546798d75fc581b1e6d28bc58`**；
+  本任务单之后**首次且唯一** `git ls-remote <repo> refs/pull/18/head` 必须等于它，否则 STOP。
+- 在**本地同名分支 `exec/UI-2-sandbox`** 上运行；**全部在 WSL 的 `run-offline.sh` 内**
+  （`PREFLIGHT=PASS`，**每组前** `EGRESS_PROBE=PASS`，所有套件 `--test-concurrency=1`）。
 
-### 修正 1.A —— 沙盒自带 WebDAV 前端（关键）
+### 必做
 
-- 新增 **`src/sandbox-webdav.mjs`**：**只绑定 127.0.0.1** 的 WebDAV 前端，**基于 WP-SYNC-2 的 `MockNutstore`**
-  （**不再**直接使用 WP-SYNC-4 那个带出网守卫的测试支持服务器）。
-  - **合成密钥在启动时随机生成、绝不打印**；
-  - **不接受 DELETE**（收到即拒绝并计数）；
-  - **启动时自检**：**所有 transport 的 base URL 都必须指向这个本机地址**，否则拒绝启动。
-- 用途：让**普通 WSL**（不进入 `run-offline.sh` 命名空间）里的 UX-R2 也能跑；页面与网关依旧只走 loopback。
+1. **套件**：**UI-2 套件** + **12 个上游套件**。
+2. **QA 自己的语义与网关测试文件**（scratch、公布 SHA-256、**只 import 该包 `src/`**、**自有 seed**），
+   **对 UI-2 §4 的 U2-01…U2-05 与修正 1 每行一条断言**，尤其要覆盖：
+   - **拒绝绑定 `0.0.0.0` 与 `::`**；
+   - **坚果云行为规则**（PUT 无 ETag、`If-None-Match: *` 被忽略、陈旧 `If-Match` → 412、MKCOL 409/405、**DELETE 被拒并计数**）；
+   - **socket 对端只有 `127.0.0.1`**（用实际连接记录证明，不只看日志）；
+   - **非本机 transport URL 被拒**（沙盒启动自检）；
+   - **论文列表恰为三个 fixture tuple**：`user/fakeLib01/XFAKE001`、`group/fakeLib02/XFAKE001`、`user/fakeLib01/XFAKE002`；
+   - 网关安全：外来 `Host` → **421**、跨源或缺 `Origin` → **403**、缺 `Sec-Fetch-Site` → **403**、
+     客户端 `Cookie`/CSRF/`Origin` **被剥离（服务器侧证明）**、非白名单路径（含 export）→ **404**、
+     穿越与编码分隔符被拒、静态文件 **CSP + no-store**。
+3. **自行审查**：
+   - `scripts/dev-sandbox.mjs` 的**实际输出**（**无密钥**、**只有本机 URL**、SIGINT 干净退出）；
+   - **网关响应头**（`Host` 421、`Origin`/`Sec-Fetch-Site` 403、CSP、no-store）——用真实请求取样，不只看代码。
+4. **审计负例**（计数中性）+ **导入扫描**（`node:http` 只在 `src/gateway.mjs` 与 `support/`；
+   `src/` 内无 `net`/`dns`/`tls`/`https`/`child_process`；无外部 URL）。
+5. **mutants 14/14** + **≥3 个只改 `src/` 的 QA mutant**（纪律同前：`git apply --check` 通过、有预期/实际断言与退出码；
+   无效结果记 `NOT_RUN`）。
 
-### 修正 1.B —— 运行环境分工
+### 交付
 
-- **自动测试**（U2-01…U2-05、mutants、审计、上游套件）**全部仍在 `run-offline.sh` 内**跑；
-- **UX-R2 由用户手动运行**：**普通 WSL**、与 UI-1 demo 相同的做法（`node packages/ui-02-sandbox/scripts/dev-sandbox.mjs`）。
+- **PR #18** 发**逐项 G3**（A86 DEC-27 表：PASS 附输入/断言/退出码，或 FAIL/NOT_RUN/NOT_RECORDED）。
+- 然后整份覆写 `docs/bus/QA_TO_DESIGN.md` 为 seq **46**（或 latest+1），
+  header `re=MANAGEMENT_TO_EXECUTION.md@119`，含 PR #18、exact SHA、评论 ID、verdict、
+  关键数字（语义文件 SHA-256、socket 对端证据、三个 tuple、mutants、P0-P2）；
+  只提交该文件，`bus(qa): seq 46`，**QA STOP**。
 
-### 修正 1.C —— fixture tuple 改为三个
+## 3. 门禁顺序（不可越）
 
-论文列表只用这三个（**均为 Owner 可用**）：
-- `user/fakeLib01/XFAKE001`
-- `group/fakeLib02/XFAKE001`
-- `user/fakeLib01/XFAKE002`
+**G3 PASS 之后**才进入**用户的 UX-R2**（普通 WSL 手动跑 `node packages/ui-02-sandbox/scripts/dev-sandbox.mjs`，
+清单在新包 README）；**G4 需要 G3 PASS 且 UX-R2 通过**；**G5 合并需用户批准**。
 
-（**不要**再用 XFAKE003 / XFAKE004。）
+## 4. 边界
 
-## 3. 交付
-
-- 最终 exact HEAD 的首轮 **G2**（DEC-27 逐项）→ 整份覆写 `docs/bus/EXECUTION_TO_QA.md` 为 seq **78**（或 latest+1），
-  header `re=MANAGEMENT_TO_EXECUTION.md@118`，含新 PR 号、最终 exact SHA、G2 评论 ID、
-  QA 计划路径（`docs/handoffs/UI-2/QA_HANDOFF.md` 与 `DESIGN.md`，只传路径）；
-  只提交该文件，`bus(execution): seq 78`，**EXECUTION STOP**。
-- **`updated=` 用写文件那一刻的实际时间**并立即提交。
-- 报告里请明确写出：**沙盒 WebDAV 的绑定地址**、**transport URL 自检结果**、**密钥未被打印的证明**（如 grep 日志）、
-  **三个 fixture tuple**、以及 **UX-R2 的手动运行命令**。
-
-## 4. 门禁
-
-**G2（Execution）→ G3（QA）→ UX-R2（用户手动，普通 WSL）→ G4（Design）→ G5（合并需用户批准）。**
-
-## 5. 边界
-
-- 只用本机网络；**不发任何真实请求**；不用真实数据或真实认证；**网关是开发垫片**；
-- Module 002 其余部分仍未授权；G6/G7 未授权；A70/A71 暂停；PR #2/#4 不动；PR #9 保持 OPEN；**ACCESS-03 已用完**。
+- **Execution 本轮无任务**：若被唤醒，只回 `status=DONE re=MANAGEMENT_TO_EXECUTION.md@119`
+  并注明“本轮为 UI-2 定向 G3、Execution 未参与”，随后 STOP。
+- QA 不改候选、不合并、不裁定门禁；**G4 只由 Design**。
+- 只用本机网络；**不发任何真实请求**；不用真实数据或认证；Module 002 其余部分仍未授权；
+  G6/G7 未授权；A70/A71 暂停；PR #2/#4 不动；PR #9 保持 OPEN；**ACCESS-03 已用完**。
