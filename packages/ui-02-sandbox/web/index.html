@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>UI-2 sync sandbox</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/app.mjs"></script>
+</head>
+<body>
+  <header id="device">
+    <h1 id="device-name">UI-2 sync sandbox</h1>
+    <p id="device-url"></p>
+  </header>
+  <main>
+    <nav aria-label="Synthetic papers">
+      <h2>Synthetic papers</h2>
+      <ul id="papers"></ul>
+    </nav>
+    <section aria-labelledby="note-heading">
+      <div class="note-header">
+        <h2 id="note-heading" tabindex="-1" data-safe-focus>Research note</h2>
+        <button id="sync" type="button">Sync now</button>
+      </div>
+      <lms-sync-status></lms-sync-status>
+      <lms-conflict-banner hidden></lms-conflict-banner>
+      <p id="note-message"></p>
+      <dl id="fields"></dl>
+    </section>
+    <section aria-labelledby="dev-heading" id="dev">
+      <h2 id="dev-heading">DEV actions</h2>
+      <label for="field">DEV field to edit</label>
+      <select id="field"></select>
+      <div class="controls">
+        <button type="button" data-action="write" data-edit="A">DEV · Write edit A</button>
+        <button type="button" data-action="write" data-edit="B">DEV · Write edit B</button>
+        <button type="button" data-action="delete">DEV · Delete note</button>
+        <button type="button" data-action="unreadable">DEV · Make unreadable</button>
+        <button type="button" data-action="offline">DEV · Go offline</button>
+        <button type="button" data-action="online">DEV · Go online</button>
+        <button type="button" data-action="revoke">DEV · Revoke password</button>
+        <button type="button" data-action="restore">DEV · Restore password</button>
+      </div>
+      <p id="feedback" role="status"></p>
+    </section>
+  </main>
+  <lms-conflict-dialog></lms-conflict-dialog>
+</body>
+</html>
