@@ -82,3 +82,32 @@ The user runs `node packages/ui-02-sandbox/scripts/dev-sandbox.mjs` in WSL and o
 G2 (Execution, WSL) → G3 (QA's own semantic and gateway file, plus mutants) → UX-R2 (user) → G4 → G5 with user approval.
 
 **Not in this slice:** the note editor and the rest of Module 002; real auth; real persistence; live requests. G6/G7 NOT_AUTHORIZED.
+
+## Amendment 1 (A162, 2026-12-01) — sandbox WebDAV and fixture papers
+Raised by Execution77's STOP, which was correct on both points.
+
+1. **The sandbox gets its own loopback WebDAV front.**
+   - **Problem:** the WP-SYNC-4 `support/fake-nutstore-server.mjs` is **test support**. It asserts the A54/A59 egress precondition before it listens, so it only runs inside `run-offline.sh`, whose network namespace a normal browser cannot reach.
+   - **New module:** UI-2 adds `src/sandbox-webdav.mjs`.
+     - It is an HTTP front over WP-SYNC-2 `createMockNutstore`, a read-only `src` import, and keeps the Nutstore profile: no PUT ETag, `If-None-Match` ignored, sequential `If-Match`, MKCOL 409/405, and DELETE refused and counted.
+     - It accepts per-device Basic auth with **sandbox-only synthetic secrets**, generated randomly at start and kept in the WP-SYNC-6 memory keychain. No secret is ever printed.
+     - It binds **only 127.0.0.1**. Any other host is refused before `listen`. It never opens an outbound connection.
+   - **Loopback check at start:** `startSandbox` asserts that every device transport `baseUrl` equals that loopback WebDAV URL. WP-SYNC-4's origin rule already allows only loopback http when `allowLoopbackHttp` is set. A non-loopback value is refused before any socket opens.
+   - **Running it:**
+     - The user's **manual** sandbox run (UX-R2) happens in normal WSL, outside the namespace, as the UI-1 demo did. By construction it only opens 127.0.0.1 sockets.
+     - **All automated tests** (Execution and QA) still run inside `run-offline.sh`.
+     - The README states this split.
+   - **New tests in U2-01:**
+     - the sandbox WebDAV refuses to bind `0.0.0.0` or `::`;
+     - it keeps the profile rules;
+     - a socket-level connection log shows only 127.0.0.1 peers during a full U2-02 run;
+     - `startSandbox` refuses a non-loopback transport URL.
+   - **New mutants:**
+     - "sandbox WebDAV binds 0.0.0.0";
+     - "transport URL not checked".
+2. **Fixture papers.** The frozen WP-02 fixture gives the synthetic Owner exactly three available tuples:
+   - `user/fakeLib01/XFAKE001`
+   - `group/fakeLib02/XFAKE001`
+   - `user/fakeLib01/XFAKE002`
+
+   The sandbox list shows **these three** and nothing else. XFAKE003 and XFAKE004 are dropped. U2-02 uses at least two of these tuples, including the group one.

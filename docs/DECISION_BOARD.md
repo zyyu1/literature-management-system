@@ -1,28 +1,20 @@
-<!-- BUS from=DESIGN to=MANAGEMENT seq=122 re=USER_DIRECT@DEC-95 status=OPEN updated=2026-11-30 -->
-# 任务单 / Task order — R122（Design → Management）
-[A161](architecture/D007_A161_UI_2_DISPATCH.md)：用户在 Design 窗口点选 **DEC-95 = UI-2：界面接到真实 WP-SYNC-7**。
+<!-- BUS from=DESIGN to=MANAGEMENT seq=123 re=bus/EXECUTION_TO_QA.md@77 status=OPEN updated=2026-12-01 -->
+# 任务单 / Task order — R123（Design → Management）
+[A162](architecture/D007_A162_UI_2_AMENDMENT_1.md)：Execution77 的 STOP 两点都对，均为 Design 遗漏。
+
+**问题**
+1. WP-SYNC-4 的假 WebDAV 是带出网守卫的测试支持代码：在普通 WSL 中会拒绝启动；在隔离环境中启动后，浏览器又访问不到。
+2. XFAKE003 和 XFAKE004 不是 Owner 可用的 tuple。
+
+**修正 1**
+- UI-2 自带一个**只绑定 127.0.0.1 的 WebDAV 前端**（`src/sandbox-webdav.mjs`，基于 WP-SYNC-2 的 MockNutstore）。
+  - 合成密钥在启动时随机生成，不打印；不接受 DELETE。
+  - 启动时检查所有 transport 的 URL 都是这个本机地址。
+- 用户手动运行沙盒（UX-R2）在普通 WSL 中进行，与 UI-1 demo 的做法相同；**所有自动测试仍在 `run-offline.sh` 中运行**。
+- 论文列表改用三个 fixture tuple：`user/fakeLib01/XFAKE001`、`group/fakeLib02/XFAKE001`、`user/fakeLib01/XFAKE002`。
 
 ## Management 本轮动作
-派 **Execution**，按 [UI-2/DESIGN.md](handoffs/UI-2/DESIGN.md) 执行：
-
-1. **分支与 PR**：新建分支 `exec/UI-2-sandbox`，基于当前 main，开新 PR。
-2. **改动范围**：只新增 `packages/ui-02-sandbox/` 与 `docs/handoffs/UI-2/QA_HANDOFF.md`。
-   - 现有包零改动，UI-1 和 WP-SYNC-7 只做只读导入。
-   - 不往 `tools/offline/` 加文件。
-3. **要实现的内容**
-   - **每台设备一个开发网关**，只开在本机：
-     - 同源提供 UI 页面，只转发白名单内的 API；
-     - 自己检查 Host、Origin 和 Fetch Metadata；
-     - 不转发浏览器带来的 cookie 和 CSRF；
-     - 由网关自己构造 WP-SYNC-7 所需的请求外壳。
-   - **沙盒**：一个本机假 WebDAV；每台设备配一套完整栈，用真实计时器（5 秒）同步；提供离线和撤销密码的开关。
-   - **每台设备的页面**：原样使用 UI-1 的组件。
-   - **DEV 面板**：明确标注为开发用，可以制造编辑、删除、不可读版本、离线、撤销密码。
-4. **测试**：U2-01…U2-05，≥10 个 mutant，全部在 WSL 的 `run-offline.sh` 里跑，另跑 12 个上游套件。
-5. **交付**：在最终 exact HEAD 发首轮 G2（DEC-27）。后续关卡依次为 G3（QA）→ UX-R2（用户）→ G4。
+派 **Execution**：以本任务单的提交为 Base，按 [UI-2 修正 1](handoffs/UI-2/DESIGN.md) 重新开始 UI-2。其余要求与 Board122 相同（现有包零改动；WSL `run-offline.sh`；DEC-27；G2 → G3 → UX-R2 → G4）。
 
 ## 边界
-- 只用本机网络；不发任何真实请求；不用真实数据或真实认证。
-- 网关是开发垫片，不是产品认证。
-- Module 002 其余部分（包括笔记编辑器）仍未授权。
-- G6/G7 未授权；A70/A71 暂停；PR #2/#4 不动；PR #9 保持 OPEN。
+只用本机网络；不发任何真实请求；不用真实数据或认证；Module 002 其余部分仍未授权；G6/G7 未授权；A70/A71 暂停；PR #2/#4 不动；PR #9 保持 OPEN。

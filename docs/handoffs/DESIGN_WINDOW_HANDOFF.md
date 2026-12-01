@@ -419,6 +419,7 @@ Canonical risk sources: [POST_G4_RISK_REGISTER](POC-001/POST_G4_RISK_REGISTER.md
 | 2026-11-30 | `BUS\|QA@44\|PR16 224b0df\|PR17 73885bb` · [A159](../architecture/D007_A159_WP_SYNC_7_UI_1_G4_AND_G5.md) | Both G3 PASS → G4 PASS_LOCAL; DEC-94=A merge #16 then #17 + one regression (12/21 paths counted). | **G5 DISPATCHED (Board120)** |
 | 2026-11-30 | `BUS\|QA@45\|M16=3ce25c0\|M17=4f6e46c\|S_main=6e72ab9` · [A160](../architecture/D007_A160_WP_SYNC_7_UI_1_G5_VERIFIED.md) | Post-merge 531/531 → both G5 VERIFIED. | **SYNC-7 + UI-1 COMPLETE; no task open (Board121)** |
 | 2026-11-30 | `USER_DIRECT\|DEC-95` · [A161](../architecture/D007_A161_UI_2_DISPATCH.md) | UI-2 spec: dev gateway per device (envelope built server-side), sandbox with fake WebDAV + real timers, UI-1 unchanged, DEV panel, U2-01..05, UX-R2. | **UI-2 DISPATCHED (Board122)** |
+| 2026-12-01 | `BUS\|EXEC@77\|STOP` · [A162](../architecture/D007_A162_UI_2_AMENDMENT_1.md) | Guarded fake WebDAV unusable for browser run; XFAKE003/004 unavailable. Amendment 1: sandbox-owned loopback WebDAV, 3 fixture papers. | **UI-2 RE-DISPATCHED (Board123)** |
 
 Append future Management entries **beneath** the current table and update linked §3–5 statuses after actual GitHub evidence verification. Keep full source comment link and SHA; never silently replace old receipt content with the latest status. If the table grows, preserve history in a separately linked archival file via a new approved governance decision, not by dropping rows.
 
