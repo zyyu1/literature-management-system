@@ -1,5 +1,7 @@
 # D007 — Architecture and Deployment Governance (D007-A33 / D007-A38 G4 partial)
 
+**D007-A167 UI-AMEND-02 APPROVED — 2026-12-01:** [A167](D007_A167_UI_AMEND_02_APPROVED.md): DEC-100=A, whole-system Chinese UI is now part of the approved design (Z1–Z9, glossary). No code authorized; UI-3 continues.
+
 **D007-A166 UI-AMEND-02 DRAFT — 2026-12-01:** [A166](D007_A166_UI_AMEND_02_DRAFT.md): whole-system Chinese UI (default zh-CN, remembered English switch), rules Z1–Z9 + glossary; awaiting user approval (DEC-99).
 
 **D007-A164/A165 UI-2 G4 + G5; UI-3 — 2026-12-01:** [A164](D007_A164_UI_2_UX_R2_G4_G5.md): QA46 G3 PASS (29/29, 0 issues), user UX-R2 PASS → UI-2 G4 PASS_LOCAL at `9df71a3`; DEC-97=A merge PR #18 + post-merge regression (20 paths, counted). [A165](D007_A165_UI_3_DISPATCH.md): DEC-98 Chinese sandbox page, default zh-CN with manual English switch; starts on M18.

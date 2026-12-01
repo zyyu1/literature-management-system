@@ -424,6 +424,7 @@ Canonical risk sources: [POST_G4_RISK_REGISTER](POC-001/POST_G4_RISK_REGISTER.md
 | 2026-12-01 | `BUS\|QA@46\|PR18\|9df71a3\|#7312349135` + `USER_DIRECT\|UX-R2=PASS` · [A164](../architecture/D007_A164_UI_2_UX_R2_G4_G5.md) | UI-2 G3 PASS (QA 29/29, 0 issues); UX-R2 pass (CRLF checkout note). G4 PASS_LOCAL; DEC-97=A merge #18 + regression (20 paths). | **G5 DISPATCHED (Board125)** |
 | 2026-12-01 | `USER_DIRECT\|DEC-98` · [A165](../architecture/D007_A165_UI_3_DISPATCH.md) | Chinese sandbox page: default zh-CN, manual English switch, remembered; UI-1 unchanged; startup reason line. | **UI-3 DISPATCHED after M18 (Board125)** |
 | 2026-12-01 | `USER_DIRECT\|DEC-99` · [A166](../architecture/D007_A166_UI_AMEND_02_DRAFT.md) | Whole-system Chinese UI: UI-AMEND-02 draft Z1–Z9 + glossary; UI-3 kept. | **DRAFT — awaiting user approval** |
+| 2026-12-01 | `USER_DIRECT\|DEC-100` · [A167](../architecture/D007_A167_UI_AMEND_02_APPROVED.md) | UI-AMEND-02 approved, pinned at b515a7f. | **APPROVED; UI-3 continues** |
 
 Append future Management entries **beneath** the current table and update linked §3–5 statuses after actual GitHub evidence verification. Keep full source comment link and SHA; never silently replace old receipt content with the latest status. If the table grows, preserve history in a separately linked archival file via a new approved governance decision, not by dropping rows.
 
