@@ -1,0 +1,77 @@
+# UI-4 — Projects Home (P1) — spec DRAFT (G1 pending user approval)
+
+**Status:** DRAFT. Not dispatched. In force only after the user approves it.
+**Inputs:** DESIGN_APPROVED (UI-D001, UI-D002 minus delete, UI-D003), UI-AMEND-02 (zh-CN default), BUILD_PLAN P1, DEC-105: backend in the same slice; default sort "recently updated first"; delete deferred to P4.
+
+## 1. Scope
+**Base:** `main` at dispatch (it must contain M19). Branch `exec/UI-4-projects-home`.
+
+**Part A — backend (synthetic contract double).** Extend WP-03 R1 into **WP-03-R1b** inside `packages/wp-03-guarded-r1-writes/`:
+- Project projection adds `description` (string, default `""`), `createdAt`, `updatedAt` (ISO, from the synthetic clock), and `statusCounts` `{toRead, reading, read}` over the Project's associations, using the **global** reading status.
+- `POST /projects` accepts an optional `description` (≤ 2,000 chars after NFC; trimmed; control characters rejected).
+- `PATCH /projects/{id}` adds one intent, `SET_DETAILS`, with `name` and/or `description`, guarded by `If-Match` like `RENAME`.
+- `updatedAt` advances on create, any successful Project PATCH, and any successful reading-status or Important write on one of its associations.
+- **Frozen fixtures stay byte-identical.** Descriptions for synthetic Projects come from a new overlay, `docs/handoffs/UI-4/fixtures/ui04.v1.json`, which is synthetic-only and sha256-pinned in the README.
+- Every existing WP-01…04 and WP-SYNC test keeps passing unchanged in meaning. Existing routes keep their old fields; the new fields are additive.
+
+**Part B — page.** New package `packages/ui-04-projects-home/`:
+- a zero-dependency HTML/JS page;
+- a loopback gateway with the same guards as UI-2 (127.0.0.1 only, Host/Origin checks, CSP, `no-store`);
+- `scripts/dev-home.mjs` for the user review, printing one loopback URL;
+- strings from a page-strings module with `zh-CN` and `en`, and the glossary terms of UI-AMEND-02.
+
+**Must not change:** UI-1, UI-2 packages, WP-01/02/04, all WP-SYNC packages, `tools/**`, frozen fixtures.
+
+## 2. Behaviour
+1. **Views (UI-D001).** Card grid by default and a visible `卡片 / 列表` switch. Both views show the same Projects and actions. The phone layout is single-column. The view choice is **session-only**; persistent Home preferences are not approved.
+2. **Information (UI-D003).** Each Project shows:
+   - name;
+   - description, if any;
+   - the total linked items;
+   - 未读 / 在读 / 已读 counts;
+   - a progress bar, read ÷ total.
+
+   An empty Project shows `0` and the empty-state text `暂无文献`, never invented progress. Numbers use the active locale.
+3. **Search.** Case-insensitive substring over name and description, after NFC normalization; Chinese works as typed. The result count is shown separately from the total, e.g. `显示 3 / 共 8 个项目`.
+4. **Sort.**
+   - Keys: `最近更新` (**default**, `updatedAt` descending), `名称` (`Intl.Collator('zh-CN')`, ascending), `创建时间` (newest first), each with an ascending/descending toggle.
+   - Ties are broken by Project id. Per UI-AMEND-02 Z5 the order does not depend on the UI language: the name collator is always `zh-CN`.
+5. **Archived.** A `查看已归档` switch (active / archived / all), mapped to `state=`. Archived items are labelled `已归档` and stay restorable.
+6. **Actions (UI-D002 without delete).**
+   - `新建项目`: name required, description optional; inline field validation.
+   - `编辑`: name and description; `If-Match`.
+   - `归档` / `恢复`.
+   - Each action shows a busy state and changes the UI only after the server confirms. On `412` the page shows `项目已在别处更改，请刷新后重试` and reloads that Project; no silent overwrite.
+   - No delete control appears in this slice.
+7. **Language (UI-AMEND-02).** Default zh-CN, an English switch remembered in `lms.ui.lang`, the same rules as UI-3. User content (Project names and descriptions) is never translated.
+8. **Accessibility.** Keyboard reachable; dialogs trap and restore focus; `aria-live` messages for results and errors; labels on every control; 200 % zoom without loss.
+
+## 3. Required tests (Node, WSL `run-offline.sh`)
+| ID | Requirement |
+|---|---|
+| U4-01 backend fields | New fields and counts are correct for every synthetic Project, including an empty one and an archived one; global status counts are shared across Projects. |
+| U4-02 writes | Create with description; `SET_DETAILS` with `If-Match` (success, stale `412`, archived rules as in R1); validation limits; `updatedAt` advances exactly on the listed events. |
+| U4-03 compatibility | All WP-03 R1 tests unchanged in meaning; old projections still contain their old fields; frozen fixtures byte-identical. |
+| U4-04 page model | Pure functions: filter, search (NFC, case), sort (three keys × two directions, stable ties), progress (empty = 0), shown/total count. |
+| U4-05 gateway and CLI | Same guard set as UI-2 U2-01; CLI prints one loopback URL and no secret. |
+| U4-06 strings | zh-CN/en parity, CJK check, no hard-coded page text, glossary terms used. |
+| U4-07 confirmed-only UI | A simulated slow, failed or `412` response never shows the change as done. |
+| U4-08 regressions | All upstream suites plus UI-1/UI-2. |
+
+Mutants (≥ 6, all killed): wrong progress denominator; `zh-CN` collator replaced by the UI language; search ignoring description; optimistic update before confirmation; `updatedAt` not advanced by a reading-status write; delete control present.
+
+Audit: base path set byte-identical except the allowed paths; count-neutral negatives.
+
+## 4. UX-R4 (user, after G3)
+Run `dev-home.mjs` from an LF checkout. Check:
+- card/list switch;
+- search in Chinese and English;
+- the three sorts;
+- archived view and restore;
+- create and edit with a description;
+- the stale-edit message: edit the same Project in two tabs;
+- phone width;
+- the English switch and back.
+
+## 5. Not in this slice
+Permanent delete (P4); the literature list (P2); real data; persistent Home preferences.

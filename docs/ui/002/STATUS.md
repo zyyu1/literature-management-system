@@ -12,6 +12,7 @@
 - **UI-1 implementation slice AUTHORIZED (2026-11-30, DEC-91, A153):** only the UI-AMEND-01 conflict pieces (status label, banner, badge, conflict dialog, demo host page). The rest of Module 002 stays NOT AUTHORIZED.
 - **UI-AMEND-02 DRAFT (2026-12-01, DEC-99, A166):** whole-system Chinese UI, default zh-CN with an English switch. See [UI_AMEND_02_CHINESE_UI_DRAFT.md](UI_AMEND_02_CHINESE_UI_DRAFT.md). Not in force until approved.
 - **UI-AMEND-02 APPROVED (2026-12-01, DEC-100, A167):** see [UI_AMEND_02_APPROVED.md](UI_AMEND_02_APPROVED.md). Every UI slice ships zh-CN by default with an English switch. Implementation is NOT AUTHORIZED by the amendment itself.
+- **Build plan (2026-12-06, DEC-104/105, A172):** [BUILD_PLAN.md](BUILD_PLAN.md) — P1 Projects Home → P2 Literature List → P3 Detail + Notes → P4 batches/destructive → P5/P6 Zotero. UI-4 (P1) spec DRAFT; not authorized until approved.
 
 ## Design decisions
 
