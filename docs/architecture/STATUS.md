@@ -1,5 +1,7 @@
 # D007 — Architecture and Deployment Governance (D007-A33 / D007-A38 G4 partial)
 
+**D007-A183 UI-5 G2 ACCEPTED — 2026-12-06:** [A183](D007_A183_UI_5_G2_ACCEPTED.md): PR #21 exact `2f3520d`: 570/570, package 27/27, mutants 8/8+8/8, 17 paths (counted), Q4-12 3 pins; Chrome check of search/sort/empty state. DEC-113=A G3.
+
 **D007-A182 UI-4 G5 CLOSED; UI-5 DISPATCHED — 2026-12-06:** [A182](D007_A182_UI_4_G5_CLOSED_UI_5_DISPATCH.md): M20 `a7380a5` regression 560/560 (27 non-bus paths, counted) → P1 complete. DEC-112=A UI-5 P2 Literature List authorized and dispatched (Board134).
 
 **D007-A181 UI-5 DRAFT — 2026-12-06:** [A181](D007_A181_UI_5_DRAFT.md): P2 Project Literature List spec drafted (DEC-111: status change in menu, loose search, missing year last, shared search/filter); awaiting user approval.
