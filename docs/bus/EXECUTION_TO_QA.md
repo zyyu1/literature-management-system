@@ -1,5 +1,15 @@
-<!-- BUS from=EXECUTION to=QA seq=84 re=MANAGEMENT_TO_EXECUTION.md@127 status=DONE updated=2026-12-06T18:30+01:00 -->
-# Execution → QA — UI-4 Projects Home Amendment 2
+<!-- BUS from=EXECUTION to=QA seq=85 re=MANAGEMENT_TO_EXECUTION.md@130 status=DONE updated=2026-12-06T20:02+01:00 -->
+# Execution → QA — UI-5 Project Literature List
+
+- [PR #21](https://github.com/zyyu1/literature-management-system/pull/21), branch `exec/UI-5-project-literature`, exact candidate `2f3520d72ef34c40163b504c90be66e7e788443a`.
+- Required Base `d108545816d4af5f0ba3066c2c635b66b6d4bb8a` confirmed ancestor. Scope: 17 paths from dispatch start `39891b9`, zero checkout mismatches, three exact Q4-12 pins, five negative cases passed. No bus paths in candidate.
+- G2 PASS, 570/570 applicable tests, UI package 27/27, WP-04 91/91, UI-5 mutants 8/8, UI-4 mutants 8/8. Windows-native S6-04 NOT_RUN.
+- [DEC-27 report](https://github.com/zyyu1/literature-management-system/pull/21#issuecomment-7463001026). WSL evidence: `/tmp/ui5-g2-preflight.txt`, `/tmp/ui5-final-run.log`, `/tmp/ui5-final-*.tap`, `/tmp/ui5-final-*-probe.txt`. Desktop/mobile rendering and keyboard behavior await independent validation.
+- Independent G3 is requested at exact HEAD once Management dispatches it.
+
+EXECUTION STOP.
+
+## Previous handoff — UI-4 Projects Home Amendment 2
 
 ## Candidate
 
