@@ -1,0 +1,117 @@
+import { readFile } from 'node:fs/promises';
+import { COOKIE_NAME, LIMITS } from '../../wp-01-synthetic-auth-api/src/policy.mjs';
+import { listenLoopback, readBytes } from '../../ui-02-sandbox/support/http-server.mjs';
+
+const PROJECT = /^\/api\/v1\/projects\/([A-Za-z0-9_-]{1,128})$/;
+const assets = new Map([
+  ['/', ['index.html', 'text/html']],
+  ['/app.mjs', ['app.mjs', 'text/javascript']],
+  ['/styles.css', ['styles.css', 'text/css']],
+  ['/page-strings.mjs', ['page-strings.mjs', 'text/javascript']],
+  ['/project-model.mjs', ['../src/project-model.mjs', 'text/javascript']],
+]);
+const staticRoot = new URL('../web/', import.meta.url);
+const headers = Object.freeze({
+  'Content-Security-Policy': "default-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+  'X-Content-Type-Options': 'nosniff',
+  'Cache-Control': 'no-store',
+});
+
+function parsedTarget(raw) {
+  if (typeof raw !== 'string' || raw.length > 2048 || /%2f|%5c|%2e/i.test(raw)) return null;
+  let url;
+  try { url = new URL(raw, 'http://loopback.invalid'); } catch { return null; }
+  if (!/^\/[A-Za-z0-9/_.-]*$/.test(url.pathname) || url.pathname.includes('//') ||
+      url.pathname.split('/').some((part) => part === '.' || part === '..')) return null;
+  return url;
+}
+
+function apiRoute(method, url) {
+  if (url.pathname === '/api/v1/projects') {
+    if (method === 'GET') {
+      const keys = [...url.searchParams.keys()];
+      const state = url.searchParams.get('state');
+      if (keys.length > 1 || (keys.length === 1 && keys[0] !== 'state') ||
+          (state !== null && !['active', 'archived', 'all'].includes(state))) return null;
+      return '/api/v1/projects' + (state ? '?state=' + state : '');
+    }
+    if (method === 'POST' && url.search === '') return '/api/v1/projects';
+  }
+  if (method === 'PATCH' && url.search === '' && PROJECT.test(url.pathname)) return url.pathname;
+  return null;
+}
+
+export async function createProjectsGateway({ projectServer, appOrigin, host = '127.0.0.1', port = 0,
+  roots = { web: staticRoot } } = {}) {
+  if (host !== '127.0.0.1') throw new Error('Gateway requires 127.0.0.1');
+  const upstream = projectServer?.address?.();
+  if (upstream?.address !== '127.0.0.1' || upstream.family !== 'IPv4' ||
+      !Number.isInteger(upstream.port) || upstream.port < 1 || upstream.port > 65535) {
+    throw new Error('Project server requires an in-process 127.0.0.1 address');
+  }
+  const credentials = projectServer.control.tokenFor('synthetic_session_owner_a');
+  const upstreamOrigin = 'http://127.0.0.1:' + upstream.port;
+  const audit = [];
+  let origin;
+  let authority;
+
+  async function forward(method, path, body, requestHeaders) {
+    const outgoing = { Cookie: COOKIE_NAME + '=' + credentials.cookieValue };
+    if (method !== 'GET') {
+      outgoing.Origin = appOrigin;
+      outgoing['Sec-Fetch-Site'] = 'same-origin';
+      outgoing['X-CSRF-Token'] = credentials.csrfToken;
+      outgoing['Content-Type'] = 'application/json';
+      for (const name of ['if-match', 'if-none-match']) {
+        if (typeof requestHeaders[name] === 'string') outgoing[name] = requestHeaders[name];
+      }
+    }
+    const response = await fetch(upstreamOrigin + path, { method, headers: outgoing,
+      body: body?.length ? body : undefined, redirect: 'error', signal: AbortSignal.timeout(10_000) });
+    return { status: response.status, bytes: Buffer.from(await response.arrayBuffer()),
+      type: response.headers.get('content-type') ?? 'application/json; charset=utf-8' };
+  }
+
+  async function handle(request, response) {
+    let template = 'unmatched';
+    const send = (status, value, type = 'application/json; charset=utf-8') => {
+      request.resume();
+      const bytes = Buffer.isBuffer(value) ? value : Buffer.from(JSON.stringify(value));
+      response.writeHead(status, { ...headers, 'Content-Type': type, 'Content-Length': bytes.length }).end(bytes);
+      audit.push({ route: template, status });
+    };
+    if (request.headers.host !== authority) return send(421, { error: 'HOST_REQUIRED' });
+    const url = parsedTarget(request.url);
+    if (!url) return send(400, { error: 'INVALID_PATH' });
+    if (request.method !== 'GET' &&
+        (request.headers.origin !== origin || request.headers['sec-fetch-site'] !== 'same-origin')) {
+      return send(403, { error: 'SAME_ORIGIN_REQUIRED' });
+    }
+    const route = apiRoute(request.method, url);
+    if (route) {
+      template = request.method === 'PATCH' ? '/api/v1/projects/{id}' : '/api/v1/projects';
+      try {
+        const body = request.method === 'GET' ? undefined : await readBytes(request, LIMITS.maxRequestBodyBytes);
+        if (body === null) return send(413, { error: 'BODY_TOO_LARGE' });
+        const result = await forward(request.method, route, body, request.headers);
+        return send(result.status, result.bytes, result.type);
+      } catch {
+        return send(502, { error: 'PROJECT_REQUEST_FAILED' });
+      }
+    }
+    if (request.method === 'GET' && url.search === '' && assets.has(url.pathname)) {
+      template = url.pathname;
+      const [file, type] = assets.get(url.pathname);
+      return send(200, await readFile(new URL(file, roots.web)), type + '; charset=utf-8');
+    }
+    return send(404, { error: 'NO_ROUTE' });
+  }
+
+  const listener = await listenLoopback(host, port, handle, (socket) => {
+    if (!['127.0.0.1', '::ffff:127.0.0.1'].includes(socket.remoteAddress)) socket.destroy();
+  });
+  authority = '127.0.0.1:' + listener.address.port;
+  origin = 'http://' + authority;
+  return { origin, address: listener.address, close: listener.close,
+    logs: () => audit.map((entry) => ({ ...entry })) };
+}

@@ -29,7 +29,7 @@ function spyConnections() {
 
 function optionsWith(overrides = {}) {
   const fx = loadRawFixtures();
-  return { wp01Raw: fx.wp01Raw, wp02Raw: fx.wp02Raw, ...overrides };
+  return { wp01Raw: fx.wp01Raw, wp02Raw: fx.wp02Raw, ui04Raw: fx.ui04Raw, ...overrides };
 }
 
 test('Q3-10 unsafe bind/budget configuration is refused before any socket exists; import is inert', async (t) => {

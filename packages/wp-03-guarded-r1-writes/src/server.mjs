@@ -20,7 +20,7 @@ import { parseFrozenFixtures } from './fixtures.mjs';
 import { parseStrictJson, StrictJsonError } from './strict-json.mjs';
 import {
   ACTION, ROUTE_ACTIONS, ROUTE_FIELDS, ROUTE_SCOPE, SCOPE, READING_STATUSES,
-  checkProjectName, hasUnexpectedConditional, parseCreatePrecondition, parseIfMatch,
+  checkProjectName, hasUnexpectedConditional, normalizeProjectDescription, parseCreatePrecondition, parseIfMatch,
 } from './contract.mjs';
 import {
   FAULT, RUN_ID_RE, associationTargetKey, createGuardedModel, paperTargetKey, projectTargetKey,
@@ -34,7 +34,7 @@ const ALLOWED_METHODS = ['GET', 'POST', 'PATCH', 'DELETE'];
 
 export function createGuardedR1Server(options = {}) {
   const {
-    wp01Raw, wp02Raw, host = LOOPBACK_BIND, port = 0,
+    wp01Raw, wp02Raw, ui04Raw, host = LOOPBACK_BIND, port = 0,
     requestBudget = LIMITS.maxRequestsPerRun,
     responseBudgetBytes = LIMITS.maxResponseBodyBytes,
     requireFetchMetadata = true,
@@ -52,9 +52,10 @@ export function createGuardedR1Server(options = {}) {
     throw new Error('UNSAFE_CONFIG: requireFetchMetadata must be boolean');
   }
 
-  const { wp01, wp02, verified } = parseFrozenFixtures({ wp01Raw, wp02Raw });
+  const { wp01, wp02, ui04, verified } = parseFrozenFixtures({ wp01Raw, wp02Raw, ui04Raw });
   const sessions = createStore(wp01);
-  const model = createGuardedModel({ wp01Fixture: wp01, wp02Fixture: wp02 });
+  const model = createGuardedModel({ wp01Fixture: wp01, wp02Fixture: wp02, ui04Fixture: ui04,
+    nowIso: sessions.control.nowIso });
   const origins = new Set([wp01.environment.frontendOrigin]);
 
   const stats = { requests: 0, rejectedOverBudget: 0, responses: 0 };
@@ -428,9 +429,13 @@ export function createGuardedR1Server(options = {}) {
       return {
         projectId: body.projectId === undefined ? null : body.projectId,
         name: body.name === undefined ? null : body.name,
+        description: body.description === undefined ? null : body.description,
       };
     }
-    if (routeKey === 'project') return { name: body.name === undefined ? null : body.name };
+    if (routeKey === 'project') return {
+      name: body.name === undefined ? null : body.name,
+      description: body.description === undefined ? null : body.description,
+    };
     return { value: body.value === undefined ? null : body.value };
   }
 
@@ -678,6 +683,8 @@ export function createGuardedR1Server(options = {}) {
       }
       const nameCheck = checkProjectName(b.name);
       if (!nameCheck.ok) throw new Denial(422, nameCheck.code);
+      const descriptionCheck = normalizeProjectDescription(b.description ?? '');
+      if (!descriptionCheck.ok) throw new Denial(422, descriptionCheck.code);
       evaluateCreatePrecondition(req);
       const existing = model.projectById(b.projectId);
       if (existing) throw new Denial(412, 'PROJECT_EXISTS', { outcome: OUTCOME.CONFLICT });
@@ -688,7 +695,8 @@ export function createGuardedR1Server(options = {}) {
       const out = performCommit({
         name, auth, operationId, scope: SCOPE.PROJECT, action, payload, precondition, fingerprint: fp, targetKey,
         apply: () => {
-          created = model.addProject({ projectId: b.projectId, ownerId: principal.ownerId, name: b.name });
+          created = model.addProject({ projectId: b.projectId, ownerId: principal.ownerId, name: b.name,
+            description: descriptionCheck.value });
           return created;
         },
         resourceOf: () => model.projectResource(created),
@@ -723,11 +731,24 @@ export function createGuardedR1Server(options = {}) {
 
       checkScope(b, ROUTE_SCOPE.project);
       const action = checkAction(b, 'project');
+      let normalizedDescription;
       if (action === ACTION.RENAME) {
         if (b.name === undefined) throw new Denial(422, 'INVALID_NAME');
         const nameCheck = checkProjectName(b.name);
         if (!nameCheck.ok) throw new Denial(422, nameCheck.code);
-      } else if (b.name !== undefined) {
+        if (b.description !== undefined) throw new Denial(400, 'UNKNOWN_FIELD');
+      } else if (action === ACTION.SET_DETAILS) {
+        if (b.name === undefined && b.description === undefined) throw new Denial(422, 'INVALID_DETAILS');
+        if (b.name !== undefined) {
+          const nameCheck = checkProjectName(b.name);
+          if (!nameCheck.ok) throw new Denial(422, nameCheck.code);
+        }
+        if (b.description !== undefined) {
+          const descriptionCheck = normalizeProjectDescription(b.description);
+          if (!descriptionCheck.ok) throw new Denial(422, descriptionCheck.code);
+          normalizedDescription = descriptionCheck.value;
+        }
+      } else if (b.name !== undefined || b.description !== undefined) {
         throw new Denial(400, 'UNKNOWN_FIELD');
       }
       checkQuarantine(targetKey);
@@ -741,7 +762,9 @@ export function createGuardedR1Server(options = {}) {
         apply: () => {
           updated = action === ACTION.RENAME
             ? model.renameProject(project, b.name)
-            : model.setProjectArchived(project, action === ACTION.ARCHIVE);
+            : action === ACTION.SET_DETAILS
+              ? model.setProjectDetails(project, { name: b.name, description: normalizedDescription })
+              : model.setProjectArchived(project, action === ACTION.ARCHIVE);
           return updated;
         },
         resourceOf: () => model.projectResource(updated),

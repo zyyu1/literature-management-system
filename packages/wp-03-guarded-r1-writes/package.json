@@ -3,7 +3,7 @@
   "version": "0.0.0-synthetic",
   "private": true,
   "type": "module",
-  "description": "WP-03-R1 LOCAL_SYNTHETIC_ONLY guarded routine-write contract double (D007-A65). Not production-suitable.",
+  "description": "WP-03-R1b LOCAL_SYNTHETIC_ONLY guarded routine-write contract double. Not production-suitable.",
   "engines": {
     "node": "22.23.5"
   },
