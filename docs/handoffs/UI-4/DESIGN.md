@@ -1,6 +1,6 @@
-# UI-4 — Projects Home (P1) — spec DRAFT (G1 pending user approval)
+# UI-4 — Projects Home (P1) — spec (G1; DEC-106)
 
-**Status:** DRAFT. Not dispatched. In force only after the user approves it.
+**Status:** APPROVED by the user on 2026-12-06 (DEC-106=A, A173). Dispatch follows the UI-3 G5 closure (M19).
 **Inputs:** DESIGN_APPROVED (UI-D001, UI-D002 minus delete, UI-D003), UI-AMEND-02 (zh-CN default), BUILD_PLAN P1, DEC-105: backend in the same slice; default sort "recently updated first"; delete deferred to P4.
 
 ## 1. Scope
