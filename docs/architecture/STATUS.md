@@ -1,5 +1,7 @@
 # D007 — Architecture and Deployment Governance (D007-A33 / D007-A38 G4 partial)
 
+**D007-A185 UI-5 G3 ACCEPTED — 2026-12-06:** [A185](D007_A185_UI_5_G3_ACCEPTED.md): QA54 570/570, QA 7/7, mutants 8/8+8/8+3/3, 0 issues. UX-R5 by the user next.
+
 **D007-A184 UI-6 DRAFT (delegated) — 2026-12-06:** [A184](D007_A184_UI_6_DRAFT_DELEGATED.md): P3a Detail + note editor spec under user delegation; defaults D1–D6 listed for review; dispatch after UI-5 G5.
 
 **D007-A183 UI-5 G2 ACCEPTED — 2026-12-06:** [A183](D007_A183_UI_5_G2_ACCEPTED.md): PR #21 exact `2f3520d`: 570/570, package 27/27, mutants 8/8+8/8, 17 paths (counted), Q4-12 3 pins; Chrome check of search/sort/empty state. DEC-113=A G3.
