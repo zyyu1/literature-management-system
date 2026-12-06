@@ -426,6 +426,7 @@ Canonical risk sources: [POST_G4_RISK_REGISTER](POC-001/POST_G4_RISK_REGISTER.md
 | 2026-12-01 | `USER_DIRECT\|DEC-99` · [A166](../architecture/D007_A166_UI_AMEND_02_DRAFT.md) | Whole-system Chinese UI: UI-AMEND-02 draft Z1–Z9 + glossary; UI-3 kept. | **DRAFT — awaiting user approval** |
 | 2026-12-01 | `USER_DIRECT\|DEC-100` · [A167](../architecture/D007_A167_UI_AMEND_02_APPROVED.md) | UI-AMEND-02 approved, pinned at b515a7f. | **APPROVED; UI-3 continues** |
 | 2026-12-01 | `BUS\|EXEC@80\|PR19\|ea0581b19b4ee4eba729ca142c2e8e20d111a6be\|#7313564312` · [A168](../architecture/D007_A168_UI_3_G2_ACCEPTED.md) | UI-3 G2: 12/12, mutants 18/18, audit 537+11; Design re-run + screenshot. DEC-101=A, DEC-102=A. | **G2 ACCEPTED; G3 RELEASED (Board126)** |
+| 2026-12-06 | `USER_DIRECT\|WSL host 2` · [A169](../architecture/D007_A169_SECOND_WSL_HOST.md) | First host WSL no outbound TCP since 12-01; DESKTOP-M70S9LP preflight PASS (execution, qa). | **QA RESUMES on host 2** |
 
 Append future Management entries **beneath** the current table and update linked §3–5 statuses after actual GitHub evidence verification. Keep full source comment link and SHA; never silently replace old receipt content with the latest status. If the table grows, preserve history in a separately linked archival file via a new approved governance decision, not by dropping rows.
 

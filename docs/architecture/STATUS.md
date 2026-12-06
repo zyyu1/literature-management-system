@@ -1,5 +1,7 @@
 # D007 — Architecture and Deployment Governance (D007-A33 / D007-A38 G4 partial)
 
+**D007-A169 SECOND WSL HOST — 2026-12-06:** [A169](D007_A169_SECOND_WSL_HOST.md): first host's WSL has no outbound TCP; DESKTOP-M70S9LP set up, preflight PASS for execution and qa. QA resumes Management120 regression, then Management121 UI-3 G3.
+
 **D007-A168 UI-3 G2 ACCEPTED — 2026-12-01:** [A168](D007_A168_UI_3_G2_ACCEPTED.md): PR #19 at exact `ea0581b`: 12/12, mutants 18/18, audit 537+11 (counted); Design re-run and screenshot match. DEC-101=A targeted G3; DEC-102=A `合成论文` stays on the sandbox, real pages use `文献`.
 
 **D007-A167 UI-AMEND-02 APPROVED — 2026-12-01:** [A167](D007_A167_UI_AMEND_02_APPROVED.md): DEC-100=A, whole-system Chinese UI is now part of the approved design (Z1–Z9, glossary). No code authorized; UI-3 continues.
