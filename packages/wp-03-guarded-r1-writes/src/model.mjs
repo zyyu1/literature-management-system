@@ -9,6 +9,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { createCatalog, paperKey } from '../../wp-02-project-paper-read/src/catalog.mjs';
 import { fingerprint } from '../../wp-01-synthetic-auth-api/src/policy.mjs';
+import { parseLiteratureOverlay } from './fixtures.mjs';
 
 export { paperKey };
 
@@ -36,7 +37,7 @@ export function associationTargetKey(projectId, pk) { return 'association:' + pr
 
 const byString = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 
-export function createGuardedModel({ wp01Fixture, wp02Fixture, ui04Fixture, nowIso }) {
+export function createGuardedModel({ wp01Fixture, wp02Fixture, ui04Fixture, ui05Raw, nowIso }) {
   if (!wp01Fixture || wp01Fixture.fixtureSchemaVersion !== 'WP01-SYNTHETIC-v1.0.0') {
     throw new Error('UNSAFE_CONFIG: not the frozen WP-01 synthetic fixture');
   }
@@ -120,6 +121,8 @@ export function createGuardedModel({ wp01Fixture, wp02Fixture, ui04Fixture, nowI
       projectId: a.projectId,
       paperKey: pk,
       important: a.important === true,
+      addedAt: proj.createdAt,
+      importantMarkedAt: a.important === true ? proj.updatedAt : null,
       generation: 1,
       revision: revision('important', lk, 1),
     });
@@ -130,6 +133,25 @@ export function createGuardedModel({ wp01Fixture, wp02Fixture, ui04Fixture, nowI
   }
 
   const sortedProjects = () => [...projects.values()].sort((a, b) => byString(a.id, b.id));
+  if (ui05Raw !== undefined) {
+    const overlay = parseLiteratureOverlay(ui05Raw);
+    const project = projects.get('project_synth_alpha');
+    const keyOf = (itemKey) => paperKey(project.ownerId, 'user', 'fakeLib01', itemKey);
+    for (const paper of overlay.papers) {
+      const key = keyOf(paper.itemKey);
+      if (papers.has(key)) throw new Error('STOP: duplicate UI-5 paper');
+      papers.set(key, { ...paper, key, ownerScope: project.ownerId, libraryType: 'user',
+        libraryId: 'fakeLib01', note: null, generation: 1, revision: revision('reading_status', key, 1) });
+    }
+    for (const { itemKey, addedAt, importantMarkedAt } of overlay.associations) {
+      const pk = keyOf(itemKey);
+      if (!papers.has(pk)) throw new Error('STOP: unknown UI-5 paper');
+      const lk = associationKey(project.id, pk);
+      associations.set(lk, { projectId: project.id, paperKey: pk, important: importantMarkedAt !== null,
+        addedAt, importantMarkedAt, generation: 1, revision: revision('important', lk, 1) });
+      lastEventMs = Math.max(lastEventMs, Date.parse(addedAt), importantMarkedAt ? Date.parse(importantMarkedAt) : 0);
+    }
+  }
   const sortedPapers = () => [...papers.values()].sort((a, b) => byString(a.key, b.key));
   const sortedAssociations = () => [...associations.values()]
     .sort((a, b) => byString(a.projectId + '\u0001' + a.paperKey, b.projectId + '\u0001' + b.paperKey));
@@ -176,7 +198,9 @@ export function createGuardedModel({ wp01Fixture, wp02Fixture, ui04Fixture, nowI
     a.important = value === true;
     a.generation += 1;
     a.revision = revision('important', associationKey(a.projectId, a.paperKey), a.generation);
-    projects.get(a.projectId).updatedAt = nextTimestamp();
+    const updatedAt = nextTimestamp();
+    a.importantMarkedAt = a.important ? updatedAt : null;
+    projects.get(a.projectId).updatedAt = updatedAt;
     return a;
   }
 
@@ -217,6 +241,7 @@ export function createGuardedModel({ wp01Fixture, wp02Fixture, ui04Fixture, nowI
       title: p.title, creators: p.creators, year: p.year, doi: p.doi,
       readingStatus: p.readingStatus, noteState: p.note ? 'PRESENT' : 'EMPTY', important: a.important,
       readingStatusRevision: p.revision, importantRevision: a.revision,
+      addedAt: a.addedAt, importantMarkedAt: a.importantMarkedAt,
     };
   }
   function projectResource(p) { return { kind: 'project', ...projectView(p) }; }
@@ -232,6 +257,7 @@ export function createGuardedModel({ wp01Fixture, wp02Fixture, ui04Fixture, nowI
       kind: 'association', projectId: a.projectId,
       paper: { libraryType: p.libraryType, libraryId: p.libraryId, itemKey: p.itemKey },
       important: a.important, revision: a.revision,
+      ...(ui05Raw !== undefined && { addedAt: a.addedAt, importantMarkedAt: a.importantMarkedAt }),
     };
   }
 
@@ -278,7 +304,7 @@ export function createGuardedModel({ wp01Fixture, wp02Fixture, ui04Fixture, nowI
       projects: sortedProjects().map((p) => [p.id, p.ownerId, p.name, p.description, p.archived,
         p.createdAt, p.updatedAt, p.revision]),
       papers: sortedPapers().map((p) => [p.key, p.ownerScope, p.libraryType, p.libraryId, p.itemKey, p.readingStatus, p.revision, p.note === null ? null : p.note]),
-      associations: sortedAssociations().map((a) => [a.projectId, a.paperKey, a.important, a.revision]),
+      associations: sortedAssociations().map((a) => [a.projectId, a.paperKey, a.important, a.revision, a.addedAt, a.importantMarkedAt]),
     };
   }
   function stateDigest() {

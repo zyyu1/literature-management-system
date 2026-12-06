@@ -1,4 +1,5 @@
 export const en = Object.freeze({
+  openProject: 'Open',
   title: 'Projects', subtitle: 'Organize your synthetic research projects', language: 'Language',
   search: 'Search name or description', view: 'View', cards: 'Cards', list: 'List', sort: 'Sort',
   updated: 'Recently updated', name: 'Name', created: 'Created', direction: 'Direction',
@@ -15,6 +16,7 @@ export const en = Object.freeze({
 });
 
 export const zhCN = Object.freeze({
+  openProject: '打开',
   title: '项目', subtitle: '整理你的合成研究项目', language: '界面语言',
   search: '搜索名称或描述', view: '视图', cards: '卡片', list: '列表', sort: '排序',
   updated: '最近更新', name: '名称', created: '创建时间', direction: '方向',
@@ -31,6 +33,39 @@ export const zhCN = Object.freeze({
 });
 
 export const languages = Object.freeze({ en, 'zh-CN': zhCN });
+
+export const literatureStrings = {
+  en: {
+    back: 'Back to projects', heading: 'Project literature', all: 'All papers', important: 'Important papers',
+    search: 'Search title, author, year or DOI', filter: 'Reading status', any: 'All',
+    addedAt: 'Date added to project', importantMarkedAt: 'Date marked important',
+    year: 'Year', title: 'Title', readingStatus: 'Reading status', author: 'Authors', actions: 'Actions',
+    unknownYear: 'Year unknown', moreAuthors: ' et al.', authorSeparator: ', ',
+    noPapers: 'This project has no papers', noMatches: 'No matching papers', clear: 'Clear search and filters',
+    noImportant: 'No important papers yet. Star a paper in All papers.',
+    count: (n, total) => `Showing ${n} of ${total} papers`, tabName: (name, count) => `${name}, ${count} papers`,
+    mark: 'Mark as important', unmark: 'Remove important mark', projectOnly: ' (this project only)',
+    setStatus: (status) => `Set to ${status}`, globalNotice: 'Reading status is shared across projects',
+    retry: 'Retry', saved: 'Saved', failed: 'The change was not saved',
+    stale: 'This paper changed elsewhere', unknown: 'Save outcome could not be confirmed',
+    unavailable: 'Could not load project literature', loading: 'Loading literature…',
+  },
+  'zh-CN': {
+    back: '返回项目首页', heading: '项目文献', all: '全部文献', important: '重要文献',
+    search: '搜索标题、作者、年份或 DOI', filter: '阅读状态', any: '全部',
+    addedAt: '加入本项目时间', importantMarkedAt: '标记重要时间',
+    year: '出版年份', title: '标题', readingStatus: '阅读状态', author: '作者', actions: '操作',
+    unknownYear: '年份未知', moreAuthors: ' 等', authorSeparator: '、',
+    noPapers: '本项目暂无文献', noMatches: '没有符合条件的文献', clear: '清除搜索和筛选',
+    noImportant: '还没有重要文献，可在“全部文献”中点击星标标记',
+    count: (n, total) => `显示 ${n} 篇（共 ${total} 篇）`, tabName: (name, count) => `${name}，共 ${count} 篇`,
+    mark: '标记为重要', unmark: '取消重要', projectOnly: '（仅本项目）',
+    setStatus: (status) => `设为${status}`, globalNotice: '阅读状态在所有项目中同步',
+    retry: '重试', saved: '已保存', failed: '操作未能保存',
+    stale: '该文献已在别处更改', unknown: '无法确认保存结果',
+    unavailable: '无法加载项目文献', loading: '正在加载文献…',
+  },
+};
 
 export function pickLanguage(stored) {
   try {

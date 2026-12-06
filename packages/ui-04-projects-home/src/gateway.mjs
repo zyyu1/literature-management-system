@@ -3,12 +3,18 @@ import { COOKIE_NAME, LIMITS } from '../../wp-01-synthetic-auth-api/src/policy.m
 import { listenLoopback, readBytes } from '../../ui-02-sandbox/support/http-server.mjs';
 
 const PROJECT = /^\/api\/v1\/projects\/([A-Za-z0-9_-]{1,128})$/;
+const PROJECT_PAGE = /^\/projects\/[A-Za-z0-9_-]{1,128}$/;
+const PROJECT_PAPERS = /^\/api\/v1\/projects\/[A-Za-z0-9_-]{1,128}\/papers$/;
+const IMPORTANT = /^\/api\/v1\/projects\/[A-Za-z0-9_-]{1,128}\/papers\/(user|group)\/[A-Za-z0-9]{1,64}\/[A-Za-z0-9]{1,32}\/important$/;
+const READING = /^\/api\/v1\/papers\/(user|group)\/[A-Za-z0-9]{1,64}\/[A-Za-z0-9]{1,32}\/reading-status$/;
 const assets = new Map([
   ['/', ['index.html', 'text/html']],
   ['/app.mjs', ['app.mjs', 'text/javascript']],
   ['/styles.css', ['styles.css', 'text/css']],
   ['/page-strings.mjs', ['page-strings.mjs', 'text/javascript']],
   ['/project-model.mjs', ['../src/project-model.mjs', 'text/javascript']],
+  ['/literature.mjs', ['literature.mjs', 'text/javascript']],
+  ['/literature-model.mjs', ['../src/literature-model.mjs', 'text/javascript']],
 ]);
 const staticRoot = new URL('../web/', import.meta.url);
 const headers = Object.freeze({
@@ -18,7 +24,8 @@ const headers = Object.freeze({
 });
 
 function parsedTarget(raw) {
-  if (typeof raw !== 'string' || raw.length > 2048 || /%2f|%5c|%2e/i.test(raw)) return null;
+  if (typeof raw !== 'string' || raw.length > 2048 || !raw.startsWith('/') || raw.startsWith('//') ||
+      /%2f|%5c|%2e|\\/i.test(raw) || /(?:^|\/)\.{1,2}(?:\/|\?|$)/.test(raw.split('?')[0])) return null;
   let url;
   try { url = new URL(raw, 'http://loopback.invalid'); } catch { return null; }
   if (!/^\/[A-Za-z0-9/_.-]*$/.test(url.pathname) || url.pathname.includes('//') ||
@@ -38,6 +45,8 @@ function apiRoute(method, url) {
     if (method === 'POST' && url.search === '') return '/api/v1/projects';
   }
   if (method === 'PATCH' && url.search === '' && PROJECT.test(url.pathname)) return url.pathname;
+  if (url.search === '' && method === 'GET' && PROJECT_PAPERS.test(url.pathname)) return url.pathname;
+  if (url.search === '' && method === 'PATCH' && (IMPORTANT.test(url.pathname) || READING.test(url.pathname))) return url.pathname;
   return null;
 }
 
@@ -89,7 +98,10 @@ export async function createProjectsGateway({ projectServer, appOrigin, host = '
     }
     const route = apiRoute(request.method, url);
     if (route) {
-      template = request.method === 'PATCH' ? '/api/v1/projects/{id}' : '/api/v1/projects';
+      if (PROJECT_PAPERS.test(url.pathname)) template = '/api/v1/projects/{id}/papers';
+      else if (IMPORTANT.test(url.pathname)) template = '/api/v1/projects/{id}/papers/{tuple}/important';
+      else if (READING.test(url.pathname)) template = '/api/v1/papers/{tuple}/reading-status';
+      else template = request.method === 'PATCH' ? '/api/v1/projects/{id}' : '/api/v1/projects';
       try {
         const body = request.method === 'GET' ? undefined : await readBytes(request, LIMITS.maxRequestBodyBytes);
         if (body === null) return send(413, { error: 'BODY_TOO_LARGE' });
@@ -99,9 +111,10 @@ export async function createProjectsGateway({ projectServer, appOrigin, host = '
         return send(502, { error: 'PROJECT_REQUEST_FAILED' });
       }
     }
-    if (request.method === 'GET' && url.search === '' && assets.has(url.pathname)) {
-      template = url.pathname;
-      const [file, type] = assets.get(url.pathname);
+    const projectPage = PROJECT_PAGE.test(url.pathname);
+    if (request.method === 'GET' && url.search === '' && (projectPage || assets.has(url.pathname))) {
+      template = projectPage ? '/projects/{id}' : url.pathname;
+      const [file, type] = projectPage ? ['literature.html', 'text/html'] : assets.get(url.pathname);
       return send(200, await readFile(new URL(file, roots.web)), type + '; charset=utf-8');
     }
     return send(404, { error: 'NO_ROUTE' });

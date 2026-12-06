@@ -1,0 +1,90 @@
+{
+  "schema": "UI05-SYNTHETIC-v1.0.0",
+  "papers": [
+    {
+      "itemKey": "XLIST001",
+      "title": "Müller Research Methods",
+      "creators": [
+        "Müller, Ingrid",
+        "王小明",
+        "Li, Han"
+      ],
+      "year": 2026,
+      "doi": "10.0000/fake.methods",
+      "readingStatus": "Reading"
+    },
+    {
+      "itemKey": "XLIST002",
+      "title": "材料与结构分析",
+      "creators": [
+        "陈晓",
+        "张伟"
+      ],
+      "year": null,
+      "doi": "10.0000/fake.structures",
+      "readingStatus": "Read"
+    },
+    {
+      "itemKey": "XLIST003",
+      "title": "Échantillon and Models",
+      "creators": [
+        "Éloïse Martin"
+      ],
+      "year": 2030,
+      "doi": null,
+      "readingStatus": "To Read"
+    },
+    {
+      "itemKey": "XLIST004",
+      "title": "Adaptive Systems",
+      "creators": [
+        "林安"
+      ],
+      "year": 2027,
+      "doi": "10.0000/fake.adaptive",
+      "readingStatus": "Read"
+    },
+    {
+      "itemKey": "XLIST005",
+      "title": "Bayesian Review",
+      "creators": [
+        "R. Anand"
+      ],
+      "year": 2028,
+      "doi": null,
+      "readingStatus": "Reading"
+    }
+  ],
+  "associations": [
+    {
+      "itemKey": "XFAKE001",
+      "addedAt": "2030-01-02T03:04:05.001Z",
+      "importantMarkedAt": "2030-01-02T03:04:05.005Z"
+    },
+    {
+      "itemKey": "XLIST001",
+      "addedAt": "2030-01-02T03:04:05.014Z",
+      "importantMarkedAt": null
+    },
+    {
+      "itemKey": "XLIST002",
+      "addedAt": "2030-01-02T03:04:05.012Z",
+      "importantMarkedAt": "2030-01-02T03:04:05.021Z"
+    },
+    {
+      "itemKey": "XLIST003",
+      "addedAt": "2030-01-02T03:04:05.011Z",
+      "importantMarkedAt": null
+    },
+    {
+      "itemKey": "XLIST004",
+      "addedAt": "2030-01-02T03:04:05.013Z",
+      "importantMarkedAt": "2030-01-02T03:04:05.020Z"
+    },
+    {
+      "itemKey": "XLIST005",
+      "addedAt": "2030-01-02T03:04:05.015Z",
+      "importantMarkedAt": null
+    }
+  ]
+}

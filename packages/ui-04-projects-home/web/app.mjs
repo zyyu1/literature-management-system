@@ -99,7 +99,10 @@ function renderProject(project) {
   archive.textContent = project.archived ? s.restore : s.archive;
   archive.disabled = pending;
   archive.addEventListener('click', () => void changeArchived(project));
-  actions.append(edit, archive);
+  const open = document.createElement('a');
+  open.href = '/projects/' + encodeURIComponent(project.id);
+  open.textContent = s.openProject;
+  actions.append(open, edit, archive);
   article.append(header, description, metrics, progressBox, actions);
   return article;
 }
