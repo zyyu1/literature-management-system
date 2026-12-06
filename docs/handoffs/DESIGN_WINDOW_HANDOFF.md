@@ -431,6 +431,7 @@ Canonical risk sources: [POST_G4_RISK_REGISTER](POC-001/POST_G4_RISK_REGISTER.md
 | 2026-12-06 | `USER_DIRECT\|UX-R3=PASS\|DEC-103\|DEC-104` · [A171](../architecture/D007_A171_UI_3_UX_R3_G4_G5.md) | UI-3 G4 PASS_LOCAL; merge #19 + regression (11 paths); next: Module 002 page planning. | **G5 DISPATCHED (Board127)** |
 | 2026-12-06 | `USER_DIRECT\|DEC-105` · [A172](../architecture/D007_A172_BUILD_PLAN_UI_4_DRAFT.md) | Build plan P1…P6; UI-4 Projects Home spec draft. | **DRAFT — awaiting user approval** |
 | 2026-12-06 | `USER_DIRECT\|DEC-106` · [A173](../architecture/D007_A173_UI_4_APPROVED.md) | UI-4 spec approved; P1 authorized. | **DISPATCH after UI-3 G5** |
+| 2026-12-06 | `BUS\|QA@50\|PR19\|acabc1d\|#7460021918` · [A174](../architecture/D007_A174_UI_3_G5_CLOSED_UI_4_DISPATCH.md) | M19 regression 543/543; UI-3 complete. UI-4 dispatched. | **UI-3 G5 CLOSED; UI-4 DISPATCHED (Board128)** |
 
 Append future Management entries **beneath** the current table and update linked §3–5 statuses after actual GitHub evidence verification. Keep full source comment link and SHA; never silently replace old receipt content with the latest status. If the table grows, preserve history in a separately linked archival file via a new approved governance decision, not by dropping rows.
 

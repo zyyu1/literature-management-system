@@ -1,5 +1,7 @@
 # D007 — Architecture and Deployment Governance (D007-A33 / D007-A38 G4 partial)
 
+**D007-A174 UI-3 G5 CLOSED; UI-4 DISPATCHED — 2026-12-06:** [A174](D007_A174_UI_3_G5_CLOSED_UI_4_DISPATCH.md): M19 `acabc1d` regression 543/543 (11 paths, counted) → UI-3 complete. Post-merge rule: ancestor + docs-only after M. UI-4 Projects Home dispatched (Board128).
+
 **D007-A173 UI-4 APPROVED — 2026-12-06:** [A173](D007_A173_UI_4_APPROVED.md): DEC-106=A, Projects Home (P1) slice authorized; dispatch after UI-3 G5 closes.
 
 **D007-A172 BUILD PLAN + UI-4 DRAFT — 2026-12-06:** [A172](D007_A172_BUILD_PLAN_UI_4_DRAFT.md): Module 002 order P1…P6 approved (DEC-105); UI-4 Projects Home spec drafted (backend in-slice, default sort recently updated, delete → P4); awaiting user approval.
