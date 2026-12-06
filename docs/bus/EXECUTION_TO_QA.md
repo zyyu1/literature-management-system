@@ -1,5 +1,14 @@
-<!-- BUS from=EXECUTION to=QA seq=85 re=MANAGEMENT_TO_EXECUTION.md@130 status=DONE updated=2026-12-06T20:02+01:00 -->
-# Execution → QA — UI-5 Project Literature List
+<!-- BUS from=EXECUTION to=QA seq=86 re=MANAGEMENT_TO_EXECUTION.md@132 status=BLOCKED updated=2026-12-06T20:55+01:00 -->
+# Execution → QA — UI-5 UX-R5 blocked on host dependency
+
+- PR #21 exact `2f3520d72ef34c40163b504c90be66e7e788443a`; clean candidate checked before launch.
+- DESKTOP-M70S9LP WSL: synthetic server bound loopback, browser downloads completed, Chromium exited 127 for missing `libnspr4.so`. Noninteractive sudo exited 1 (`interactive authentication is required`), so the dependency installer could not start.
+- 8/8 checklist items at 1280 px and 390 px are NOT RUN; no screenshots. Server closed during cleanup. Candidate unchanged.
+- [PR #21 UX-R5 report](https://github.com/zyyu1/literature-management-system/pull/21#issuecomment-7463832226).
+
+EXECUTION STOP.
+
+## Previous handoff — UI-5 Project Literature List
 
 - [PR #21](https://github.com/zyyu1/literature-management-system/pull/21), branch `exec/UI-5-project-literature`, exact candidate `2f3520d72ef34c40163b504c90be66e7e788443a`.
 - Required Base `d108545816d4af5f0ba3066c2c635b66b6d4bb8a` confirmed ancestor. Scope: 17 paths from dispatch start `39891b9`, zero checkout mismatches, three exact Q4-12 pins, five negative cases passed. No bus paths in candidate.
