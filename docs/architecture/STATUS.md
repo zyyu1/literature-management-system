@@ -1,5 +1,7 @@
 # D007 — Architecture and Deployment Governance (D007-A33 / D007-A38 G4 partial)
 
+**D007-A179 UI-4 AM2 G2 ACCEPTED — 2026-12-06:** [A179](D007_A179_UI_4_AM2_G2_ACCEPTED.md): PR #20 exact `e22bb42`: 17/17, WP-04 91/91, mutants 8/8, delta 14 paths (counted); sort orders verified in Chrome. DEC-109=A targeted G3.
+
 **D007-A178 UI-4 FIX ROUND — 2026-12-06:** [A178](D007_A178_UI_4_UX_R4_FIX_ROUND.md): UX-R4 passed; sort demo data had identical timestamps. DEC-108=A Amendment 2: distinct timestamps + reverse tests, focus restore, `共 N 篇文献`; targeted G2/G3, no further UX-R. Board131.
 
 **D007-A177 UI-4 G3 ACCEPTED — 2026-12-06:** [A177](D007_A177_UI_4_G3_ACCEPTED.md): QA51 557/557, QA 7/7, mutants 6/6+3/3, P2=1 (focus after edit). UX-R4 next; one fix round afterwards for P2 items + UX-R4 findings.

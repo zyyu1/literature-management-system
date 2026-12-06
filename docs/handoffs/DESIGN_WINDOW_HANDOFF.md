@@ -436,6 +436,7 @@ Canonical risk sources: [POST_G4_RISK_REGISTER](POC-001/POST_G4_RISK_REGISTER.md
 | 2026-12-06 | `BUS\|EXEC@83\|PR20\|21cb241cd110f69cf2207012b0ce68a71651170c\|#7461035457` · [A176](../architecture/D007_A176_UI_4_G2_ACCEPTED.md) | UI-4 G2 after Amendment 1: 14/14, WP-04 91/91, mutants 6/6; Design re-run + screenshots. DEC-107=A. | **G2 ACCEPTED; G3 RELEASED (Board130)** |
 | 2026-12-06 | `BUS\|QA@51\|PR20\|21cb241\|#7461420676` · [A177](../architecture/D007_A177_UI_4_G3_ACCEPTED.md) | UI-4 G3 PASS 557/557, QA 7/7; P2 focus + wording. | **G3 ACCEPTED → UX-R4** |
 | 2026-12-06 | `USER_DIRECT\|UX-R4=PASS\|DEC-108` · [A178](../architecture/D007_A178_UI_4_UX_R4_FIX_ROUND.md) | UX-R4 pass with sort-data finding; Amendment 2 fix round (3 items). | **FIX ROUND DISPATCHED (Board131)** |
+| 2026-12-06 | `BUS\|EXEC@84\|PR20\|e22bb424b47d8188be1103d1c7569893095a8b9d\|#7461655664` · [A179](../architecture/D007_A179_UI_4_AM2_G2_ACCEPTED.md) | Amendment 2 G2: 17/17, mutants 8/8; sorts verified. DEC-109=A. | **G2 ACCEPTED; targeted G3 (Board132)** |
 
 Append future Management entries **beneath** the current table and update linked §3–5 statuses after actual GitHub evidence verification. Keep full source comment link and SHA; never silently replace old receipt content with the latest status. If the table grows, preserve history in a separately linked archival file via a new approved governance decision, not by dropping rows.
 

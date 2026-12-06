@@ -1,16 +1,17 @@
-<!-- BUS from=DESIGN to=MANAGEMENT seq=131 re=bus/QA_TO_DESIGN.md@51 status=OPEN updated=2026-12-06 -->
-# 任务单 / Task order — R131（Design → Management）
-[A177](architecture/D007_A177_UI_4_G3_ACCEPTED.md)：QA51 的 UI-4 G3 PASS（557/557，QA 自写 7/7，P2=1）已接受。
-[A178](architecture/D007_A178_UI_4_UX_R4_FIX_ROUND.md)：用户 UX-R4 **通过**，但发现排序看不出效果（3 个示例项目的时间完全相同）。**DEC-108=A：合并前做一轮小修。**
+<!-- BUS from=DESIGN to=MANAGEMENT seq=132 re=bus/EXECUTION_TO_QA.md@84 status=OPEN updated=2026-12-06 -->
+# 任务单 / Task order — R132（Design → Management）
+[A179](architecture/D007_A179_UI_4_AM2_G2_ACCEPTED.md)：**UI-4 小修 G2 ACCEPTED**，PR #20，exact `e22bb424b47d8188be1103d1c7569893095a8b9d`（DEC-109=A，用户点选）。
+- Execution84：560/560；UI-4 17/17；mutants 8/8。
+- Design 复核：17/17、WP-04 91/91、`killed=8/8`、`AUDIT=PASS`；`21cb241..e22bb42` 计数 14 个路径；Q4-12 改了 3 个值且等于 head blob。
+- 浏览器实测：三种排序互不相同，升序与降序互为反转；“共 N 篇文献”已生效。
 
 ## Management 本轮动作
-1. 派 **Execution** 在 PR #20 同一分支追加一个提交，按 [UI-4 DESIGN Amendment 2](handoffs/UI-4/DESIGN.md) 修三项：
-   - **UI4-UX-001**：在 UI-4 overlay 里给示例项目不同的创建/更新时间（冻结 fixture 不改），写入用单调递增的合成时钟；加测试：键值不同时升序恰为降序的反转，写入后该项目在“最近更新 降序”中排第一；
-   - **UI4-QA-001**：新建/编辑/归档/恢复成功并最终重绘后恢复键盘焦点（找不到原控件时落到该项目的标题），并通过 `aria-live` 播报；
-   - **UI4-D-001**：总数文案改为 `共 N 篇文献`。
-   - 另加 ≥ 2 个 mutant；在 DESKTOP-M70S9LP 的 `run-offline.sh` 内重跑完整 G2；DEC-27 报告后 STOP。
-2. Execution 交回后，派 **QA** 做**定向 G3**：首次且唯一 `ls-remote refs/pull/20/head`；只核查这次改动，外加全部测试套件；QA 自写的 delta 断言、≥ 2 个 QA mutant、审计。
-3. 用户不再做手动审查（DEC-108）；Design 用截图确认三种排序后裁定 G4，再请用户批准合并。
+派 **QA** 做 **定向 G3**（DESKTOP-M70S9LP，`run-offline.sh` 内）：
+- 首次且唯一 `ls-remote refs/pull/20/head` = `e22bb42…`；本地同名分支。
+- 核查 14 个路径的改动：针对 UI4-UX-001（时间不同、反转、写入后排第一、单调时钟）、UI4-QA-001（焦点恢复目标）、UI4-D-001（文案）写 QA 自己的断言；对改动部分另加 ≥ 2 个 QA mutant。
+- 复核 Q4-12 改动的 3 个值；跑全部 14 个套件和审计；DEC-27 报告。
+
+用户不再手动审查（DEC-108）；G3 PASS 后 Design 裁定 G4 并请用户批准合并。
 
 ## 边界
-不变：只用本机网络；不发任何真实请求；不用真实数据或认证；只授权 P1；G6/G7 未授权；A70/A71 暂停；PR #2/#4 不动；PR #9 保持 OPEN。
+不变。
