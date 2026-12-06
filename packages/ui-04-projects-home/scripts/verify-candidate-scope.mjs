@@ -8,19 +8,21 @@ const repo = fileURLToPath(new URL('../../../', import.meta.url));
 const BASE = '9a0b1587e9726d6ae6ce2cb0a0f65fe9fb3e2dc8';
 const START = 'f53fc135fb2b161718512e234f9a85a7cb83dbcb';
 const Q4_PIN_FILE = 'packages/wp-04-research-notes-r1/test/q4-12-upstream-regression.test.mjs';
+const OVERLAY = 'docs/handoffs/UI-4/fixtures/ui04.v1.json';
+const OVERLAY_SHA256 = '553bda7db28cc21f177085d272c940dbbf18c05285461cf4e134b445801b0484';
 const Q4_EXPECTED_PINS = Object.freeze({
-  'packages/wp-03-guarded-r1-writes/README.md': '8c8acf4e058dc5866e70615d92fd6cc8f4b33a14',
+  'packages/wp-03-guarded-r1-writes/README.md': '0d6b0013c496ff74395e8457a4abc6b7b381e0a9',
   'packages/wp-03-guarded-r1-writes/package.json': '10c18d2c9b23f0a78dc8e18ec4368a38d2ba8771',
   'packages/wp-03-guarded-r1-writes/src/contract.mjs': '36bb1d5e3c42e0b64dca4a768b1da85a5c4a7255',
-  'packages/wp-03-guarded-r1-writes/src/fixtures.mjs': '2c0013e840d86c4f60471df09eda3918803562d9',
-  'packages/wp-03-guarded-r1-writes/src/model.mjs': '5161eac166c4a0c53a1cc6e6b6ce8308d2f00023',
+  'packages/wp-03-guarded-r1-writes/src/fixtures.mjs': '3bb699b5366cebd24a35e5e5dbbb94cfda16e8d3',
+  'packages/wp-03-guarded-r1-writes/src/model.mjs': '0188b7f35d957be62282b2e173062efb751286b4',
   'packages/wp-03-guarded-r1-writes/src/server.mjs': 'c41f1e4d87181867f1f18078425c2d31baa0a4a2',
   'packages/wp-03-guarded-r1-writes/support/harness.mjs': '7eb3c6fa74ce757ca869a7523a78df6d75f07b08',
   'packages/wp-03-guarded-r1-writes/test/project-writes.test.mjs': 'a81df76e5cb4e479000725868ddb2c49c431961f',
   'packages/wp-03-guarded-r1-writes/test/transport.test.mjs': 'f3954ee63b79e87a217682becfceb6f3b2263996',
 });
 const allowed = (file) => file.startsWith('packages/wp-03-guarded-r1-writes/') ||
-  file.startsWith('packages/ui-04-projects-home/') || file === 'docs/handoffs/UI-4/fixtures/ui04.v1.json' ||
+  file.startsWith('packages/ui-04-projects-home/') || file === OVERLAY ||
   file === Q4_PIN_FILE;
 const git = (...args) => execFileSync('git', args, { cwd: repo, encoding: 'utf8' }).trim();
 const gitRaw = (...args) => execFileSync('git', args, { cwd: repo, encoding: 'utf8' });
@@ -67,6 +69,8 @@ assert.equal(audit(before, after), null);
 const q4Before = gitRaw('show', `${START}:${Q4_PIN_FILE}`);
 const q4After = readFileSync(new URL('../../../' + Q4_PIN_FILE, import.meta.url), 'utf8');
 assert.equal(auditQ4Pins(q4Before, q4After, after), null);
+const overlayBytes = readFileSync(new URL('../../../' + OVERLAY, import.meta.url));
+assert.equal(createHash('sha256').update(overlayBytes).digest('hex'), OVERLAY_SHA256);
 for (const [file, record] of after) {
   const bytes = readFileSync(new URL('../../../' + file, import.meta.url));
   const hash = createHash('sha1').update('blob ' + bytes.length + '\0').update(bytes).digest('hex');

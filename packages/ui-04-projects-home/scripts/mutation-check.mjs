@@ -31,6 +31,12 @@ const mutants = [
   ['delete-control-present', 'packages/ui-04-projects-home/web/index.html',
     '</body>', '<button id="delete">Delete</button>\n</body>',
     'packages/ui-04-projects-home/test/page.test.mjs', /no delete control/],
+  ['equal-demo-timestamps', 'packages/wp-03-guarded-r1-writes/src/model.mjs',
+    '      updatedAt,', "      updatedAt: '2030-01-02T03:04:05.000Z',",
+    'packages/ui-04-projects-home/test/backend.test.mjs', /not ok .*UI4-UX-001/],
+  ['drop-focus-after-redraw', 'packages/ui-04-projects-home/web/app.mjs',
+    'if (savedProject) restoreProjectFocus(savedProject, focusAction);', 'if (savedProject) void focusAction;',
+    'packages/ui-04-projects-home/test/page.test.mjs', /not ok .*UI4-QA-001/],
 ];
 
 function run(file) {

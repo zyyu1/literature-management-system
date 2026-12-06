@@ -1,6 +1,11 @@
 const collator = new Intl.Collator('zh-CN', { sensitivity: 'base', numeric: true });
 
 export const SORT_KEYS = Object.freeze(['updatedAt', 'name', 'createdAt']);
+
+export function chooseProjectFocus({ action, control, heading, create, filter }) {
+  if (action === 'create') return create ?? heading ?? filter;
+  return control ?? heading ?? filter;
+}
 export const SORT_DIRECTIONS = Object.freeze(['asc', 'desc']);
 export const PROJECT_STATES = Object.freeze(['active', 'archived', 'all']);
 

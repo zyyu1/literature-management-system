@@ -10,8 +10,8 @@ export const WP02_FIXTURE_BYTES = 4989;
 export const WP02_FIXTURE_SHA256 = 'c4fc68afb0a1660c109c4af24620ff17279161d8e3b8e02cdf286d3e060bf888';
 export const WP01_FIXTURE_SCHEMA = 'WP01-SYNTHETIC-v1.0.0';
 export const WP02_FIXTURE_SCHEMA = 'WP02-SYNTHETIC-v1.0.0';
-export const UI04_FIXTURE_BYTES = 417;
-export const UI04_FIXTURE_SHA256 = 'c7fd8c7e39063004b00064ad75dc0ff77726982abbf9eda1e3bce989f78b42c7';
+export const UI04_FIXTURE_BYTES = 729;
+export const UI04_FIXTURE_SHA256 = '553bda7db28cc21f177085d272c940dbbf18c05285461cf4e134b445801b0484';
 export const UI04_FIXTURE_SCHEMA = 'UI04-SYNTHETIC-v1.0.0';
 
 function guardedBytes(label, raw, size, sha) {
@@ -77,11 +77,14 @@ export function parseFrozenFixtures(input) {
     throw new Error('UNSAFE_CONFIG: frozen fixture collections are missing');
   }
   const overlay = new Map();
+  const isIsoTimestamp = (value) => typeof value === 'string' && Number.isFinite(Date.parse(value)) &&
+    new Date(value).toISOString() === value;
   for (const row of ui04.projects) {
-    if (!row || typeof row.id !== 'string' || typeof row.description !== 'string' || overlay.has(row.id)) {
-      throw new Error('UNSAFE_CONFIG: UI-4 overlay contains an invalid Project description');
+    if (!row || typeof row.id !== 'string' || typeof row.description !== 'string' || overlay.has(row.id) ||
+        !isIsoTimestamp(row.createdAt) || !isIsoTimestamp(row.updatedAt) || row.createdAt > row.updatedAt) {
+      throw new Error('UNSAFE_CONFIG: UI-4 overlay contains invalid Project metadata');
     }
-    overlay.set(row.id, row.description);
+    overlay.set(row.id, row);
   }
   const projectIds = new Set(wp02.projects.map((project) => project.id));
   if (overlay.size !== projectIds.size || [...projectIds].some((id) => !overlay.has(id)) ||

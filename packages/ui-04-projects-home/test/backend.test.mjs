@@ -7,8 +7,33 @@ import {
   createBody, projectPatchBody, readingStatusBody, importantBody,
 } from '../../wp-03-guarded-r1-writes/support/harness.mjs';
 import { ACTION } from '../../wp-03-guarded-r1-writes/src/contract.mjs';
+import { SORT_KEYS, sortProjects } from '../src/project-model.mjs';
 
 const ALPHA = 'project_synth_alpha';
+
+test('UI4-UX-001 distinct demo keys reverse each order and successive writes lead latest-updated', async (t) => {
+  const ctx = await startServer(t);
+  const list = async () => (await ctx.get('/api/v1/projects?state=all', ctx.owner)).body.projects;
+  const projects = await list();
+  const ids = (key, direction) => sortProjects(projects, key, direction).map((project) => project.id);
+  for (const key of SORT_KEYS) {
+    assert.equal(new Set(projects.map((project) => project[key])).size, projects.length, key);
+    assert.deepEqual(ids(key, 'asc'), ids(key, 'desc').reverse(), key);
+  }
+  assert.equal(new Set([ids('name', 'asc'), ids('createdAt', 'desc'), ids('updatedAt', 'desc')]
+    .map((order) => order.join(','))).size, 3);
+  let latest = sortProjects(projects, 'updatedAt', 'desc')[0].updatedAt;
+  for (const name of ['First edit', 'Second edit']) {
+    const before = ctx.srv.control.project(ALPHA);
+    const result = await ctx.call('PATCH', PROJECT_PATH(ALPHA), ctx.owner, {
+      ifMatch: `"${before.revision}"`, body: projectPatchBody(ctx.runId, ACTION.SET_DETAILS, { name }),
+    });
+    assert.equal(result.status, 200);
+    assert.ok(result.body.resource.updatedAt > latest);
+    latest = result.body.resource.updatedAt;
+    assert.equal(sortProjects(await list(), 'updatedAt', 'desc')[0].id, ALPHA);
+  }
+});
 
 test('U4-01 backend fields, overlay, global status counts, empty and archived Projects', async (t) => {
   const ctx = await startServer(t);

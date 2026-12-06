@@ -51,10 +51,9 @@ export function createGuardedModel({ wp01Fixture, wp02Fixture, ui04Fixture, nowI
     throw new Error('UNSAFE_CONFIG: invalid UI-4 model configuration');
   }
 
-  const descriptions = new Map(ui04Fixture.projects.map((row) => [row.id, row.description]));
+  const projectOverlay = new Map(ui04Fixture.projects.map((row) => [row.id, row]));
   let lastEventMs = Date.parse(nowIso());
   if (!Number.isFinite(lastEventMs)) throw new Error('UNSAFE_CONFIG: invalid synthetic clock');
-  const initialTimestamp = new Date(lastEventMs).toISOString();
   function nextTimestamp() {
     const observed = Date.parse(nowIso());
     if (!Number.isFinite(observed)) throw new Error('STOP: synthetic clock became invalid');
@@ -79,14 +78,16 @@ export function createGuardedModel({ wp01Fixture, wp02Fixture, ui04Fixture, nowI
   }
 
   for (const pr of catalog.projects.values()) {
+    const { description, createdAt, updatedAt } = projectOverlay.get(pr.id);
+    lastEventMs = Math.max(lastEventMs, Date.parse(updatedAt));
     projects.set(pr.id, {
       id: pr.id,
       ownerId: pr.ownerId,
       name: pr.name,
-      description: descriptions.get(pr.id) ?? '',
+      description,
       archived: pr.archived === true,
-      createdAt: initialTimestamp,
-      updatedAt: initialTimestamp,
+      createdAt,
+      updatedAt,
       generation: 1,
       revision: revision('project', pr.id, 1),
     });

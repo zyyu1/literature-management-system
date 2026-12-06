@@ -22,7 +22,7 @@ file, this package's audit script and this README; the earlier A66 six-path chan
 | --- | --- | --- |
 | `docs/handoffs/WP-01/fixtures/wp01.v1.json` | 4573 | `86c47a5a6ad48cc4f14dc492c64cfd2412885ece462740fc00b96d60a604be65` |
 | `docs/handoffs/WP-02/fixtures/wp02.v1.json` | 4989 | `c4fc68afb0a1660c109c4af24620ff17279161d8e3b8e02cdf286d3e060bf888` |
-| `docs/handoffs/UI-4/fixtures/ui04.v1.json` | 417 | `c7fd8c7e39063004b00064ad75dc0ff77726982abbf9eda1e3bce989f78b42c7` |
+| `docs/handoffs/UI-4/fixtures/ui04.v1.json` | 729 | `553bda7db28cc21f177085d272c940dbbf18c05285461cf4e134b445801b0484` |
 
 All three are accepted only as raw bytes matching that byte length and digest, verified **before**
 `JSON.parse`; anything else throws `UNSAFE_CONFIG` before a model exists. The parsed data is cloned

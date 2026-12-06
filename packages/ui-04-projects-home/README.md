@@ -17,8 +17,8 @@ session internally, accepts only exact loopback Host/Origin/Fetch Metadata, serv
 
 ## Frozen synthetic overlay
 
-`docs/handoffs/UI-4/fixtures/ui04.v1.json` is 417 bytes with SHA-256
-`c7fd8c7e39063004b00064ad75dc0ff77726982abbf9eda1e3bce989f78b42c7`. It contains only synthetic
+`docs/handoffs/UI-4/fixtures/ui04.v1.json` is 729 bytes with SHA-256
+`553bda7db28cc21f177085d272c940dbbf18c05285461cf4e134b445801b0484`. It contains only synthetic
 Project descriptions and must match the WP-02 Project identity set exactly. WP-01 and WP-02 fixture
 bytes remain unchanged.
 

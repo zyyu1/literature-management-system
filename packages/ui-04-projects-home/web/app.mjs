@@ -1,4 +1,4 @@
-import { confirmedResource, projectProgress, projectResult } from './project-model.mjs';
+import { chooseProjectFocus, confirmedResource, projectProgress, projectResult } from './project-model.mjs';
 import { languages, pickLanguage, rememberLanguage } from './page-strings.mjs';
 
 const $ = (selector) => document.querySelector(selector);
@@ -50,6 +50,7 @@ function renderProject(project) {
   header.className = 'project-header';
   const name = document.createElement('h2');
   name.textContent = project.name;
+  name.tabIndex = -1;
   header.append(name);
   if (project.archived) {
     const badge = document.createElement('span');
@@ -64,7 +65,7 @@ function renderProject(project) {
   const metrics = document.createElement('dl');
   metrics.className = 'metrics';
   for (const [label, value] of [[s.toRead, project.statusCounts.toRead], [s.reading, project.statusCounts.reading],
-    [s.read, project.statusCounts.read], [s.papers, progress.total]]) {
+    [s.read, project.statusCounts.read]]) {
     const group = document.createElement('div');
     const dt = document.createElement('dt');
     const dd = document.createElement('dd');
@@ -75,25 +76,29 @@ function renderProject(project) {
   }
   const progressBox = document.createElement('div');
   progressBox.className = 'progress';
+  const total = document.createElement('span');
+  total.textContent = s.papers(progress.total.toLocaleString(language));
   const progressLabel = document.createElement('span');
   progressLabel.textContent = progress.total === 0 ? s.noPapers : `${s.progress} ${Math.round(progress.value * 100)}%`;
   const bar = document.createElement('progress');
   bar.max = 1;
   bar.value = progress.value;
   bar.setAttribute('aria-label', s.progress);
-  progressBox.append(progressLabel, bar);
+  progressBox.append(total, progressLabel, bar);
   const actions = document.createElement('div');
   actions.className = 'project-actions';
   const edit = document.createElement('button');
   edit.type = 'button';
+  edit.dataset.action = 'edit';
   edit.textContent = s.edit;
   edit.disabled = pending;
   edit.addEventListener('click', () => openDialog(project, edit));
   const archive = document.createElement('button');
   archive.type = 'button';
+  archive.dataset.action = project.archived ? 'restore' : 'archive';
   archive.textContent = project.archived ? s.restore : s.archive;
   archive.disabled = pending;
-  archive.addEventListener('click', () => void changeArchived(project, archive));
+  archive.addEventListener('click', () => void changeArchived(project));
   actions.append(edit, archive);
   article.append(header, description, metrics, progressBox, actions);
   return article;
@@ -161,6 +166,14 @@ function closeDialog() {
   target.focus();
 }
 
+function restoreProjectFocus(id, action) {
+  const project = [...$('#projects').children].find((item) => item.dataset.projectId === id);
+  const control = project?.querySelector(`[data-action="${action}"]:not([disabled])`);
+  chooseProjectFocus({
+    action, control, heading: project?.querySelector('h2'), create: $('#create'), filter: $('#state'),
+  })?.focus();
+}
+
 async function mutate(path, method, body, conditional) {
   const response = await boundFetch(path, { method, mode: 'same-origin', redirect: 'error',
     headers: { 'Content-Type': 'application/json', ...conditional }, body: JSON.stringify(body) });
@@ -168,7 +181,7 @@ async function mutate(path, method, body, conditional) {
   return { status: response.status, body: value, resource: confirmedResource(response.status, value) };
 }
 
-async function changeArchived(project, trigger) {
+async function changeArchived(project) {
   if (pending) return;
   pending = true;
   render();
@@ -186,7 +199,7 @@ async function changeArchived(project, trigger) {
   } finally {
     pending = false;
     render();
-    if (trigger.isConnected) trigger.focus();
+    restoreProjectFocus(project.id, project.archived ? 'restore' : 'archive');
   }
 }
 
@@ -200,6 +213,8 @@ $('#project-form').addEventListener('submit', async (event) => {
   pending = true;
   $('#save').disabled = true;
   $('#save').textContent = strings().busy;
+  let savedProject;
+  const focusAction = editing ? 'edit' : 'create';
   try {
     const body = { operationId: operationId(), modelRunId: runId, scope: 'PROJECT',
       action: editing ? 'SET_DETAILS' : 'CREATE', name, description,
@@ -212,6 +227,7 @@ $('#project-form').addEventListener('submit', async (event) => {
     } else if (!result.resource) {
       $('#form-error').textContent = strings().failed;
     } else {
+      savedProject = result.resource.id;
       closeDialog();
       $('#feedback').textContent = strings().saved;
       await load();
@@ -223,6 +239,7 @@ $('#project-form').addEventListener('submit', async (event) => {
     $('#save').disabled = false;
     $('#save').textContent = strings().save;
     render();
+    if (savedProject) restoreProjectFocus(savedProject, focusAction);
   }
 });
 
