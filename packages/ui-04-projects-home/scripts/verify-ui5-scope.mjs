@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 const root = new URL('../../../', import.meta.url);
 const cwd = fileURLToPath(root);
 const base = 'd108545816d4af5f0ba3066c2c635b66b6d4bb8a';
+const dispatchStart = '39891b923e6f20d3769fa7074b81df0abefa27d7';
 const wp03 = 'packages/wp-03-guarded-r1-writes/src/';
 const pins = ['fixtures.mjs', 'model.mjs', 'server.mjs'].map((name) => wp03 + name);
 const q4 = 'packages/wp-04-research-notes-r1/test/q4-12-upstream-regression.test.mjs';
@@ -52,13 +53,15 @@ function checkPins(before, after, head) {
 
 assert.equal(git('branch', '--show-current').trim(), 'exec/UI-5-project-literature');
 git('merge-base', '--is-ancestor', base, 'HEAD');
+git('merge-base', '--is-ancestor', base, dispatchStart);
+git('merge-base', '--is-ancestor', dispatchStart, 'HEAD');
 assert.equal(git('status', '--porcelain=v1', '-uall'), '');
-const before = tree(base);
+const before = tree(dispatchStart);
 const after = tree('HEAD');
 const changed = [...after].filter(([file, value]) => before.get(file) !== value);
 assert.equal(checkTrees(before, after), null);
 assert.ok(pins.every((file) => before.get(file) !== after.get(file)));
-const oldQ4 = git('show', base + ':' + q4);
+const oldQ4 = git('show', dispatchStart + ':' + q4);
 const newQ4 = git('show', 'HEAD:' + q4);
 assert.equal(checkPins(oldQ4, newQ4, after), null);
 const mutatedQ4 = newQ4.replace('const PROTECTED_DIRECTORIES', 'const UNAPPROVED_DIRECTORIES');
@@ -87,5 +90,5 @@ for (const [file, value] of after) {
 }
 assert.equal(createHash('sha256').update(readFileSync(new URL(overlay, root))).digest('hex'), overlaySha);
 assert.ok(changed.every(([file]) => allowed(file)));
-console.log('AUDIT=PASS base=' + base + ' changedOrAdded=' + changed.length +
+console.log('AUDIT=PASS base=' + base + ' dispatchStart=' + dispatchStart + ' changedOrAdded=' + changed.length +
   ' checkoutByteMismatches=0 q4Pins=' + pins.length + ' negatives=5');
