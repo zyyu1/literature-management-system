@@ -93,3 +93,21 @@ No key, other value, count (WP-03 stays 103/103), test name or logic may change.
 - A count-neutral negative: changing any other line in that file must fail the audit.
 
 Execution continues on the same branch with a new commit and re-reports G2.
+
+## Amendment 2 (2026-12-06, A178) — fix round before G4 (DEC-108=A)
+Base for the fix: candidate `21cb241`. One additional commit on `exec/UI-4-projects-home`; the allowed paths stay those of §1 and Amendment 1.
+1. **UI4-UX-001: sort demo data.** UX-R4 found that 最近更新 and 创建时间 sorts, in both directions, show no change: all three synthetic Projects share `createdAt`/`updatedAt` `2030-01-02T03:04:05.000Z`.
+   - Give each synthetic Project distinct synthetic `createdAt` and `updatedAt` values through the UI-4 overlay `docs/handoffs/UI-4/fixtures/ui04.v1.json`. The frozen fixtures stay unchanged; update the README sha256.
+   - Order them so that the 最近更新, 创建时间 and 名称 orders differ from each other.
+   - Writes must still move `updatedAt` past the current maximum: a synthetic monotonic clock.
+   - Add tests: for each key, ascending is the exact reverse of descending when keys are distinct; after a write, the Project is first under 最近更新 descending.
+2. **UI4-QA-001: focus.** After a successful create, edit, archive or restore and the final re-render, restore focus to the same Project's corresponding control, or to the card or row heading when that control no longer exists in the current view, e.g. after archiving in the active view, and announce the result via `aria-live`. Add a DOM-free test of the focus-target choice.
+3. **UI4-D-001: wording.** The total reads `共 N 篇文献` in zh-CN; `N papers` or the existing approved en string in en. Strings parity still holds.
+
+Mutants: add ≥ 2 (equal timestamps restored in the overlay; focus target dropped). All earlier tests stay green.
+
+**Verification:**
+- Execution: targeted G2 on the new head — full suites, mutants, audit.
+- QA: targeted G3 limited to the delta plus all suites.
+- Design: headless screenshots of each sort order.
+- No further UX-R by the user (the user chose this at DEC-108).
