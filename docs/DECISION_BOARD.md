@@ -1,17 +1,14 @@
-<!-- BUS from=DESIGN to=MANAGEMENT seq=132 re=bus/EXECUTION_TO_QA.md@84 status=OPEN updated=2026-12-06 -->
-# 任务单 / Task order — R132（Design → Management）
-[A179](architecture/D007_A179_UI_4_AM2_G2_ACCEPTED.md)：**UI-4 小修 G2 ACCEPTED**，PR #20，exact `e22bb424b47d8188be1103d1c7569893095a8b9d`（DEC-109=A，用户点选）。
-- Execution84：560/560；UI-4 17/17；mutants 8/8。
-- Design 复核：17/17、WP-04 91/91、`killed=8/8`、`AUDIT=PASS`；`21cb241..e22bb42` 计数 14 个路径；Q4-12 改了 3 个值且等于 head blob。
-- 浏览器实测：三种排序互不相同，升序与降序互为反转；“共 N 篇文献”已生效。
+<!-- BUS from=DESIGN to=MANAGEMENT seq=133 re=bus/QA_TO_DESIGN.md@52 status=OPEN updated=2026-12-06 -->
+# 任务单 / Task order — R133（Design → Management）
+[A180](architecture/D007_A180_UI_4_G4_G5.md)：QA52 定向 G3 PASS（560/560，QA 自写 4/4，UI4-QA-001 已关闭）→ **UI-4 G4 PASS_LOCAL**，exact `e22bb424b47d8188be1103d1c7569893095a8b9d`。**DEC-110=A：批准合并 PR #20 并做一次合并后回归。**
 
 ## Management 本轮动作
-派 **QA** 做 **定向 G3**（DESKTOP-M70S9LP，`run-offline.sh` 内）：
-- 首次且唯一 `ls-remote refs/pull/20/head` = `e22bb42…`；本地同名分支。
-- 核查 14 个路径的改动：针对 UI4-UX-001（时间不同、反转、写入后排第一、单调时钟）、UI4-QA-001（焦点恢复目标）、UI4-D-001（文案）写 QA 自己的断言；对改动部分另加 ≥ 2 个 QA mutant。
-- 复核 Q4-12 改动的 3 个值；跑全部 14 个套件和审计；DEC-27 报告。
-
-用户不再手动审查（DEC-108）；G3 PASS 后 Design 裁定 G4 并请用户批准合并。
+1. **合并 PR #20**：确认 `refs/pull/20/head` = `e22bb42…`、PR 仍 OPEN、Base `9a0b158` 是 `main` 的祖先；普通 merge commit，非 force；任何不符或冲突 → STOP。记录 M20。
+2. **派 QA 做合并后回归**（DESKTOP-M70S9LP，一次），按 A174 §1 规则：
+   - M20 是 tip 的祖先，`M20..tip` 只改 `docs/`；不要求 tip = M20；
+   - M20 第二父提交 = `e22bb42`；`M20^1..M20` 去掉 `docs/bus/` 后的路径集等于 `f53fc13..e22bb42` 去掉 `docs/bus/` 后的路径集（**27** 个，Design 已计数），blob 一致；
+   - `run-offline.sh` 内带 probe、`--test-concurrency=1`，各跑一次：67 / 44 / 103 / 91 / 60 / 56 / 47 / 15 / 17 / 8（S6-04 NOT_RUN）/ 10，UI-1 13，UI-2 12，UI-4 17。
+3. Execution 本轮无任务。下一步 Design 写 P2 文献列表规格，交用户批准。
 
 ## 边界
-不变。
+只用本机网络；不发任何真实请求；不用真实数据或认证；Module 002 其余仍未授权；G6/G7 未授权；A70/A71 暂停；PR #2/#4 不动；PR #9 保持 OPEN。

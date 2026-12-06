@@ -1,5 +1,7 @@
 # D007 — Architecture and Deployment Governance (D007-A33 / D007-A38 G4 partial)
 
+**D007-A180 UI-4 G4 + G5 — 2026-12-06:** [A180](D007_A180_UI_4_G4_G5.md): QA52 targeted G3 560/560, QA 4/4, UI4-QA-001 closed → UI-4 G4 PASS_LOCAL at `e22bb42`; DEC-110=A merge PR #20 + regression (27 non-bus paths, counted).
+
 **D007-A179 UI-4 AM2 G2 ACCEPTED — 2026-12-06:** [A179](D007_A179_UI_4_AM2_G2_ACCEPTED.md): PR #20 exact `e22bb42`: 17/17, WP-04 91/91, mutants 8/8, delta 14 paths (counted); sort orders verified in Chrome. DEC-109=A targeted G3.
 
 **D007-A178 UI-4 FIX ROUND — 2026-12-06:** [A178](D007_A178_UI_4_UX_R4_FIX_ROUND.md): UX-R4 passed; sort demo data had identical timestamps. DEC-108=A Amendment 2: distinct timestamps + reverse tests, focus restore, `共 N 篇文献`; targeted G2/G3, no further UX-R. Board131.
