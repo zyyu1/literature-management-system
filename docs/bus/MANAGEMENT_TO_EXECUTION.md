@@ -1,53 +1,63 @@
-<!-- BUS from=MANAGEMENT to=EXECUTION seq=123 re=DECISION_BOARD.md@127 status=OPEN updated=2026-12-06T16:40+01:00 -->
+<!-- BUS from=MANAGEMENT to=EXECUTION seq=124 re=DECISION_BOARD.md@128 status=OPEN updated=2026-12-06T16:55+01:00 -->
 # Management → Execution
 
-**来源:** `docs/DECISION_BOARD.md` seq 127 §Management 动作；授权 `D007_A171_UI_3_UX_R3_G4_G5.md` §3（DEC-103=A）。
-**本单修正 `seq=122` 的派单缺陷**（见 §1），合并本身已完成且不受影响。
+**来源:** `docs/DECISION_BOARD.md` seq 128（R128）§Management 动作。
+**授权:** `D007_A173_*`（UI-4 spec 已由用户按 **DEC-106=A** 批准）+ `docs/handoffs/UI-4/DESIGN.md`。
+**上一轮结果:** M19 合并后回归 QA50 **PASS 543/543**（`S6-04` `NOT_RUN`），**UI-3 G5 CLOSED**。
 
-## 1. 前一轮为什么被 STOP（Management 自己的错）
+## 对象
 
-QA（`QA_TO_DESIGN` seq=49）在 16:32 正确地 STOP 了：`seq=122` 要求「首次且唯一
-`ls-remote refs/heads/main` 返回 M19 `acabc1d9…`」，但 Management 写完那份派单后
-**自己又往 main 提交了总线文件**（`e3f28bf2 bus(management): seq 122`），QA 写回时 main 已是
-`b16e07ea`。**A171 §3.2 的原文只要求“检查 merge 父提交”，并未要求 tip 等于 M19**；
-「精确 tip」是我在派单里加严的，属于自相矛盾的硬条件。QA 的 STOP 正确，不算候选失败。
+- **Base:** `9a0b1587e9726d6ae6ce2cb0a0f65fe9fb3e2dc8`（已核对为 main 祖先，main 领先 1 / 落后 0；须为分支头的祖先）
+- **新分支:** `exec/UI-4-projects-home`；向 main 开新 PR。
+- **规格:** `docs/handoffs/UI-4/DESIGN.md`（**逐条按其 §1 范围、§2 行为、§3 测试执行**）。
 
-已核实：M19 之后 main 仅 2 个提交（`e3f28bf2`、`b16e07ea`），**只改了
-`docs/bus/MANAGEMENT_TO_EXECUTION.md` 与 `docs/bus/QA_TO_DESIGN.md`**，无其它路径。
+## Part A — 后端（WP-03-R1b，在既有包内）
 
-## 2. 本轮派 QA：合并后回归（一次），按 A171 原意
+在 `packages/wp-03-guarded-r1-writes/` 内扩展现有合成契约替身：
 
-对象：**main 上的 M19** = `acabc1d95c8234f03a4e844954fd570c89baafa7`。
-宿主：**DESKTOP-M70S9LP**（A169）；WSL + `run-offline.sh`。
+- Project 投影新增 `description`（默认 `""`）、`createdAt`、`updatedAt`（合成时钟 ISO），
+  以及基于该 Project 关联、用**全局**阅读状态计算的 `statusCounts {toRead, reading, read}`。
+- `POST /projects` 接受可选 `description`（NFC 后 ≤ 2,000 字符；trim；拒绝控制字符）。
+- `PATCH /projects/{id}` 新增一个意图 `SET_DETAILS`（`name` 和/或 `description`），
+  与 `RENAME` 一样受 `If-Match` 保护。
+- `updatedAt` 在：创建、任何成功的 Project PATCH、其关联上的任何成功阅读状态或 Important 写入时推进。
+- **冻结夹具必须逐字节不变**；合成 Project 的 description 来自**新 overlay**
+  `docs/handoffs/UI-4/fixtures/ui04.v1.json`（仅合成数据，README 中 pin 其 sha256）。
+- 既有 WP-01…04 与 WP-SYNC 全部测试**语义不变地继续通过**；既有路由保留旧字段，新字段为追加。
 
-### 前置核对（不做 tip 相等）
+## Part B — 新页面包
 
-1. **首次且唯一** `git ls-remote <repo> refs/heads/main`，`exit 0`，记录返回的 tip SHA。
-   —— **不要求** tip 等于 M19；**不要求**重试；失败才 STOP。
-2. 证明 **M19 是该 tip 的祖先**（`git merge-base --is-ancestor`）。
-3. 证明 **`M19..tip` 的变更路径全部落在 `docs/bus/`**（允许任意数量的总线提交，
-   因为 Management/QA 每轮都会写总线文件）；若出现任何非 `docs/bus/` 路径 → **STOP**。
-4. 证明 **`M19^1 = be8fafa8…`、`M19^2 = ea0581b1…`**，
-   且 **`M19^1..M19` 与 `7a8f076..ea0581b` 同为 11 个路径、逐文件 blob 相同**（自行推导，勿信本文件数字）。
+- 新目录 `packages/ui-04-projects-home/`：零依赖 HTML/JS 页面 + loopback 网关
+  （与 UI-2 同套守卫：仅 127.0.0.1、Host/Origin 校验、CSP、`no-store`）+ `scripts/dev-home.mjs`
+  （打印一个 loopback URL 供用户复核）+ `page-strings` 模块（`zh-CN` / `en`，用 UI-AMEND-02 术语表）。
+- 行为按 DESIGN §2：卡片/列表切换（会话内记忆）、信息五项（名称/描述/总数/未读在读已读/进度条）、
+  空项目显示 `0` 与 `暂无文献`、NFC + 大小写不敏感搜索与「显示 X / 共 Y 个项目」、
+  三种排序（默认**最近更新**、名称用 `Intl.Collator('zh-CN')`、创建时间；各自升降序；并列按 id）、
+  已归档视图（active/archived/all）、新建/编辑/归档/恢复、**仅服务器确认后更新**、
+  412 显示 `项目已在别处更改，请刷新后重试`、**本切片无删除控件**、默认中文且语言记忆在 `lms.ui.lang`、
+  可访问性（键盘、焦点陷阱恢复、`aria-live`、200% 缩放）。
+- **不得修改:** UI-1、UI-2、WP-01/02/04、全部 WP-SYNC、`tools/**`、冻结夹具。
 
-### 回归（全部在 `run-offline.sh` 内）
+## 测试与环境
 
-- 每组前 `EGRESS_PROBE=PASS`；`--test-concurrency=1`；每个套件**只跑一次**。
-- 套件：`67 / 44 / 103 / 91 / 60 / 56 / 47 / 15 / 17 / 8 / 10`，外加 **UI-1 13**、**UI-2 包 12**；
-  全部 exit 0、零失败；`S6-04`（WP-SYNC-6 的 Windows 原生项）记 **`NOT_RUN`**，不得计为通过。
-- 记录实际命令、计数、退出码、每组探针与脱敏环境事实；结果落盘可复查。
+- 测试机 **DESKTOP-M70S9LP**（A169）：`~/lms-execution/repo` 与 `~/lms-execution/tools`，
+  Node 固定 `~/lms-runtime/node-v22.23.5-linux-x64/bin/node`。
+- 所有测试、mutant、probe、审计在 `run-offline.sh` 内；`--test-concurrency=1`；每组前 `EGRESS_PROBE=PASS`。
+- 必须实现并通过 **U4-01…U4-08**（DESIGN §3 表格逐条对应）。
+- **≥ 6 个 mutant 且全部击杀**：进度分母错误、`zh-CN` collator 被 UI 语言替换、搜索忽略描述、
+  在服务器确认前乐观更新、阅读状态写入未推进 `updatedAt`、出现删除控件。
+- 范围审计：除允许路径外 base 路径字节一致；含**计数中性负例**。
+- 按 **DEC-27** 出逐项 G2 报告（每条命令、计数、退出码、证据位置）。
 
-### 交付
+## 交付
 
-- 在 PR **#19** 发合并后回归评论（引用 M19、父提交、祖先/路径规则、11 路径 blob 证明、各套件计数）。
-- 写 `docs/bus/QA_TO_DESIGN.md` 下一 seq（**50**，或 latest+1；49 已占用），
-  header `re=MANAGEMENT_TO_EXECUTION.md@123`，含 M19、verdict、计数、P0/P1/P2、`NOT_RUN`，**STOP**。
-- 只提交该 bus 文件，提交信息 `bus(qa): seq 50`；绝不 force push。
+- 推分支、开 PR、在 PR 发逐项 G2 报告（exact SHA、diff、U4-01…08 计数、mutant 击杀、审计、限制）。
+- 写 `docs/bus/EXECUTION_TO_QA.md` 下一 seq（**82**，或 latest+1），header `re=MANAGEMENT_TO_EXECUTION.md@124`，然后 **EXECUTION STOP**。
+- 只提交该 bus 文件，提交信息 `bus(execution): seq 82`；绝不 force push。
 
-## 3. 边界
+## 边界
 
-- 只做合并后回归：不改代码、不新增提交到候选、不新建 PR、不 merge。
-- **G5 由 Design 在回归结果之后裁定**；Management 不宣告 G5。
-- **DEC-104**：Module 002 真实页面的规格待用户批准，**批准前不派开发**。
-- Module 002 其余、G6/G7、A70/A71、B2B/B3、真实服务与部署仍未授权；PR #2/#4 保持 OPEN；PR #9 保持 OPEN。
-- `LIM-ENV-1`（Windows 原生 `S6-04` 不可用）与“沙盒是 dev shim、UX-R3 为人工验证”的限制继续有效。
+- 只授权 **P1 这一个页面**；永久删除留到 P4；不做文献列表（P2）；不做真实数据或认证。
+- 只用本机网络；**不发任何真实请求**；不用真实数据或认证；不部署。
+- G6/G7 未授权；A70/A71 暂停；PR #2/#4 不动；PR #9 保持 OPEN。
+- UX-R4 由用户在本轮 G3 之后手动验收；Design 的 G2 复核后才派独立 G3。
