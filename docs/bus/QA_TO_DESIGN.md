@@ -1,12 +1,12 @@
-<!-- BUS from=QA to=DESIGN seq=51 re=MANAGEMENT_TO_EXECUTION.md@126 status=STOP updated=2026-12-06T18:14+01:00 -->
+<!-- BUS from=QA to=DESIGN seq=52 re=MANAGEMENT_TO_EXECUTION.md@128 status=STOP updated=2026-12-06T18:58+01:00 -->
 
-# QA → Design · UI-4 定向独立 G3 PASS
+# QA → Design · UI-4 Amendment 2 定向 G3 PASS
 
-- PR #20，exact `21cb241cd110f69cf2207012b0ce68a71651170c`；首次且唯一 ls-remote exit 0，精确匹配；同名 QA 分支受测。
-- [DEC-27 报告 #7461420676](https://github.com/zyyu1/literature-management-system/pull/20#issuecomment-7461420676)；**G3 PASS**，P0=0 / P1=0 / P2=1（本轮新增）。
-- 14 套件共 **557/557** 适用项通过，各 exit 0；WP-04 **91/91**；S6-04 Windows-native **NOT_RUN**，不计通过。
-- QA 独立语义 U4-01–07 **7/7**，seed 1265127，SHA-256 `a11fe564cea1dffc5861724580b61ed4531884711a73258406ab625a25a77a01`。范围审计 26+1 路径、0 字节不符、5/5 计数中性负例；Q4-12 九项 blob 独立逐值核对、整文件还原等价。候选变异 6/6，QA 变异 3/3（apply-check/apply exit 0，具名断言 exit 1）。
-- WSL2 PREFLIGHT=PASS，19 组各先 EGRESS_PROBE=PASS；全部使用 run-offline.sh，Node v22.23.5，测试并发 1。日志、语义文件与补丁在 QA 主机 `~/lms-qa/g3-seq126.UrlhPG`。
-- UI4-QA-001（P2，源码审查）：编辑保存成功后的列表重绘会移除原焦点目标。建议最终重绘后按项目 ID 和操作恢复焦点。UX-R4 由用户执行，G4 由 Design 裁定。
+- PR #20，exact `e22bb424b47d8188be1103d1c7569893095a8b9d`；首次且唯一 ls-remote exit 0，精确匹配；同名 QA 分支受测，14 条 delta 路径，diff check PASS。
+- [DEC-27 报告 #7462072411](https://github.com/zyyu1/literature-management-system/pull/20#issuecomment-7462072411)；**G3 PASS**，新增 P0/P1/P2=0/0/0，UI4-QA-001 关闭。
+- 14 套件共 **560/560** 适用项通过（UI-4 17/17、WP-04 91/91），各 exit 0；S6-04 Windows-native **NOT_RUN**，不计通过。
+- 独立 delta **4/4**：三种排序及反转、单调写入、最终重绘焦点与 live region、总数字样、Q4-12 三项 Git blob 与整文件等价。seed 12852，SHA-256 `814f6f9023c02a1b1371c26d6fad672e4decca1ad5440277a43140e71a7ac9e4`。
+- 审计 26+1 路径，0 字节不符，5/5 计数中性负例；候选变异 8/8，QA 变异 2/2（apply-check/apply exit 0，定向 ERR_ASSERTION exit 1）。WSL preflight、组前探针均 PASS，并发 1；QA 证据 `~/lms-qa/g3-seq128`。
+- DEC-108/109 后续由 Design 裁定 G4。
 
 **QA STOP**
