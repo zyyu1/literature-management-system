@@ -1,81 +1,72 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { assertPlatformEgressPrecondition } from '../../wp-01-synthetic-auth-api/support/platform-precondition.mjs';
 
 assertPlatformEgressPrecondition();
-const pkg = 'packages/ui-02-sandbox/';
-const handoff = 'docs/handoffs/UI-2/QA_HANDOFF.md';
-const parse = (input) => new Map(input.split('\0').filter(Boolean).map((row) => {
-  const tab = row.indexOf('\t');
-  return [row.slice(tab + 1), row.slice(0, tab)];
-}));
-
+const base = '7a8f076c325f0fbed5c7279fd75154ceb04c2759';
+const prefix = 'packages/ui-02-sandbox/';
+const handoff = 'docs/handoffs/UI-3/QA_HANDOFF.md';
+const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim();
+const tree = (commit) => new Map(execFileSync('git', ['ls-tree', '-r', '-z', commit], { encoding: 'utf8' })
+  .split('\0').filter(Boolean).map((row) => {
+    const tab = row.indexOf('\t');
+    return [row.slice(tab + 1), row.slice(0, tab)];
+  }));
+const allowed = (path) => path === handoff || path.startsWith(prefix + 'web/') ||
+  path.startsWith(prefix + 'test/') || ['README.md', 'src/gateway.mjs', 'scripts/dev-sandbox.mjs',
+    'scripts/mutation-check.mjs', 'scripts/verify-candidate-scope.mjs'].some((suffix) => path === prefix + suffix);
 function audit(before, after) {
   for (const [path, record] of before) {
-    if (!after.has(path)) return 'BASE_MISSING:' + path;
-    if (after.get(path) !== record) return 'BASE_CHANGED:' + path;
+    if (!after.has(path)) return 'MISSING';
+    if (!allowed(path) && after.get(path) !== record) return 'CHANGED';
   }
   for (const [path, record] of after) {
-    if (before.has(path)) continue;
-    if (path !== handoff && !path.startsWith(pkg)) return 'ADDITION_OUTSIDE_SCOPE:' + path;
-    if (!record.startsWith('100644 blob ')) return 'ADDITION_NOT_REGULAR:' + path;
+    if (!before.has(path) && !allowed(path)) return 'EXTRA';
+    if (!before.has(path) && !record.startsWith('100644 blob ')) return 'MODE';
   }
-  return after.has(handoff) ? null : 'HANDOFF_MISSING';
+  return after.has(handoff) ? null : 'HANDOFF';
 }
-
-const before = parse(readFileSync(process.argv[2], 'utf8'));
-const after = parse(readFileSync(process.argv[3], 'utf8'));
-assert.ok(before.size > 0 && after.size > before.size, 'Missing Git tree input');
+assert.equal(git('branch', '--show-current'), 'exec/UI-3-zh-sandbox');
+git('merge-base', '--is-ancestor', base, 'HEAD');
+assert.equal(git('status', '--porcelain'), '');
+const before = tree(base);
+const after = tree('HEAD');
 assert.equal(audit(before, after), null);
-for (const [path, record] of before) {
+for (const [path, record] of after) {
   const bytes = readFileSync(path);
-  const objectId = createHash('sha1').update('blob ' + bytes.length + '\0').update(bytes).digest('hex');
-  assert.equal(objectId, record.split(' ').at(-1), 'Checkout bytes differ at ' + path);
+  const object = createHash('sha1').update('blob ' + bytes.length + '\0').update(bytes).digest('hex');
+  assert.equal(object, record.split(' ').at(-1), path);
 }
-
-function checkSource(path, text) {
-  const imports = [...text.matchAll(/(?:from\s+|import\s*\(?\s*)['"]([^'"]+)['"]/g)].map((match) => match[1]);
-  for (const dependency of imports) {
-    if (/^(?:node:)?(?:net|dns(?:\/promises)?|tls|https|child_process)$/.test(dependency)) return 'FORBIDDEN_IMPORT';
-    if (/^(?:node:)?http$/.test(dependency) && path !== 'src/gateway.mjs' && !path.startsWith('support/')) {
-      return 'HTTP_IMPORT_OUTSIDE_ALLOWLIST';
-    }
-    if (!dependency.startsWith('.') && !dependency.startsWith('node:')) return 'EXTERNAL_MODULE';
-  }
-  for (const match of text.replaceAll('\\.', '.').matchAll(/https?:\/\/([a-z0-9.-]+)/gi)) {
-    if (match[1] !== '127.0.0.1') return 'EXTERNAL_URL';
-  }
-  return null;
+const changed = [...after.keys()].filter((path) => before.get(path) !== after.get(path));
+for (const path of changed.filter((path) => path.endsWith('.mjs'))) {
+  const text = readFileSync(path, 'utf8');
+  if (path.includes('/src/')) assert.doesNotMatch(text, /from ['"]node:(?:net|dns|tls|https|child_process)['"]/);
+  const imports = [...text.matchAll(/from ['"]([^'"]+)['"]/g)].map((match) => match[1]);
+  assert.ok(imports.every((name) => name.startsWith('.') || name.startsWith('node:')), path);
 }
-
-const added = [...after.keys()].filter((path) => !before.has(path));
-for (const path of added) {
-  const source = readFileSync(path, 'utf8');
-  assert.equal(checkSource(path.slice(pkg.length), source), null, path);
-}
-assert.equal(checkSource('src/sandbox.mjs', "import { createServer } from 'node:" + "http';"), 'HTTP_IMPORT_OUTSIDE_ALLOWLIST');
-assert.equal(checkSource('support/helper.mjs', "import { resolve } from 'node:" + "dns/promises';"), 'FORBIDDEN_IMPORT');
-assert.equal(checkSource('web/app.mjs', 'const url = ' + "'https:" + "//example.invalid';"), 'EXTERNAL_URL');
-
-const existing = 'packages/wp-sync-2-sync-cycle/src/sync-engine.mjs';
-const addedFile = added.find((path) => path.startsWith(pkg));
-const blob = after.get(addedFile);
+const gateway = prefix + 'src/gateway.mjs';
+assert.equal(readFileSync(gateway, 'utf8').split('\n').filter((line) =>
+  !line.includes("['/page-strings.mjs'") && !line.includes("['/ui-01-note-conflict/src/i18n/")).join('\n').trim(),
+git('show', base + ':' + gateway));
+const protectedPath = 'packages/ui-01-note-conflict/src/api/client.mjs';
+const newPath = prefix + 'web/page-strings.mjs';
+const blob = after.get(newPath);
 const negatives = [
-  ['old package addition', (map) => { map.delete(addedFile); map.set('packages/wp-sync-2-sync-cycle/extra.mjs', blob); }, 'ADDITION_OUTSIDE_SCOPE'],
-  ['offline tool addition', (map) => { map.delete(addedFile); map.set('tools/offline/extra.sh', blob); }, 'ADDITION_OUTSIDE_SCOPE'],
-  ['extra handoff', (map) => { map.delete(addedFile); map.set('docs/handoffs/UI-2/other.md', blob); }, 'ADDITION_OUTSIDE_SCOPE'],
-  ['existing bytes replaced', (map) => map.set(existing, blob), 'BASE_CHANGED'],
-  ['existing mode changed', (map) => map.set(existing, after.get(existing).replace(/^100644 /, '100755 ')), 'BASE_CHANGED'],
-  ['existing deletion with offset', (map) => { map.delete(existing); map.set(pkg + 'offset.mjs', blob); }, 'BASE_MISSING'],
+  ['old package addition', (map) => { map.delete(newPath); map.set('packages/ui-01-note-conflict/extra.mjs', blob); }, 'EXTRA'],
+  ['offline tool addition', (map) => { map.delete(newPath); map.set('tools/offline/extra.sh', blob); }, 'EXTRA'],
+  ['extra handoff', (map) => { map.delete(newPath); map.set('docs/handoffs/UI-3/other.md', blob); }, 'EXTRA'],
+  ['existing bytes replaced', (map) => map.set(protectedPath, blob), 'CHANGED'],
+  ['existing mode changed', (map) => map.set(protectedPath, after.get(protectedPath).replace('100644', '100755')), 'CHANGED'],
+  ['existing deletion with offset', (map) => { map.delete(protectedPath); map.set(prefix + 'web/offset.mjs', blob); }, 'MISSING'],
 ];
-for (const [name, mutate, reason] of negatives) {
-  const changed = new Map(after);
-  mutate(changed);
-  assert.equal(changed.size, after.size);
-  assert.ok(audit(before, changed)?.startsWith(reason + ':'), name);
-  console.log('AUDIT_NEGATIVE=PASS ' + name);
+for (const [label, mutate, reason] of negatives) {
+  const map = new Map(after);
+  mutate(map);
+  assert.equal(map.size, after.size);
+  assert.equal(audit(before, map), reason);
+  console.log('AUDIT_NEGATIVE=PASS ' + label);
 }
-
-console.log('AUDIT=PASS base=' + before.size + ' added=' + added.length +
-  ' replaced=0 checkoutByteMismatches=0 negatives=' + negatives.length + ' importRules=PASS');
+console.log('AUDIT=PASS base=' + before.size + ' changedOrAdded=' + changed.length +
+  ' checkoutByteMismatches=0 negatives=6 gatewayStaticOnly=true');

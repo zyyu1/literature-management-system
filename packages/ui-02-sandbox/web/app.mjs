@@ -1,5 +1,7 @@
 import { createNoteClient } from './ui-1/api/client.mjs';
-import strings from './ui-1/i18n/en.mjs';
+import { applyLanguage, languages, pickLanguage, rememberLanguage } from './page-strings.mjs';
+let language = pickLanguage(() => localStorage.getItem('lms.ui.lang'));
+let strings;
 import { createConflictModel, FIELDS } from './ui-1/model/conflict-model.mjs';
 import './ui-1/ui/components.mjs';
 import { notePath, papers } from './papers.mjs';
@@ -17,6 +19,13 @@ let displayed;
 let refreshing = false;
 let actionPending = false;
 let views = new Map();
+let model;
+let dialogPaper;
+let deviceInfo;
+let statusInput = {};
+let feedbackKey;
+let feedbackStatus;
+const fieldLabels = new Map();
 let preview;
 
 // The client requires a nonempty value. The gateway replaces this marker with the owner token.
@@ -44,18 +53,21 @@ for (const key of FIELDS) {
   const label = document.createElement('dt');
   const text = document.createElement('dd');
   const option = document.createElement('option');
-  label.textContent = strings[key];
+  label.textContent = languages[language].note;
   option.value = key;
-  option.textContent = strings[key];
+  option.textContent = languages[language].note;
   select('#fields').append(label, text);
   fieldSelector.append(option);
   fields.set(key, text);
+  fieldLabels.set(key, label);
 }
 
 function showDialog(trigger) {
   const view = views.get(selected);
   if (!view?.conflict) return;
-  dialog.configure({ model: createConflictModel(view), client: clients.get(selected), strings,
+  model = createConflictModel(view);
+  dialogPaper = selected;
+  dialog.configure({ model, client: clients.get(dialogPaper), strings,
     onResolved: () => { void refresh(); } });
   dialog.open(trigger);
 }
@@ -70,9 +82,9 @@ function renderNote(view) {
   if (banner.hidden === conflict) banner.update(conflict, showDialog, strings);
   const defaultFields = preview?.paper === selected && preview.revision === view?.defaultRevision ? preview.fields : null;
   const displayedFields = view?.fields ?? defaultFields;
-  select('#note-message').textContent = view?.exists === false ? 'No research note' :
+  select('#note-message').textContent = view?.exists === false ? languages[language].noNote :
     view?.readable === false ? strings.unreadable : conflict && defaultFields ? strings.defaultVersion :
-      view ? '' : 'Research note unavailable';
+      view ? '' : languages[language].unavailable;
   select('#fields').hidden = !displayedFields;
   for (const [key, node] of fields) {
     const value = displayedFields?.[key] ?? '';
@@ -99,6 +111,7 @@ async function refresh() {
     const current = views.get(selected);
     renderNote(current);
     const input = { state: status.value?.state, syncState: current?.syncState, conflict: current?.conflict };
+    statusInput = input;
     const next = JSON.stringify(input);
     if (next !== displayed) {
       displayed = next;
@@ -115,9 +128,12 @@ async function post(path, body) {
   try {
     const response = await boundFetch(path, { method: 'POST', mode: 'same-origin', redirect: 'error',
       ...(body && { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }) });
-    feedback.textContent = response.ok ? 'Action accepted' : 'Action could not be completed (' + response.status + ')';
+    feedbackKey = response.ok ? 'accepted' : 'failed';
+    feedbackStatus = response.ok ? null : response.status;
+    renderLanguage();
   } catch {
-    feedback.textContent = 'Sandbox unavailable';
+    feedbackKey = 'offline';
+    renderLanguage();
   } finally {
     actionPending = false;
     await refresh();
@@ -133,15 +149,55 @@ for (const button of document.querySelectorAll('#dev button')) {
   });
 }
 
+
+function renderLanguage() {
+  strings = applyLanguage(language, {
+    page(page, active) {
+      document.documentElement.lang = active;
+      document.title = page.title;
+      select('#language').value = active;
+      select('#language-label').textContent = page.language;
+      select('nav').setAttribute('aria-label', page.papers);
+      select('nav h2').textContent = page.papers;
+      select('#note-heading').textContent = page.note;
+      select('#sync').textContent = page.sync;
+      select('#dev-heading').textContent = page.dev;
+      select('label[for="field"]').textContent = page.field;
+      select('#device-name').textContent = deviceInfo ? page.device + ' ' + deviceInfo.name.slice(-1) : page.title;
+      const actionKeys = { write: 'write', delete: 'delete', unreadable: 'unreadable',
+        offline: 'goOffline', online: 'online', revoke: 'revoke', restore: 'restore' };
+      for (const button of document.querySelectorAll('#dev button')) {
+        const { action, edit } = button.dataset;
+        button.textContent = page[action === 'write' ? 'write' + edit : actionKeys[action]];
+      }
+      feedback.textContent = feedbackKey ? page[feedbackKey] + (feedbackStatus ? ' (' + feedbackStatus + ')' : '') : '';
+    },
+    badges: [...rows].map(([paper, row]) => ({ element: row.badge, conflict: views.get(paper)?.conflict === true })),
+    banner: { element: banner, conflict: views.get(selected)?.conflict === true },
+    status: select('lms-sync-status'), statusInput, fieldLabels,
+    fieldOptions: [...fieldSelector.options], dialog, model,
+    client: clients.get(dialogPaper), onResolved: () => { void refresh(); }, openConflict: showDialog,
+  });
+  renderNote(views.get(selected));
+}
+
+select('#language').addEventListener('change', () => {
+  language = rememberLanguage(() => localStorage, select('#language').value);
+  renderLanguage();
+});
+renderLanguage();
+
 try {
   const response = await boundFetch('/device.json', { mode: 'same-origin', redirect: 'error' });
-  if (!response.ok) throw new Error('Device unavailable');
+  if (!response.ok) throw new Error();
   const device = await response.json();
-  select('#device-name').textContent = device.name;
+  deviceInfo = device;
+  renderLanguage();
   select('#device-url').textContent = device.url;
   select('#device').dataset.color = device.color;
   await refresh();
   window.setInterval(() => void refresh(), 2000);
 } catch {
-  feedback.textContent = 'Sandbox unavailable';
+  feedbackKey = 'offline';
+    renderLanguage();
 }
