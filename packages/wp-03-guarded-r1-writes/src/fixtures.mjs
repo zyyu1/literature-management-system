@@ -10,6 +10,9 @@ export const WP02_FIXTURE_BYTES = 4989;
 export const WP02_FIXTURE_SHA256 = 'c4fc68afb0a1660c109c4af24620ff17279161d8e3b8e02cdf286d3e060bf888';
 export const WP01_FIXTURE_SCHEMA = 'WP01-SYNTHETIC-v1.0.0';
 export const WP02_FIXTURE_SCHEMA = 'WP02-SYNTHETIC-v1.0.0';
+export const UI04_FIXTURE_BYTES = 417;
+export const UI04_FIXTURE_SHA256 = 'c7fd8c7e39063004b00064ad75dc0ff77726982abbf9eda1e3bce989f78b42c7';
+export const UI04_FIXTURE_SCHEMA = 'UI04-SYNTHETIC-v1.0.0';
 
 function guardedBytes(label, raw, size, sha) {
   if (!Buffer.isBuffer(raw)) {
@@ -28,14 +31,17 @@ function guardedBytes(label, raw, size, sha) {
 // Returns the parsed fixtures plus their proven byte length / digest. Raw-byte verification happens
 // BEFORE JSON.parse, so a tampered fixture is never interpreted.
 export function parseFrozenFixtures(input) {
-  const { wp01Raw, wp02Raw } = input || {};
+  const { wp01Raw, wp02Raw, ui04Raw } = input || {};
   const wp01Sha = guardedBytes('WP-01', wp01Raw, WP01_FIXTURE_BYTES, WP01_FIXTURE_SHA256);
   const wp02Sha = guardedBytes('WP-02', wp02Raw, WP02_FIXTURE_BYTES, WP02_FIXTURE_SHA256);
+  const ui04Sha = guardedBytes('UI-4', ui04Raw, UI04_FIXTURE_BYTES, UI04_FIXTURE_SHA256);
   let wp01;
   let wp02;
+  let ui04;
   try {
     wp01 = JSON.parse(wp01Raw.toString('utf8'));
     wp02 = JSON.parse(wp02Raw.toString('utf8'));
+    ui04 = JSON.parse(ui04Raw.toString('utf8'));
   } catch {
     throw new Error('UNSAFE_CONFIG: frozen fixture is not JSON');
   }
@@ -47,6 +53,11 @@ export function parseFrozenFixtures(input) {
   }
   if (!wp02.dependsOn || wp02.dependsOn.wp01Sha256 !== WP01_FIXTURE_SHA256) {
     throw new Error('UNSAFE_CONFIG: WP-02 fixture does not reference the frozen WP-01 fixture');
+  }
+  if (!ui04 || ui04.fixtureSchemaVersion !== UI04_FIXTURE_SCHEMA ||
+      ui04.privacy?.realDataPresent !== false || ui04.privacy?.allowedNetwork !== 'loopback-only' ||
+      !Array.isArray(ui04.projects)) {
+    throw new Error('UNSAFE_CONFIG: UI-4 overlay is not the frozen synthetic schema');
   }
   if (wp01.environment?.mode !== 'LOCAL_SYNTHETIC_ONLY' || wp01.environment?.provider !== 'FAKE_ONLY'
     || wp01.environment?.bindHost !== '127.0.0.1' || wp01.environment?.port !== 0) {
@@ -65,12 +76,26 @@ export function parseFrozenFixtures(input) {
     || !Array.isArray(wp02.papers) || !Array.isArray(wp02.associations)) {
     throw new Error('UNSAFE_CONFIG: frozen fixture collections are missing');
   }
+  const overlay = new Map();
+  for (const row of ui04.projects) {
+    if (!row || typeof row.id !== 'string' || typeof row.description !== 'string' || overlay.has(row.id)) {
+      throw new Error('UNSAFE_CONFIG: UI-4 overlay contains an invalid Project description');
+    }
+    overlay.set(row.id, row.description);
+  }
+  const projectIds = new Set(wp02.projects.map((project) => project.id));
+  if (overlay.size !== projectIds.size || [...projectIds].some((id) => !overlay.has(id)) ||
+      [...overlay.keys()].some((id) => !projectIds.has(id))) {
+    throw new Error('UNSAFE_CONFIG: UI-4 overlay Project identities do not match WP-02');
+  }
   return {
     wp01,
     wp02,
+    ui04,
     verified: {
       wp01: { bytes: WP01_FIXTURE_BYTES, sha256: wp01Sha },
       wp02: { bytes: WP02_FIXTURE_BYTES, sha256: wp02Sha },
+      ui04: { bytes: UI04_FIXTURE_BYTES, sha256: ui04Sha },
     },
   };
 }

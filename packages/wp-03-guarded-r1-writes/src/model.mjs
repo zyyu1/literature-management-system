@@ -36,7 +36,7 @@ export function associationTargetKey(projectId, pk) { return 'association:' + pr
 
 const byString = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 
-export function createGuardedModel({ wp01Fixture, wp02Fixture }) {
+export function createGuardedModel({ wp01Fixture, wp02Fixture, ui04Fixture, nowIso }) {
   if (!wp01Fixture || wp01Fixture.fixtureSchemaVersion !== 'WP01-SYNTHETIC-v1.0.0') {
     throw new Error('UNSAFE_CONFIG: not the frozen WP-01 synthetic fixture');
   }
@@ -45,6 +45,21 @@ export function createGuardedModel({ wp01Fixture, wp02Fixture }) {
     catalog = createCatalog(wp02Fixture); // read-only validation gate, discarded after cloning
   } catch (e) {
     throw new Error('UNSAFE_CONFIG: invalid WP-02 frozen fixture: ' + e.message);
+  }
+  if (!ui04Fixture || ui04Fixture.fixtureSchemaVersion !== 'UI04-SYNTHETIC-v1.0.0' ||
+      typeof nowIso !== 'function') {
+    throw new Error('UNSAFE_CONFIG: invalid UI-4 model configuration');
+  }
+
+  const descriptions = new Map(ui04Fixture.projects.map((row) => [row.id, row.description]));
+  let lastEventMs = Date.parse(nowIso());
+  if (!Number.isFinite(lastEventMs)) throw new Error('UNSAFE_CONFIG: invalid synthetic clock');
+  const initialTimestamp = new Date(lastEventMs).toISOString();
+  function nextTimestamp() {
+    const observed = Date.parse(nowIso());
+    if (!Number.isFinite(observed)) throw new Error('STOP: synthetic clock became invalid');
+    lastEventMs = Math.max(observed, lastEventMs + 1);
+    return new Date(lastEventMs).toISOString();
   }
 
   const runId = 'run_' + randomBytes(18).toString('base64url');
@@ -68,7 +83,10 @@ export function createGuardedModel({ wp01Fixture, wp02Fixture }) {
       id: pr.id,
       ownerId: pr.ownerId,
       name: pr.name,
+      description: descriptions.get(pr.id) ?? '',
       archived: pr.archived === true,
+      createdAt: initialTimestamp,
+      updatedAt: initialTimestamp,
       generation: 1,
       revision: revision('project', pr.id, 1),
     });
@@ -127,36 +145,60 @@ export function createGuardedModel({ wp01Fixture, wp02Fixture }) {
   function bumpProject(p) {
     p.generation += 1;
     p.revision = revision('project', p.id, p.generation);
+    p.updatedAt = nextTimestamp();
     return p;
   }
-  function addProject({ projectId, ownerId, name }) {
+  function addProject({ projectId, ownerId, name, description = '' }) {
     if (projects.has(projectId)) throw new Error('STOP: Project already exists');
-    const p = { id: projectId, ownerId, name, archived: false, generation: 1, revision: revision('project', projectId, 1) };
+    const createdAt = nextTimestamp();
+    const p = { id: projectId, ownerId, name, description, archived: false, createdAt, updatedAt: createdAt,
+      generation: 1, revision: revision('project', projectId, 1) };
     projects.set(projectId, p);
     return p;
   }
   function renameProject(p, name) { p.name = name; return bumpProject(p); }
+  function setProjectDetails(p, { name, description }) {
+    if (name !== undefined) p.name = name;
+    if (description !== undefined) p.description = description;
+    return bumpProject(p);
+  }
   function setProjectArchived(p, archived) { p.archived = archived === true; return bumpProject(p); }
   function setReadingStatus(p, value) {
     p.readingStatus = value;
     p.generation += 1;
     p.revision = revision('reading_status', p.key, p.generation);
+    const updatedAt = nextTimestamp();
+    for (const association of paperAssociations(p.key)) projects.get(association.projectId).updatedAt = updatedAt;
     return p;
   }
   function setImportant(a, value) {
     a.important = value === true;
     a.generation += 1;
     a.revision = revision('important', associationKey(a.projectId, a.paperKey), a.generation);
+    projects.get(a.projectId).updatedAt = nextTimestamp();
     return a;
   }
 
+  function statusCounts(projectId) {
+    const counts = { toRead: 0, reading: 0, read: 0 };
+    for (const association of projectAssociations(projectId)) {
+      const status = papers.get(association.paperKey).readingStatus;
+      if (status === 'To Read') counts.toRead += 1;
+      else if (status === 'Reading') counts.reading += 1;
+      else if (status === 'Read') counts.read += 1;
+    }
+    return counts;
+  }
+
   function projectView(p) {
-    return { id: p.id, name: p.name, archived: p.archived, revision: p.revision };
+    return { id: p.id, name: p.name, description: p.description, archived: p.archived,
+      createdAt: p.createdAt, updatedAt: p.updatedAt, statusCounts: statusCounts(p.id), revision: p.revision };
   }
   function projectSummary(p) {
     const list = projectAssociations(p.id);
     return {
-      id: p.id, name: p.name, archived: p.archived, revision: p.revision,
+      id: p.id, name: p.name, description: p.description, archived: p.archived,
+      createdAt: p.createdAt, updatedAt: p.updatedAt, statusCounts: statusCounts(p.id), revision: p.revision,
       paperCount: list.length, importantCount: list.filter((a) => a.important).length,
     };
   }
@@ -232,7 +274,8 @@ export function createGuardedModel({ wp01Fixture, wp02Fixture }) {
   function canonicalState() {
     return {
       runId,
-      projects: sortedProjects().map((p) => [p.id, p.ownerId, p.name, p.archived, p.revision]),
+      projects: sortedProjects().map((p) => [p.id, p.ownerId, p.name, p.description, p.archived,
+        p.createdAt, p.updatedAt, p.revision]),
       papers: sortedPapers().map((p) => [p.key, p.ownerScope, p.libraryType, p.libraryId, p.itemKey, p.readingStatus, p.revision, p.note === null ? null : p.note]),
       associations: sortedAssociations().map((a) => [a.projectId, a.paperKey, a.important, a.revision]),
     };
@@ -250,7 +293,9 @@ export function createGuardedModel({ wp01Fixture, wp02Fixture }) {
     return structuredClone({
       runId,
       counts: counts(),
-      projects: sortedProjects().map((p) => ({ id: p.id, ownerId: p.ownerId, name: p.name, archived: p.archived, revision: p.revision })),
+      projects: sortedProjects().map((p) => ({ id: p.id, ownerId: p.ownerId, name: p.name,
+        description: p.description, archived: p.archived, createdAt: p.createdAt, updatedAt: p.updatedAt,
+        revision: p.revision })),
       papers: sortedPapers().map((p) => ({
         key: p.key, ownerScope: p.ownerScope, libraryType: p.libraryType, libraryId: p.libraryId, itemKey: p.itemKey,
         title: p.title, creators: p.creators, year: p.year, doi: p.doi, readingStatus: p.readingStatus, revision: p.revision,
@@ -301,6 +346,7 @@ export function createGuardedModel({ wp01Fixture, wp02Fixture }) {
     allAssociations: sortedAssociations,
     addProject,
     renameProject,
+    setProjectDetails,
     setProjectArchived,
     setReadingStatus,
     setImportant,

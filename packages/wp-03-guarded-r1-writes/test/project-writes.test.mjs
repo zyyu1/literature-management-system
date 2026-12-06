@@ -33,7 +33,9 @@ test('Q3-02 create an empty active Project with If-None-Match: * and a model-onl
   assert.equal(r.body.operationId, body.operationId);
   assert.equal(r.body.runId, ctx.runId);
   assert.match(r.body.revision, REVISION_RE);
-  assert.deepEqual(r.body.resource, { kind: 'project', id: DELTA, name: 'Δ 合成 Project ✓', archived: false, revision: r.body.revision });
+  assert.deepEqual(r.body.resource, { kind: 'project', id: DELTA, name: 'Δ 合成 Project ✓',
+    description: '', archived: false, createdAt: r.body.resource.createdAt, updatedAt: r.body.resource.updatedAt,
+    statusCounts: { toRead: 0, reading: 0, read: 0 }, revision: r.body.revision });
   assert.ok(!JSON.stringify(r.body).includes('owner_synth'));
   const after = ctx.srv.control.snapshot();
   assert.deepEqual(after.counts, { projects: 5, papers: 4, associations: 6 });

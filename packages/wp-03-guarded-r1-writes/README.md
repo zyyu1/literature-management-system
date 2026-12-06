@@ -1,4 +1,4 @@
-# WP-03-R1 — guarded routine writes (synthetic contract double)
+# WP-03-R1b — guarded routine writes (synthetic contract double)
 
 **Status: LOCAL_SYNTHETIC_ONLY, MEMORY_ONLY, FAKE_ONLY. Not production-suitable. Not a real API and
 not a datastore.**
@@ -22,8 +22,9 @@ file, this package's audit script and this README; the earlier A66 six-path chan
 | --- | --- | --- |
 | `docs/handoffs/WP-01/fixtures/wp01.v1.json` | 4573 | `86c47a5a6ad48cc4f14dc492c64cfd2412885ece462740fc00b96d60a604be65` |
 | `docs/handoffs/WP-02/fixtures/wp02.v1.json` | 4989 | `c4fc68afb0a1660c109c4af24620ff17279161d8e3b8e02cdf286d3e060bf888` |
+| `docs/handoffs/UI-4/fixtures/ui04.v1.json` | 417 | `c7fd8c7e39063004b00064ad75dc0ff77726982abbf9eda1e3bce989f78b42c7` |
 
-Both are accepted only as raw bytes matching that byte length and digest, verified **before**
+All three are accepted only as raw bytes matching that byte length and digest, verified **before**
 `JSON.parse`; anything else throws `UNSAFE_CONFIG` before a model exists. The parsed data is cloned
 into one in-memory WP-03 model. Fixture files are never written.
 
@@ -45,11 +46,11 @@ into one in-memory WP-03 model. Fixture files are never written.
 | Route | Meaning |
 | --- | --- |
 | `GET /health` | `LOCAL_SYNTHETIC_ONLY`, `FAKE_ONLY`, `MEMORY_ONLY`, `productionSuitable:false`, `r2MutationEnabled:false`, `runId` |
-| `GET /projects?state=active\|archived\|all` | WP-02 owner/workspace projection on the new state + `runId` and scoped revisions |
+| `GET /projects?state=active\|archived\|all` | Project projection plus description, created/updated timestamps and global reading-status counts |
 | `GET /projects/{projectId}/papers` | WP-02 projection + `readingStatusRevision` / `importantRevision` per row |
 | `GET /papers/{libraryType}/{libraryId}/{itemKey}` | WP-02 canonical paper + readable associations, exact note bytes, status/important revisions |
-| `POST /projects` | Create an empty active Project (`If-None-Match: *`) |
-| `PATCH /projects/{projectId}` | One intent: `RENAME` (name), `ARCHIVE`, `RESTORE` (`If-Match`) |
+| `POST /projects` | Create an empty active Project with optional normalized description (`If-None-Match: *`) |
+| `PATCH /projects/{projectId}` | `RENAME`, `SET_DETAILS`, `ARCHIVE`, `RESTORE` (`If-Match`) |
 | `PATCH /papers/{libraryType}/{libraryId}/{itemKey}/reading-status` | Global `SET_READING_STATUS` over `To Read` / `Reading` / `Read` (`If-Match`) |
 | `PATCH /projects/{projectId}/papers/{libraryType}/{libraryId}/{itemKey}/important` | Per-association `SET_IMPORTANT` boolean (`If-Match`); archived Project → `409 PROJECT_ARCHIVED` |
 | `DELETE /projects/{projectId}` | R2, negative-only: `403 STEP_UP_REQUIRED` |

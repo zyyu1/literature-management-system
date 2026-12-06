@@ -1,6 +1,6 @@
-// WP-03-R1 contract vocabulary and validators (LOCAL_SYNTHETIC_ONLY).
+// WP-03-R1b contract vocabulary and validators (LOCAL_SYNTHETIC_ONLY).
 // Closed request bodies, exact scopes/actions/values, exact strong conditional tags and the
-// Unicode-safe Project name rule. No I/O; reusable by tests without the HTTP server.
+// Unicode-safe Project name/description rules. No I/O; reusable by tests without the HTTP server.
 import { OP_ID_RE } from '../../wp-01-synthetic-auth-api/src/policy.mjs';
 
 export { OP_ID_RE };
@@ -8,6 +8,7 @@ export { OP_ID_RE };
 export const RUN_ID_RE = /^run_[A-Za-z0-9_-]{16,64}$/;
 export const REVISION_RE = /^rev_[A-Za-z0-9_-]{16,64}$/;
 export const MAX_NAME_BYTES = 256;
+export const MAX_DESCRIPTION_CHARS = 2000;
 export const MAX_OPAQUE_TAG_CHARS = 128;
 
 export const SCOPE = Object.freeze({
@@ -19,6 +20,7 @@ export const SCOPE = Object.freeze({
 export const ACTION = Object.freeze({
   CREATE: 'CREATE',
   RENAME: 'RENAME',
+  SET_DETAILS: 'SET_DETAILS',
   ARCHIVE: 'ARCHIVE',
   RESTORE: 'RESTORE',
   SET_READING_STATUS: 'SET_READING_STATUS',
@@ -26,13 +28,11 @@ export const ACTION = Object.freeze({
 });
 
 export const READING_STATUSES = Object.freeze(['To Read', 'Reading', 'Read']);
-
 export const BASE_FIELDS = Object.freeze(['operationId', 'modelRunId', 'scope', 'action']);
 
-// Route-level closed field supersets. An action may only narrow this set, never widen it.
 export const ROUTE_FIELDS = Object.freeze({
-  create: Object.freeze([...BASE_FIELDS, 'projectId', 'name']),
-  project: Object.freeze([...BASE_FIELDS, 'name']),
+  create: Object.freeze([...BASE_FIELDS, 'projectId', 'name', 'description']),
+  project: Object.freeze([...BASE_FIELDS, 'name', 'description']),
   readingStatus: Object.freeze([...BASE_FIELDS, 'value']),
   important: Object.freeze([...BASE_FIELDS, 'value']),
 });
@@ -46,14 +46,12 @@ export const ROUTE_SCOPE = Object.freeze({
 
 export const ROUTE_ACTIONS = Object.freeze({
   create: Object.freeze([ACTION.CREATE]),
-  project: Object.freeze([ACTION.RENAME, ACTION.ARCHIVE, ACTION.RESTORE]),
+  project: Object.freeze([ACTION.RENAME, ACTION.SET_DETAILS, ACTION.ARCHIVE, ACTION.RESTORE]),
   readingStatus: Object.freeze([ACTION.SET_READING_STATUS]),
   important: Object.freeze([ACTION.SET_IMPORTANT]),
 });
 
-// Name rule: real Unicode preserved byte-for-byte (no trim, no NFC, no case fold), but the value
-// must be a well-formed, non-blank, control-free UTF-8 string of at most 256 bytes. Lone
-// surrogates are rejected because they cannot be preserved through UTF-8.
+// Name handling stays byte-preserving for compatibility with R1.
 export function checkProjectName(name) {
   if (typeof name !== 'string') return { ok: false, code: 'INVALID_NAME' };
   if (!name.isWellFormed()) return { ok: false, code: 'INVALID_NAME' };
@@ -63,8 +61,17 @@ export function checkProjectName(name) {
   return { ok: true };
 }
 
-// Exact strong single opaque If-Match. Returns one of:
-//   { kind: 'missing' } | { kind: 'invalid', reason } | { kind: 'tag', tag: '"..."' }
+export function normalizeProjectDescription(description) {
+  if (typeof description !== 'string' || !description.isWellFormed()) {
+    return { ok: false, code: 'INVALID_DESCRIPTION' };
+  }
+  const value = description.normalize('NFC').trim();
+  if (/[\u0000-\u001f\u007f-\u009f]/.test(value) || [...value].length > MAX_DESCRIPTION_CHARS) {
+    return { ok: false, code: 'INVALID_DESCRIPTION' };
+  }
+  return { ok: true, value };
+}
+
 export function parseIfMatch(raw) {
   if (raw === undefined) return { kind: 'missing' };
   if (typeof raw !== 'string') return { kind: 'invalid', reason: 'not-a-string' };
@@ -79,7 +86,6 @@ export function parseIfMatch(raw) {
   return { kind: 'tag', tag: raw };
 }
 
-// Create requires exactly `If-None-Match: *` and nothing else.
 export function parseCreatePrecondition(raw) {
   if (raw === undefined) return { kind: 'missing' };
   if (raw === '*') return { kind: 'star' };

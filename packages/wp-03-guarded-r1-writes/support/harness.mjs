@@ -23,6 +23,7 @@ export { assertLoopbackBaseUrl, browserHeaders, createFakeClient, newOperationId
 
 export const WP01_FIXTURE_URL = new URL('../../../docs/handoffs/WP-01/fixtures/wp01.v1.json', import.meta.url);
 export const WP02_FIXTURE_URL = new URL('../../../docs/handoffs/WP-02/fixtures/wp02.v1.json', import.meta.url);
+export const UI04_FIXTURE_URL = new URL('../../../docs/handoffs/UI-4/fixtures/ui04.v1.json', import.meta.url);
 
 export const OWNER_SCOPE = 'owner_synth_001';
 export const FOREIGN_SCOPE = 'owner_synth_foreign';
@@ -42,7 +43,8 @@ export const UNLINK_ALL_PATH = (t) => `/api/v1/papers/${t[0]}/${t[1]}/${t[2]}/un
 export function loadRawFixtures() {
   const wp01Raw = fs.readFileSync(WP01_FIXTURE_URL);
   const wp02Raw = fs.readFileSync(WP02_FIXTURE_URL);
-  return { wp01Raw, wp02Raw, ...parseFrozenFixtures({ wp01Raw, wp02Raw }) };
+  const ui04Raw = fs.readFileSync(UI04_FIXTURE_URL);
+  return { wp01Raw, wp02Raw, ui04Raw, ...parseFrozenFixtures({ wp01Raw, wp02Raw, ui04Raw }) };
 }
 
 const servers = [];
@@ -122,7 +124,8 @@ export function createRawClient({ baseUrl }) {
 
 export async function startServer(t, opts = {}) {
   const fx = loadRawFixtures();
-  const srv = createGuardedR1Server({ wp01Raw: fx.wp01Raw, wp02Raw: fx.wp02Raw, ...(opts.server || {}) });
+  const srv = createGuardedR1Server({ wp01Raw: fx.wp01Raw, wp02Raw: fx.wp02Raw, ui04Raw: fx.ui04Raw,
+    ...(opts.server || {}) });
   servers.push(srv);
   const addr = await srv.listen();
   t.after(() => srv.close());
@@ -145,8 +148,9 @@ export async function startServer(t, opts = {}) {
   };
 }
 
-export function createBody(runId, projectId, name, operationId = newOperationId()) {
-  return { operationId, modelRunId: runId, scope: 'PROJECT', action: 'CREATE', projectId, name };
+export function createBody(runId, projectId, name, operationId = newOperationId(), description) {
+  return { operationId, modelRunId: runId, scope: 'PROJECT', action: 'CREATE', projectId, name,
+    ...(description === undefined ? {} : { description }) };
 }
 
 export function projectPatchBody(runId, action, extra = {}, operationId = newOperationId()) {
