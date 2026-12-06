@@ -1,5 +1,7 @@
 # D007 — Architecture and Deployment Governance (D007-A33 / D007-A38 G4 partial)
 
+**D007-A175 UI-4 AMENDMENT 1 — 2026-12-06:** [A175](D007_A175_UI_4_AMENDMENT_1.md): Execution82 blocked by WP-04 Q4-12 pinning WP-03 blobs (spec defect). Allow updating exactly the 9 changed WP-03 pin values; WP-04 must be 91/91. Board129.
+
 **D007-A174 UI-3 G5 CLOSED; UI-4 DISPATCHED — 2026-12-06:** [A174](D007_A174_UI_3_G5_CLOSED_UI_4_DISPATCH.md): M19 `acabc1d` regression 543/543 (11 paths, counted) → UI-3 complete. Post-merge rule: ancestor + docs-only after M. UI-4 Projects Home dispatched (Board128).
 
 **D007-A173 UI-4 APPROVED — 2026-12-06:** [A173](D007_A173_UI_4_APPROVED.md): DEC-106=A, Projects Home (P1) slice authorized; dispatch after UI-3 G5 closes.

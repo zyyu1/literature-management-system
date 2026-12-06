@@ -75,3 +75,21 @@ Run `dev-home.mjs` from an LF checkout. Check:
 
 ## 5. Not in this slice
 Permanent delete (P4); the literature list (P2); real data; persistent Home preferences.
+
+## Amendment 1 (2026-12-06, A175) — WP-04 Q4-12 pin update
+**Defect in this spec:** §1 required the WP-03-R1b edits but forbade any WP-04 change. WP-04 `test/q4-12-upstream-regression.test.mjs` is a long-lived regression that pins the exact blob IDs of every WP-03 file, so any authorized WP-03 change makes it fail on `main` forever (Execution82: WP-04 90/91).
+
+**Correction (implements DEC-106):** the allowed paths add **exactly one file**, `packages/wp-04-research-notes-r1/test/q4-12-upstream-regression.test.mjs`. In it, only the values of the protected-inventory entries for the **9** WP-03 paths changed by this slice may change, each to that path's blob at the candidate head:
+- `README.md`, `package.json`;
+- `src/contract.mjs`, `src/fixtures.mjs`, `src/model.mjs`, `src/server.mjs`;
+- `support/harness.mjs`;
+- `test/project-writes.test.mjs`, `test/transport.test.mjs`.
+
+No key, other value, count (WP-03 stays 103/103), test name or logic may change. This keeps Q4-12's meaning: WP-04's protected dependencies equal the approved WP-03 revision, now R1b.
+
+**Added checks:**
+- U4-03 now also requires WP-04 **91/91**.
+- The UI-4 scope audit verifies that the Q4-12 file differs from Base only in those 9 values, each equal to the head blob.
+- A count-neutral negative: changing any other line in that file must fail the audit.
+
+Execution continues on the same branch with a new commit and re-reports G2.
