@@ -1,5 +1,7 @@
 # D007 — Architecture and Deployment Governance (D007-A33 / D007-A38 G4 partial)
 
+**D007-A170 UI-2 G5 CLOSED; UI-3 G3 PASS — 2026-12-06:** [A170](D007_A170_UI_2_G5_CLOSED_UI_3_G3.md): M18 regression 538/538, merge path and blob sets match (20, counted) → UI-2 complete. UI-3 G3 543/543, QA semantic 5/5, mutants 18/18 + 3/3 → accepted; UX-R3 by the user next.
+
 **D007-A169 SECOND WSL HOST — 2026-12-06:** [A169](D007_A169_SECOND_WSL_HOST.md): first host's WSL has no outbound TCP; DESKTOP-M70S9LP set up, preflight PASS for execution and qa. QA resumes Management120 regression, then Management121 UI-3 G3.
 
 **D007-A168 UI-3 G2 ACCEPTED — 2026-12-01:** [A168](D007_A168_UI_3_G2_ACCEPTED.md): PR #19 at exact `ea0581b`: 12/12, mutants 18/18, audit 537+11 (counted); Design re-run and screenshot match. DEC-101=A targeted G3; DEC-102=A `合成论文` stays on the sandbox, real pages use `文献`.
