@@ -1,5 +1,7 @@
 # D007 — Architecture and Deployment Governance (D007-A33 / D007-A38 G4 partial)
 
+**D007-A182 UI-4 G5 CLOSED; UI-5 DISPATCHED — 2026-12-06:** [A182](D007_A182_UI_4_G5_CLOSED_UI_5_DISPATCH.md): M20 `a7380a5` regression 560/560 (27 non-bus paths, counted) → P1 complete. DEC-112=A UI-5 P2 Literature List authorized and dispatched (Board134).
+
 **D007-A181 UI-5 DRAFT — 2026-12-06:** [A181](D007_A181_UI_5_DRAFT.md): P2 Project Literature List spec drafted (DEC-111: status change in menu, loose search, missing year last, shared search/filter); awaiting user approval.
 
 **D007-A180 UI-4 G4 + G5 — 2026-12-06:** [A180](D007_A180_UI_4_G4_G5.md): QA52 targeted G3 560/560, QA 4/4, UI4-QA-001 closed → UI-4 G4 PASS_LOCAL at `e22bb42`; DEC-110=A merge PR #20 + regression (27 non-bus paths, counted).

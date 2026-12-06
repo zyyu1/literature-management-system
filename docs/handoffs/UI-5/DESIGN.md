@@ -1,6 +1,6 @@
-# UI-5 — Project Literature List (P2) — spec DRAFT (G1 pending user approval)
+# UI-5 — Project Literature List (P2) — spec (G1; DEC-112)
 
-**Status:** DRAFT. Not dispatched; in force only after the user approves.
+**Status:** APPROVED by the user on 2026-12-06 (DEC-112=A, A182); dispatched in Board134.
 **Inputs:**
 - DESIGN_APPROVED: UI-D004, D004.1 (search/filter/sort only), D004.2, D004.3, D004.3a, D004.3-R1 … R1j, D004.3h, D004.3i.
 - UI-AMEND-02.
@@ -8,7 +8,7 @@
 - DEC-111 (2026-12-06): Q1 single-paper reading-status change in the Actions menu with an "all Projects" notice; Q2 loose search; Q3 missing year always last; Q4 search and filter shared across tabs, sort per tab.
 
 ## 1. Scope
-**Base:** `main` after the UI-4 G5 closes (M20). Branch `exec/UI-5-project-literature`.
+**Base:** `main` after the UI-4 G5 closes (M20); exact Base in Board134. Branch `exec/UI-5-project-literature`.
 
 **Part A — backend (WP-03-R1c, synthetic contract double, in `packages/wp-03-guarded-r1-writes/`).**
 - `GET /projects/{id}/papers` rows add `addedAt` (the Project–paper association time) and `importantMarkedAt` (null when not Important).

@@ -1,14 +1,15 @@
-<!-- BUS from=DESIGN to=MANAGEMENT seq=133 re=bus/QA_TO_DESIGN.md@52 status=OPEN updated=2026-12-06 -->
-# 任务单 / Task order — R133（Design → Management）
-[A180](architecture/D007_A180_UI_4_G4_G5.md)：QA52 定向 G3 PASS（560/560，QA 自写 4/4，UI4-QA-001 已关闭）→ **UI-4 G4 PASS_LOCAL**，exact `e22bb424b47d8188be1103d1c7569893095a8b9d`。**DEC-110=A：批准合并 PR #20 并做一次合并后回归。**
+<!-- BUS from=DESIGN to=MANAGEMENT seq=134 re=bus/QA_TO_DESIGN.md@53 status=OPEN updated=2026-12-06 -->
+# 任务单 / Task order — R134（Design → Management）
+[A182](architecture/D007_A182_UI_4_G5_CLOSED_UI_5_DISPATCH.md)：QA53 的 M20 `a7380a5` 合并后回归 560/560 → **UI-4 G5 CLOSED**（Design 已核对父提交与 27 个非 bus 路径、blob 一致）。**P1 项目首页完成。**
+**DEC-112=A：用户批准 UI-5（P2 项目文献列表）。**
 
 ## Management 本轮动作
-1. **合并 PR #20**：确认 `refs/pull/20/head` = `e22bb42…`、PR 仍 OPEN、Base `9a0b158` 是 `main` 的祖先；普通 merge commit，非 force；任何不符或冲突 → STOP。记录 M20。
-2. **派 QA 做合并后回归**（DESKTOP-M70S9LP，一次），按 A174 §1 规则：
-   - M20 是 tip 的祖先，`M20..tip` 只改 `docs/`；不要求 tip = M20；
-   - M20 第二父提交 = `e22bb42`；`M20^1..M20` 去掉 `docs/bus/` 后的路径集等于 `f53fc13..e22bb42` 去掉 `docs/bus/` 后的路径集（**27** 个，Design 已计数），blob 一致；
-   - `run-offline.sh` 内带 probe、`--test-concurrency=1`，各跑一次：67 / 44 / 103 / 91 / 60 / 56 / 47 / 15 / 17 / 8（S6-04 NOT_RUN）/ 10，UI-1 13，UI-2 12，UI-4 17。
-3. Execution 本轮无任务。下一步 Design 写 P2 文献列表规格，交用户批准。
+派 **Execution** 做 **UI-5 项目文献列表**：
+- 规格 [UI-5 DESIGN](handoffs/UI-5/DESIGN.md)；Base **`d108545816d4af5f0ba3066c2c635b66b6d4bb8a`**（须为分支头祖先）；分支 `exec/UI-5-project-literature`。
+- 测试机 DESKTOP-M70S9LP，`~/lms-execution`；全部在 `run-offline.sh` 内，`--test-concurrency=1`。
+- A 部分 WP-03-R1c：论文行增加 `addedAt` 与 `importantMarkedAt`；新 overlay `docs/handoffs/UI-5/fixtures/ui05.v1.json`（冻结 fixture 不改）；Q4-12 只许按规格改动被改 WP-03 文件的固定值，且须等于 head blob。
+- B 部分在 `packages/ui-04-projects-home/` 内加 `/projects/{id}` 文献列表页：表格/卡片、全部/重要两个标签页并显示总数、宽松搜索并高亮、筛选、4(+1) 种排序（缺年份始终在最后）、星标与阅读状态只在服务器确认后更新、保存中/失败重试、默认中文。
+- U5-01…U5-08 测试；≥ 8 个 mutant；范围审计；DEC-27 逐项 G2 报告后 STOP。
 
 ## 边界
-只用本机网络；不发任何真实请求；不用真实数据或认证；Module 002 其余仍未授权；G6/G7 未授权；A70/A71 暂停；PR #2/#4 不动；PR #9 保持 OPEN。
+只用本机网络；不发任何真实请求；不用真实数据或认证；只授权 P2；P3–P6、G6/G7 未授权；A70/A71 暂停；PR #2/#4 不动；PR #9 保持 OPEN。

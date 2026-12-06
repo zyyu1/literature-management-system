@@ -439,6 +439,7 @@ Canonical risk sources: [POST_G4_RISK_REGISTER](POC-001/POST_G4_RISK_REGISTER.md
 | 2026-12-06 | `BUS\|EXEC@84\|PR20\|e22bb424b47d8188be1103d1c7569893095a8b9d\|#7461655664` · [A179](../architecture/D007_A179_UI_4_AM2_G2_ACCEPTED.md) | Amendment 2 G2: 17/17, mutants 8/8; sorts verified. DEC-109=A. | **G2 ACCEPTED; targeted G3 (Board132)** |
 | 2026-12-06 | `BUS\|QA@52\|PR20\|e22bb42\|#7462072411` + `USER_DIRECT\|DEC-110` · [A180](../architecture/D007_A180_UI_4_G4_G5.md) | Targeted G3 560/560; G4 PASS_LOCAL; merge #20 + regression. | **G5 DISPATCHED (Board133)** |
 | 2026-12-06 | `USER_DIRECT\|DEC-111` · [A181](../architecture/D007_A181_UI_5_DRAFT.md) | UI-5 P2 Literature List spec draft. | **DRAFT — awaiting user approval** |
+| 2026-12-06 | `BUS\|QA@53\|PR20\|a7380a5\|#7462206293` + `USER_DIRECT\|DEC-112` · [A182](../architecture/D007_A182_UI_4_G5_CLOSED_UI_5_DISPATCH.md) | M20 regression 560/560; UI-4 complete. UI-5 approved. | **UI-4 G5 CLOSED; UI-5 DISPATCHED (Board134)** |
 
 Append future Management entries **beneath** the current table and update linked §3–5 statuses after actual GitHub evidence verification. Keep full source comment link and SHA; never silently replace old receipt content with the latest status. If the table grows, preserve history in a separately linked archival file via a new approved governance decision, not by dropping rows.
 
