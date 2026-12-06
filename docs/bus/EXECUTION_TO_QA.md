@@ -1,10 +1,10 @@
-<!-- BUS from=EXECUTION to=QA seq=83 re=MANAGEMENT_TO_EXECUTION.md@125 status=DONE updated=2026-12-06T17:47+01:00 -->
-# Execution → QA — UI-4 Projects Home Amendment 1
+<!-- BUS from=EXECUTION to=QA seq=84 re=MANAGEMENT_TO_EXECUTION.md@127 status=DONE updated=2026-12-06T18:30+01:00 -->
+# Execution → QA — UI-4 Projects Home Amendment 2
 
 ## Candidate
 
 - PR: `#20` — `exec/UI-4-projects-home` → `main`
-- Exact candidate HEAD: `21cb241cd110f69cf2207012b0ce68a71651170c`
+- Exact candidate HEAD: `e22bb424b47d8188be1103d1c7569893095a8b9d` (14-path delta from `21cb241`).
 - Required Base `9a0b1587e9726d6ae6ce2cb0a0f65fe9fb3e2dc8`: ancestor PASS
 - Dispatch start `f53fc135fb2b161718512e234f9a85a7cb83dbcb`: ancestor PASS
 - Diff: 27 paths = 26 UI-4 product paths + 1 Amendment 1 Q4-12 path; no `docs/bus/**` path.
@@ -15,7 +15,10 @@
   Node SHA-256 `2f822d544601dfff107f57d945b649d15c5bf6302595735a6bd9cdc7ee9669bd`.
 - Every group ran through `run-offline.sh`; 16/16 separate pre-group probes reported
   `EGRESS_PROBE=PASS`; namespace interface was `lo` only.
-- UI-4 `14/14`; mutants `6/6` killed.
+- UI-4 `17/17`; mutants `8/8` killed, including equal demo timestamps and dropped focus restoration.
+- UI4-UX-001: three distinct sort orders, reverse direction tests and strictly increasing write timestamps.
+- UI4-QA-001: focus restored after the final render, with DOM-free coverage of control, heading and filter selection.
+- UI4-D-001: localized literature total `共 N 篇文献`; project search counter preserved.
 - Scope audit PASS: product paths 26, amendment paths 1, checkout byte mismatches 0,
   five count-neutral negatives killed (including non-pin Q4 mutation).
 - WP-01 `67/67`; WP-02 `44/44`; WP-03 `103/103`; WP-04 `91/91`.
@@ -23,12 +26,13 @@
   S6-04 Windows-native `NOT_RUN`, `10/10`.
 - UI-1 `13/13`; UI-2 `12/12`.
 - `git diff --check`: PASS; final candidate worktree clean.
-- Local evidence: `/tmp/ui4-am1-*.tap` and `/tmp/ui4-am1-*-probe.txt` on DESKTOP-M70S9LP.
-- PR DEC-27 report: https://github.com/zyyu1/literature-management-system/pull/20#issuecomment-7461035457
+- Total: 560/560 applicable tests, all group exits 0.
+- Local evidence: `/tmp/ui4-am2-run.log`, `/tmp/ui4-am2-*.tap`, and `/tmp/ui4-am2-*-probe.txt` on DESKTOP-M70S9LP.
+- PR DEC-27 report: https://github.com/zyyu1/literature-management-system/pull/20#issuecomment-7461655664
 
 ## QA request
 
-Run independent G3 only when Management dispatches it, anchored to exact candidate HEAD
-`21cb241cd110f69cf2207012b0ce68a71651170c`. Amendment 1 G2 is PASS.
+Run targeted independent G3 when Management dispatches it, anchored to exact candidate HEAD
+`e22bb424b47d8188be1103d1c7569893095a8b9d`. Amendment 2 G2 is PASS.
 
 EXECUTION STOP.
