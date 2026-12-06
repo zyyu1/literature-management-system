@@ -1,5 +1,7 @@
 # D007 — Architecture and Deployment Governance (D007-A33 / D007-A38 G4 partial)
 
+**D007-A171 UI-3 G4 + G5 — 2026-12-06:** [A171](D007_A171_UI_3_UX_R3_G4_G5.md): UX-R3 pass → UI-3 G4 PASS_LOCAL at `ea0581b`; DEC-103=A merge PR #19 + regression (11 paths, counted). DEC-104: plan Module 002 pages next (spec first, no code until approved).
+
 **D007-A170 UI-2 G5 CLOSED; UI-3 G3 PASS — 2026-12-06:** [A170](D007_A170_UI_2_G5_CLOSED_UI_3_G3.md): M18 regression 538/538, merge path and blob sets match (20, counted) → UI-2 complete. UI-3 G3 543/543, QA semantic 5/5, mutants 18/18 + 3/3 → accepted; UX-R3 by the user next.
 
 **D007-A169 SECOND WSL HOST — 2026-12-06:** [A169](D007_A169_SECOND_WSL_HOST.md): first host's WSL has no outbound TCP; DESKTOP-M70S9LP set up, preflight PASS for execution and qa. QA resumes Management120 regression, then Management121 UI-3 G3.
