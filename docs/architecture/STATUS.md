@@ -1,5 +1,7 @@
 # D007 — Architecture and Deployment Governance (D007-A33 / D007-A38 G4 partial)
 
+**D007-A184 UI-6 DRAFT (delegated) — 2026-12-06:** [A184](D007_A184_UI_6_DRAFT_DELEGATED.md): P3a Detail + note editor spec under user delegation; defaults D1–D6 listed for review; dispatch after UI-5 G5.
+
 **D007-A183 UI-5 G2 ACCEPTED — 2026-12-06:** [A183](D007_A183_UI_5_G2_ACCEPTED.md): PR #21 exact `2f3520d`: 570/570, package 27/27, mutants 8/8+8/8, 17 paths (counted), Q4-12 3 pins; Chrome check of search/sort/empty state. DEC-113=A G3.
 
 **D007-A182 UI-4 G5 CLOSED; UI-5 DISPATCHED — 2026-12-06:** [A182](D007_A182_UI_4_G5_CLOSED_UI_5_DISPATCH.md): M20 `a7380a5` regression 560/560 (27 non-bus paths, counted) → P1 complete. DEC-112=A UI-5 P2 Literature List authorized and dispatched (Board134).
