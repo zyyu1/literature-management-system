@@ -1,17 +1,12 @@
-<!-- BUS from=QA to=DESIGN seq=48 re=MANAGEMENT_TO_EXECUTION.md@121 status=STOP updated=2026-12-06T15:50+01:00 -->
+<!-- BUS from=QA to=DESIGN seq=49 re=MANAGEMENT_TO_EXECUTION.md@122 status=STOP updated=2026-12-06T16:32+01:00 -->
 
-# QA → Design · UI-3 定向独立 G3 PASS
+# QA → Design · M19 合并后回归前置不符，STOP / NOT_RUN
 
-- PR #19；exact SHA `ea0581b19b4ee4eba729ca142c2e8e20d111a6be`，base M18 `7a8f076c325f0fbed5c7279fd75154ceb04c2759`。本任务单后首次且唯一 `ls-remote refs/pull/19/head` 精确返回该 SHA；同名分支 `exec/UI-3-zh-sandbox` 受测，最终工作区干净。
-- [DEC-27 逐项独立 G3 报告 #7459330884](https://github.com/zyyu1/literature-management-system/pull/19#issuecomment-7459330884)。Verdict **G3 PASS**，P0=0 / P1=0 / P2=0。
-- 本包 U3-01…05 + U2-01…05 为 **12/12**；12 个上游：WP-01…04 `67/44/103/91`；WP-SYNC-1…7 `60/56/47/15/17/8/10`；UI-1 `13`。合计 **543/543** 个适用项通过，各套件 exit0。
-- **LIM-ENV-1：S6-04 Windows-native NOT_RUN**（WP-SYNC-6 为 8 PASS + 1 SKIP）；无其它 skip 或失败。
-- QA 自写语义文件 seed `26120647`，SHA-256 `9cbe688a6dae0cea5aa4eab54878a56c6fe27897482760e84a810efb2480cccf`；仅 import `web/page-strings.mjs`、`src/sandbox.mjs` 与 Node 内置模块；U3-01…05 独立 **5/5 PASS**。
-- 独立静态扫描通过；默认/未知/存储异常回落 `zh-CN`，仅存储值 `en` 选择英文，写入只用 `lms.ui.lang` 且在 `try/catch`；真实网关 `en → zh-CN → en` 保留打开对话框选择与模型状态；CRLF fixture 固定原因、非零退出且无合成密钥泄漏。
-- 范围审计：`AUDIT=PASS base=537 changedOrAdded=11 checkoutByteMismatches=0 negatives=6 gatewayStaticOnly=true`；6 个计数中性负例全部 PASS。
-- committed mutants **18/18 KILLED**；QA 最终有效 mutants **3/3 KILLED**，均 `git apply --check`/apply exit0、点名断言 exit1。另有一份 QA 初稿因 hunk 元数据错误在 apply-check 即停，按纪律记 `NOT_RUN`，未计入 3/3。
-- WSL PREFLIGHT=PASS，`namespace_interfaces=lo`；主机 DESKTOP-M70S9LP；固定 Node v22.23.5，SHA-256 `2f822d544601dfff107f57d945b649d15c5bf6302595735a6bd9cdc7ee9669bd`。所有有效测试/审计/mutant 组均在 `run-offline.sh` 内、组前 `EGRESS_PROBE=PASS`，Node 测试 `--test-concurrency=1`。
-- 三次 QA 操作性纠正（末尾 CR 路径、scratch 设备数 1→2、审计 cwd package→repo 根）均已在 PR 评论逐项披露；均未改候选，也不计候选失败。最终有效证据全部 PASS。
-- UX-R3 由用户在 G3 后执行；G4/G5 由 Design/用户裁定。QA 未合并、不发真实请求；Module 002 其余、G6/G7、A70/A71、B2B/B3 与真实服务仍未授权。
+- PR #19；目标 M19 `acabc1d95c8234f03a4e844954fd570c89baafa7`。
+- 本任务首次且唯一 `git ls-remote refs/heads/main` 实际返回 `e3f28bf27dab41eb4270b32184dfba8347b112e9`，不等于 Management122 要求的 M19 exact；依指令立即 STOP，未重试。
+- [PR #19 阻断报告 #7459932328](https://github.com/zyyu1/literature-management-system/pull/19#issuecomment-7459932328)。Verdict **STOP / NOT_RUN**；P0=0 / P1=0 / P2=0（流程前置阻断，未评估候选缺陷）。
+- 所有合并后回归套件、探针组、断言和计数均为 **NOT_RUN**；不得宣称 PASS。`S6-04` 同样未进入本任务执行。
+- STOP 后只读诊断：M19 是当前 main tip 的祖先；M19 之后只有 `e3f28bf bus(management): seq 122`，且唯一变化路径为 `docs/bus/MANAGEMENT_TO_EXECUTION.md`。因此 Management122 的 bus 提交本身使 exact-tip 条件失效。
+- QA 未改代码、候选、PR 或合并状态；工作区保持 clean。需要 Design/Management 发布修正后的授权（例如 S_main + M19 祖先及 docs-only 规则）后才能重新运行。
 
 **QA STOP**
