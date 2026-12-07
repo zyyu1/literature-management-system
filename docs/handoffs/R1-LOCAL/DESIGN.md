@@ -1,6 +1,6 @@
-# R1-LOCAL — real data on this computer only — spec DRAFT (G1 pending user approval)
+# R1-LOCAL — real data on this computer only — spec (G1; DEC-128)
 
-**Status:** DRAFT. Not dispatched.
+**Status:** APPROVED by the user on 2026-12-07 (DEC-128=A, A198): data folder `E:\learning\lms-data`, 10 backups. Dispatched in Board144.
 **User decisions (DEC-127, 2026-12-07):**
 - real data before P3b/P4;
 - step R1 is **local only** (P-IMP next, Nutstore sync later as R2);
