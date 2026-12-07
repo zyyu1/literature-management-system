@@ -31,3 +31,10 @@ The user reads papers now, before the system is ready. Design issued **template 
 P-IMP comes after P3 and the real-data step, and before or with P5. Template changes must keep v1 files importable.
 
 **Profile `v1-jcas` (2026-12-07, DEC-122):** the user's detailed JCAS template is accepted as a second import profile. Mapping: [`docs/templates/literature-note-v1-jcas/MAPPING.md`](../../templates/literature-note-v1-jcas/MAPPING.md). P-IMP must support both `v1` and `v1-jcas`.
+
+**P-IMP bundled UX item UX-CLICK (2026-12-07, user request from first real use):**
+- On the project Home **card** view, the whole card is the click target for opening the project, and the separate `打开`/`Open` link is removed.
+- The same whole-row click applies to the Home **list** view and to the **literature list** inside a project (it opens the paper detail).
+- Inner controls (编辑, 归档, Important, reading status, …) keep their own action and do not trigger navigation.
+- Keyboard: the card or row is focusable and opens on Enter.
+- The spec belongs in the P-IMP G1.
