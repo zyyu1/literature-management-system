@@ -73,3 +73,28 @@ dialog::backdrop { background: rgb(48 40 31 / 45%); }
   .literature-table th:first-child { width: auto; }
   .literature-table .paper-controls { grid-column: 2; grid-row: 1 / span 4; width: min(32vw, 8rem); }
 }
+summary { list-style: none; }
+summary::-webkit-details-marker { display: none; }
+.note-layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 1.5rem; }
+#note-workspace { grid-column: 1; grid-row: 1; min-width: 0; }
+#note-metadata { grid-column: 2; overflow-wrap: anywhere; }
+.note-field { margin-block: 1.5rem; }
+.note-field { display: flex; flex-direction: column; }
+.note-field > textarea { order: 2; }
+.note-field > .note-toolbar { order: 1; }
+.note-toolbar[hidden] { display: none; }
+.note-field textarea { display: block; width: 100%; box-sizing: border-box; min-height: 10rem; resize: vertical; }
+.note-toolbar { display: flex; flex-wrap: wrap; gap: .3rem; margin-block: .5rem; }
+.note-preview, .note-preview pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.note-preview { border: 1px solid #ded3c4; padding: 1rem; }
+.math-source { font-family: monospace; }
+.note-comparison-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.note-comparison-row pre { white-space: pre-wrap; overflow-wrap: anywhere; min-width: 0; }
+.note-more { display: none; }
+@media (width < 720px) {
+  .note-layout { display: flex; flex-direction: column; }
+  #note-metadata { order: -1; }
+  .note-comparison-row { grid-template-columns: 1fr; }
+  .note-toolbar > .secondary-tool { display: none; }
+  .note-more { display: block; }
+}

@@ -7,6 +7,8 @@ const PROJECT_PAGE = /^\/projects\/[A-Za-z0-9_-]{1,128}$/;
 const PROJECT_PAPERS = /^\/api\/v1\/projects\/[A-Za-z0-9_-]{1,128}\/papers$/;
 const IMPORTANT = /^\/api\/v1\/projects\/[A-Za-z0-9_-]{1,128}\/papers\/(user|group)\/[A-Za-z0-9]{1,64}\/[A-Za-z0-9]{1,32}\/important$/;
 const READING = /^\/api\/v1\/papers\/(user|group)\/[A-Za-z0-9]{1,64}\/[A-Za-z0-9]{1,32}\/reading-status$/;
+const NOTE = /^\/api\/v1\/papers\/(user|group)\/[A-Za-z0-9]{1,64}\/[A-Za-z0-9]{1,32}\/research-note(\/export)?$/;
+const DETAIL = /^\/papers\/(user|group)\/[A-Za-z0-9]{1,64}\/[A-Za-z0-9]{1,32}$/;
 const assets = new Map([
   ['/', ['index.html', 'text/html']],
   ['/app.mjs', ['app.mjs', 'text/javascript']],
@@ -15,6 +17,10 @@ const assets = new Map([
   ['/project-model.mjs', ['../src/project-model.mjs', 'text/javascript']],
   ['/literature.mjs', ['literature.mjs', 'text/javascript']],
   ['/literature-model.mjs', ['../src/literature-model.mjs', 'text/javascript']],
+  ['/note-editor.mjs', ['note-editor.mjs', 'text/javascript']],
+  ['/note-strings.mjs', ['note-strings.mjs', 'text/javascript']],
+  ['/note-model.mjs', ['../src/note-model.mjs', 'text/javascript']],
+  ['/note-preview.mjs', ['../src/note-preview.mjs', 'text/javascript']],
 ]);
 const staticRoot = new URL('../web/', import.meta.url);
 const headers = Object.freeze({
@@ -45,12 +51,14 @@ function apiRoute(method, url) {
     if (method === 'POST' && url.search === '') return '/api/v1/projects';
   }
   if (method === 'PATCH' && url.search === '' && PROJECT.test(url.pathname)) return url.pathname;
+  if (url.search === '' && NOTE.test(url.pathname) &&
+      (method === 'GET' || (method === 'PUT' && !url.pathname.endsWith('/export')))) return url.pathname;
   if (url.search === '' && method === 'GET' && PROJECT_PAPERS.test(url.pathname)) return url.pathname;
   if (url.search === '' && method === 'PATCH' && (IMPORTANT.test(url.pathname) || READING.test(url.pathname))) return url.pathname;
   return null;
 }
 
-export async function createProjectsGateway({ projectServer, appOrigin, host = '127.0.0.1', port = 0,
+export async function createProjectsGateway({ projectServer, noteServer, appOrigin, host = '127.0.0.1', port = 0,
   roots = { web: staticRoot } } = {}) {
   if (host !== '127.0.0.1') throw new Error('Gateway requires 127.0.0.1');
   const upstream = projectServer?.address?.();
@@ -60,22 +68,31 @@ export async function createProjectsGateway({ projectServer, appOrigin, host = '
   }
   const credentials = projectServer.control.tokenFor('synthetic_session_owner_a');
   const upstreamOrigin = 'http://127.0.0.1:' + upstream.port;
+  const noteAddress = noteServer?.address?.();
+  if (noteAddress && (noteAddress.address !== '127.0.0.1' || noteAddress.family !== 'IPv4' ||
+      !Number.isInteger(noteAddress.port) || noteAddress.port < 1 || noteAddress.port > 65535)) {
+    throw new Error('Note server requires an in-process 127.0.0.1 address');
+  }
   const audit = [];
   let origin;
   let authority;
 
   async function forward(method, path, body, requestHeaders) {
-    const outgoing = { Cookie: COOKIE_NAME + '=' + credentials.cookieValue };
+    const isNote = NOTE.test(path);
+    if (isNote && !noteAddress) throw new Error('Note server unavailable');
+    const secret = isNote ? noteServer.control.tokenFor('synthetic_session_owner_a') : credentials;
+    const destination = isNote ? 'http://127.0.0.1:' + noteAddress.port : upstreamOrigin;
+    const outgoing = { Cookie: COOKIE_NAME + '=' + secret.cookieValue };
     if (method !== 'GET') {
       outgoing.Origin = appOrigin;
       outgoing['Sec-Fetch-Site'] = 'same-origin';
-      outgoing['X-CSRF-Token'] = credentials.csrfToken;
+      outgoing['X-CSRF-Token'] = secret.csrfToken;
       outgoing['Content-Type'] = 'application/json';
       for (const name of ['if-match', 'if-none-match']) {
         if (typeof requestHeaders[name] === 'string') outgoing[name] = requestHeaders[name];
       }
     }
-    const response = await fetch(upstreamOrigin + path, { method, headers: outgoing,
+    const response = await fetch(destination + path, { method, headers: outgoing,
       body: body?.length ? body : undefined, redirect: 'error', signal: AbortSignal.timeout(10_000) });
     return { status: response.status, bytes: Buffer.from(await response.arrayBuffer()),
       type: response.headers.get('content-type') ?? 'application/json; charset=utf-8' };
@@ -98,7 +115,8 @@ export async function createProjectsGateway({ projectServer, appOrigin, host = '
     }
     const route = apiRoute(request.method, url);
     if (route) {
-      if (PROJECT_PAPERS.test(url.pathname)) template = '/api/v1/projects/{id}/papers';
+      if (NOTE.test(url.pathname)) template = '/api/v1/papers/{tuple}/research-note';
+      else if (PROJECT_PAPERS.test(url.pathname)) template = '/api/v1/projects/{id}/papers';
       else if (IMPORTANT.test(url.pathname)) template = '/api/v1/projects/{id}/papers/{tuple}/important';
       else if (READING.test(url.pathname)) template = '/api/v1/papers/{tuple}/reading-status';
       else template = request.method === 'PATCH' ? '/api/v1/projects/{id}' : '/api/v1/projects';
@@ -112,6 +130,12 @@ export async function createProjectsGateway({ projectServer, appOrigin, host = '
       }
     }
     const projectPage = PROJECT_PAGE.test(url.pathname);
+    if (request.method === 'GET' && DETAIL.test(url.pathname) &&
+        [...url.searchParams.keys()].every((key) => key === 'from') &&
+        url.searchParams.getAll('from').length === 1 && /^[A-Za-z0-9_-]{1,128}$/.test(url.searchParams.get('from'))) {
+      template = '/papers/{tuple}';
+      return send(200, await readFile(new URL('note.html', roots.web)), 'text/html; charset=utf-8');
+    }
     if (request.method === 'GET' && url.search === '' && (projectPage || assets.has(url.pathname))) {
       template = projectPage ? '/projects/{id}' : url.pathname;
       const [file, type] = projectPage ? ['literature.html', 'text/html'] : assets.get(url.pathname);

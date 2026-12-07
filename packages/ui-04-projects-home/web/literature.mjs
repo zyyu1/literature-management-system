@@ -131,7 +131,10 @@ function renderRow(row, ranges, s) {
   const tr = element('tr');
   const title = element('th');
   title.scope = 'row';
-  appendHighlighted(title, row.title, ranges[0]);
+  const link = element('a');
+  link.href = '/papers/' + identity(row) + '?from=' + encodeURIComponent(projectId);
+  appendHighlighted(link, row.title, ranges[0]);
+  title.append(link);
   const authors = element('td');
   row.creators.slice(0, 2).forEach((value, i) => {
     if (i) authors.append(s.authorSeparator);

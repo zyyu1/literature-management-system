@@ -2,6 +2,8 @@ import { readFile } from 'node:fs/promises';
 import { createGuardedR1Server } from '../../wp-03-guarded-r1-writes/src/server.mjs';
 import { parseFrozenFixtures } from '../../wp-03-guarded-r1-writes/src/fixtures.mjs';
 import { createProjectsGateway } from './gateway.mjs';
+import { createResearchNoteServer } from '../../wp-04-research-notes-r1/src/server.mjs';
+import { parseLiteratureOverlay } from '../../wp-03-guarded-r1-writes/src/fixtures.mjs';
 
 const fixture = (path) => readFile(new URL('../../../docs/handoffs/' + path, import.meta.url));
 
@@ -13,19 +15,26 @@ export async function startProjectsHome() {
   ]);
   const { wp01 } = parseFrozenFixtures({ wp01Raw, wp02Raw, ui04Raw });
   const projectServer = createGuardedR1Server({ wp01Raw, wp02Raw, ui04Raw, ui05Raw });
+  const extraPapers = parseLiteratureOverlay(ui05Raw).papers.map((paper) => ({
+    ...paper, synthetic: true, ownerId: 'owner_synth_001', libraryType: 'user', libraryId: 'fakeLib01', note: null,
+  }));
+  const noteServer = createResearchNoteServer({ wp01Raw, wp02Raw, extraPapers });
   let gateway;
   try {
     await projectServer.listen();
-    gateway = await createProjectsGateway({ projectServer, appOrigin: wp01.environment.frontendOrigin });
+    await noteServer.listen();
+    gateway = await createProjectsGateway({ projectServer, noteServer, appOrigin: wp01.environment.frontendOrigin });
     return {
       origin: gateway.origin,
       projectServer,
+      noteServer,
       gateway,
-      async close() { await gateway.close(); await projectServer.close(); },
+      async close() { await gateway.close(); await projectServer.close(); await noteServer.close(); },
     };
   } catch (error) {
     await gateway?.close();
     await projectServer.close();
+    await noteServer.close();
     throw error;
   }
 }

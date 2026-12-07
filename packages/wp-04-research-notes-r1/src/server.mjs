@@ -40,7 +40,7 @@ const MAX_TOTAL_FIELD_BYTES = 48 * 1024;
 
 export function createResearchNoteServer(options = {}) {
   const {
-    wp01Raw, wp02Raw, host = LOOPBACK_BIND, port = 0,
+    wp01Raw, wp02Raw, extraPapers, host = LOOPBACK_BIND, port = 0,
     requestBudget = LIMITS.maxRequestsPerRun,
     responseBudgetBytes = LIMITS.maxResponseBodyBytes,
     requireFetchMetadata = true,
@@ -60,7 +60,7 @@ export function createResearchNoteServer(options = {}) {
 
   const { wp01, wp02, verified } = parseFrozenFixtures({ wp01Raw, wp02Raw });
   const sessions = createStore(wp01);
-  const model = createResearchNoteModel({ wp01Fixture: wp01, wp02Fixture: wp02 });
+  const model = createResearchNoteModel({ wp01Fixture: wp01, wp02Fixture: wp02, extraPapers });
   const origins = new Set([wp01.environment.frontendOrigin]);
 
   const stats = { requests: 0, rejectedOverBudget: 0, responses: 0, denials: 0 };
