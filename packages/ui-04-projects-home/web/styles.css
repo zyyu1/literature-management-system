@@ -79,6 +79,10 @@ summary::-webkit-details-marker { display: none; }
 #note-workspace { grid-column: 1; grid-row: 1; min-width: 0; }
 #note-metadata { grid-column: 2; overflow-wrap: anywhere; }
 .note-field { margin-block: 1.5rem; }
+.note-field { display: flex; flex-direction: column; }
+.note-field > textarea { order: 2; }
+.note-field > .note-toolbar { order: 1; }
+.note-toolbar[hidden] { display: none; }
 .note-field textarea { display: block; width: 100%; box-sizing: border-box; min-height: 10rem; resize: vertical; }
 .note-toolbar { display: flex; flex-wrap: wrap; gap: .3rem; margin-block: .5rem; }
 .note-preview, .note-preview pre { white-space: pre-wrap; overflow-wrap: anywhere; }

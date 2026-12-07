@@ -12,7 +12,23 @@ export function applyTool(field, action) {
   if (!pair) return;
   const start = field.selectionStart;
   const end = field.selectionEnd;
-  field.setRangeText(pair[0] + field.value.slice(start, end) + pair[1], start, end, 'select');
+  const inserted = pair[0] + field.value.slice(start, end) + pair[1];
+  field.focus?.();
+  field.setSelectionRange?.(start, end);
+  const command = field.ownerDocument?.execCommand?.bind(field.ownerDocument) ?? (() => false);
+  if (command('insertText', false, inserted) === false) {
+    field.setRangeText(inserted, start, end, 'select');
+  }
+}
+
+export function createToolbarFocus() {
+  let current = null;
+  return {
+    focus(field) { current = field; },
+    preview(field) { if (current === field) current = null; },
+    blur() { current = null; },
+    target() { return current; },
+  };
 }
 export function shortcut(event, activeField) {
   if (event.altKey || !(event.ctrlKey || event.metaKey) || event.target !== activeField) return null;

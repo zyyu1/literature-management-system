@@ -11,6 +11,8 @@ const pkg='packages/ui-04-projects-home';
 const model=pkg+'/src/note-model.mjs';
 const preview=pkg+'/src/note-preview.mjs';
 const cases=[
+ ['no-native-undo',model,"command('insertText', false, inserted) === false","true",'UI6-UX-001','packages/ui-04-projects-home/test/note-ux.test.mjs'],
+ ['toolbar-stuck',model,'focus(field) { current = field; }','focus(field) { current ??= field; }','UI6-UX-002','packages/ui-04-projects-home/test/note-ux.test.mjs'],
  ['raw-html',preview,'return String(text).replace','return String(text); return String(text).replace','U6-02 escapes'],
  ['script-links',preview,"['http:', 'https:', 'mailto:']","['http:', 'https:', 'mailto:', 'javascript:']",'U6-02 rejects'],
  ['early-saved',model,"state.phase = 'saving';","state.phase = 'saved';",'U6-04 Saved'],

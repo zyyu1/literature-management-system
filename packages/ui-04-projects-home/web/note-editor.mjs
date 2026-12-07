@@ -1,4 +1,4 @@
-import {noteKeys, tools, applyTool, shortcut, savedFilename, createNoteEditor} from './note-model.mjs';
+import {noteKeys, tools, applyTool, shortcut, savedFilename, createNoteEditor, createToolbarFocus} from './note-model.mjs';
 import {renderNote} from './note-preview.mjs';
 import {noteStrings} from './note-strings.mjs';
 import {pickLanguage,rememberLanguage} from './page-strings.mjs';
@@ -10,9 +10,14 @@ let language=pickLanguage(()=>localStorage.getItem('lms.ui.lang'));
 let paper;
 let comparisonVisible=false;
 const fields=new Map();
+const toolbarFocus=createToolbarFocus();
 const s=()=>noteStrings[language];
 const node=(tag,text)=>{const el=document.createElement(tag);if(text!==undefined)el.textContent=text;return el;};
 const button=(text,action)=>{const el=node('button',text);el.type='button';el.addEventListener('click',action);return el;};
+const toolbar=node('div');
+toolbar.className='note-toolbar';
+toolbar.setAttribute('role','toolbar');
+toolbar.hidden=true;
 const editor=createNoteEditor({
   async read(){
     const response=await fetch(endpoint,{redirect:'error',signal:AbortSignal.timeout(12000)});
@@ -35,7 +40,50 @@ function runTool(entry,action){
   entry.text.focus();
   editor.edit(readFields());
 }
+function hideToolbar(){
+  toolbarFocus.blur();
+  toolbar.hidden=true;
+}
+function showToolbar(entry,label){
+  toolbarFocus.focus(entry);
+  toolbar.setAttribute('aria-label',label+' '+s().toolbar);
+  entry.text.after(toolbar);
+  toolbar.hidden=false;
+}
+function buildToolbar(){
+  toolbar.replaceChildren();
+  const more=node('details');more.className='note-more';more.append(node('summary',s().more));
+  const make=(action)=>button(s()[action],()=>{
+    const entry=toolbarFocus.target();
+    if(entry)runTool(entry,action);
+  });
+  for(const action of Object.keys(tools)){
+    const control=make(action);
+    if(!['bold','italic','list','link'].includes(action)){
+      control.className='secondary-tool';
+      more.append(make(action));
+    }
+    toolbar.append(control);
+  }
+  toolbar.append(more);
+}
+toolbar.addEventListener('mousedown',(event)=>{
+  if(event.target.closest('button'))event.preventDefault();
+});
+document.addEventListener('focusin',(event)=>{
+  if(toolbar.contains(event.target))return;
+  if(![...fields.values()].some((entry)=>entry.text===event.target))hideToolbar();
+});
+document.addEventListener('focusout',()=>{
+  queueMicrotask(()=>{
+    if(!toolbar.contains(document.activeElement)&&
+      ![...fields.values()].some((entry)=>entry.text===document.activeElement))hideToolbar();
+  });
+});
 function buildFields(){
+  hideToolbar();
+  toolbar.remove();
+  buildToolbar();
   $('#note-fields').replaceChildren();fields.clear();
   noteKeys.forEach((key,index)=>{
     const section=node('section');section.className='note-field';
@@ -46,27 +94,18 @@ function buildFields(){
     const entry={text,preview};fields.set(key,entry);
     const toggle=button(s().preview,()=>{
       preview.hidden=!preview.hidden;text.hidden=!preview.hidden;
+      if(!preview.hidden){toolbarFocus.preview(entry);toolbar.hidden=true;}
       toggle.textContent=preview.hidden?s().preview:s().edit;
       if(!preview.hidden)preview.innerHTML=renderNote(text.value);
     });
     toggle.setAttribute('aria-label',s().fields[index]+' '+s().edit+' / '+s().preview);
-    const toolbar=node('div');toolbar.className='note-toolbar';
-    const more=node('details');more.className='note-more';more.append(node('summary',s().more));
-    for(const action of Object.keys(tools)){
-      const control=button(s()[action],()=>runTool(entry,action));
-      if(!['bold','italic','list','link'].includes(action)){
-        control.className='secondary-tool';
-        more.append(button(s()[action],()=>runTool(entry,action)));
-      }
-      toolbar.append(control);
-    }
-    toolbar.append(more);
+    text.addEventListener('focus',()=>showToolbar(entry,s().fields[index]));
     text.addEventListener('input',()=>editor.edit(readFields()));
     text.addEventListener('keydown',(event)=>{
       const action=shortcut(event,text);
       if(action){event.preventDefault();runTool(entry,action);}
     });
-    section.append(label,toggle,toolbar,text,preview);$('#note-fields').append(section);
+    section.append(label,toggle,text,preview);$('#note-fields').append(section);
   });
 }
 function update(state){

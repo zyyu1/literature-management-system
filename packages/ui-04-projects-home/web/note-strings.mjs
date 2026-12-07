@@ -1,6 +1,6 @@
 export const noteStrings = {
   'zh-CN': {
-    back:'返回项目文献', language:'界面语言', source:'来自 Zotero', edit:'编辑', preview:'预览', more:'更多',
+    back:'返回项目文献', language:'界面语言', source:'来自 Zotero', edit:'编辑', preview:'预览', more:'更多',toolbar:'工具栏',
     fields:['研究问题','论点与内容','理论与方法','贡献与创新','局限'],
     heading:'标题',bold:'粗体',italic:'斜体',list:'无序列表',numbered:'有序列表',quote:'引用',code:'行内代码',fence:'代码块',link:'链接',math:'行内数学',displayMath:'块数学',
     save:'立即保存',retry:'重试',export:'导出已保存版本',unsavedExport:'仅包含已保存的内容',noSaved:'暂无已保存的笔记',
@@ -11,7 +11,7 @@ export const noteStrings = {
     myVersion:'我的版本',theirVersion:'对方版本',unknownYear:'年份未知',exportFailed:'导出失败',
   },
   en: {
-    back:'Back to project literature',language:'Language',source:'From Zotero',edit:'Edit',preview:'Preview',more:'More',
+    back:'Back to project literature',language:'Language',source:'From Zotero',edit:'Edit',preview:'Preview',more:'More',toolbar:'Toolbar',
     fields:['Research Question','Arguments & Content','Theories & Methods','Contributions & Innovations','Limitations'],
     heading:'Heading',bold:'Bold',italic:'Italic',list:'Bulleted list',numbered:'Numbered list',quote:'Quote',code:'Inline code',fence:'Code block',link:'Link',math:'Inline math',displayMath:'Display math',
     save:'Save now',retry:'Retry',export:'Export saved version',unsavedExport:'Includes saved content only',noSaved:'No saved note',
