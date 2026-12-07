@@ -147,3 +147,32 @@ Fix base: candidate `45d649b`. One additional commit on `exec/R1-local`. Storage
 - If the browser still cannot start, report NOT_RUN. Do not move the server out of the namespace.
 
 Then: targeted G2 → full independent G3 re-run at the new head.
+
+## Amendment 4 (2026-12-07, A203, DEC-134=A) — UI caller sends `operationId`
+Fix base: candidate `555af22`. One additional commit on `exec/R1-local`.
+
+**Defect.** Since Amendment 3 enforces the closed intent schema, the paper add/edit dialog in `packages/ui-04-projects-home/web/local-ui.mjs` (its mutation body at lines 56–57) fails with 400. That body has no `operationId`. Design reproduced this in a real run at `555af22`: the dialog shows `保存失败…` and 0 papers are written.
+
+**Authorized change.** In addition to `packages/r1-local-store/**`, exactly **one** extra path is allowed: `packages/ui-04-projects-home/web/local-ui.mjs`.
+- Each paper CREATE / SET_PAPER_DETAILS write carries a fresh `operationId`, generated the same way the existing UI-4 callers generate theirs (`app.mjs`, `literature.mjs`, `note-editor.mjs`).
+- A retry of the same submit reuses its `operationId`.
+- Nothing else changes: no strings, layout or other request fields.
+- `local-export` is not an intent and is left as is.
+
+**Tests.**
+1. A test in `packages/r1-local-store/test/` loads the request builder or intercepts `fetch`, and asserts that the dialog body passes the R1 closed-schema validator for both create and edit.
+2. A mutant that drops `operationId` from the dialog body is killed.
+3. Re-run the full G2.
+4. Scope: count paths with `git diff --name-only 555af22 HEAD`. Any path other than `r1-local-store/**` and that one file is a STOP.
+5. **Pins & catalogs:** `git grep` the old blob of `local-ui.mjs` (`7829795…` at `45d649b`/`555af22`) in all tests. Update only exact head-blob pins, if any exist.
+
+**G3 (next, full).** In addition to A201 #1–8 and A202, QA runs a **real-browser end-to-end flow** in headless Chromium inside `run-offline.sh`, using synthetic data only:
+- create a project;
+- add a paper through the dialog;
+- edit its metadata;
+- mark it Important;
+- write a note;
+- restart, and confirm everything persisted;
+- switch the detail page zh⇄en.
+
+The browser is at `~/.cache/ms-playwright/chromium_headless_shell-1255` (159.0.8154.6; the user confirmed it launches).

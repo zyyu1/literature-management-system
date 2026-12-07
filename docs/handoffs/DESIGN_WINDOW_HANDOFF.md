@@ -460,6 +460,7 @@ Canonical risk sources: [POST_G4_RISK_REGISTER](POC-001/POST_G4_RISK_REGISTER.md
 | 2026-12-07 | `BUS\|EXEC@91\|PR23\|197c685576829dc47b5ad2340797a801126c1464\|#7488253958` · [A200](../architecture/D007_A200_R1_G2_REVIEW_AM2.md) | R1 G2 reviewed; real-run OK; 2 wording fixes; limitation accepted. | **FIX DISPATCHED (Board146)** |
 | 2026-12-07 | `BUS\|EXEC@92\|PR23\|45d649bf7079cdcf1588cfb828e952da69a7750d\|#7489031762` · [A201](../architecture/D007_A201_R1_G2_ACCEPT_G3.md) | R1 Am2 wording verified; G2 accepted. | **G3 RELEASED (Board147)** |
 | 2026-12-07 | `BUS\|QA@59\|PR23\|45d649bf7079cdcf1588cfb828e952da69a7750d\|#7489973782` · [A202](../architecture/D007_A202_R1_G3_REJECT_AM3.md) | R1 G3 REJECTED 0/0/2; Am3 fix; browser deps by user. | **FIX DISPATCHED (Board148)** |
+| 2026-12-07 | `BUS\|EXEC@93\|PR23\|555af22508a0c55392ba2153f58f44c684fb6289\|#7491224768` · [A203](../architecture/D007_A203_R1_AM3_REVIEW_AM4.md) | Am3 OK in scope; UI dialog break reproduced; Am4 authorizes local-ui.mjs. | **FIX DISPATCHED (Board149)** |
 
 Append future Management entries **beneath** the current table and update linked §3–5 statuses after actual GitHub evidence verification. Keep full source comment link and SHA; never silently replace old receipt content with the latest status. If the table grows, preserve history in a separately linked archival file via a new approved governance decision, not by dropping rows.
 
