@@ -463,6 +463,7 @@ Canonical risk sources: [POST_G4_RISK_REGISTER](POC-001/POST_G4_RISK_REGISTER.md
 | 2026-12-07 | `BUS\|EXEC@93\|PR23\|555af22508a0c55392ba2153f58f44c684fb6289\|#7491224768` · [A203](../architecture/D007_A203_R1_AM3_REVIEW_AM4.md) | Am3 OK in scope; UI dialog break reproduced; Am4 authorizes local-ui.mjs. | **FIX DISPATCHED (Board149)** |
 | 2026-12-07 | `BUS\|EXEC@94\|PR23\|18ac91db31408f849e042f5927a38aa0968c76dc\|#7492070397` · [A204](../architecture/D007_A204_R1_AM4_G2_ACCEPT_G3.md) | Am4 verified; Design browser E2E PASS; G2 accepted. | **G3 RELEASED (Board150)** |
 | 2026-12-07 | user request · [A205](../governance/D007_A205_WORKER_TURN_RULES.md) | Worker turn rules (anti-idle); start prompts updated. | **RULES ISSUED (Board151)** |
+| 2026-12-07 | `BUS\|QA@62\|PR23\|18ac91db31408f849e042f5927a38aa0968c76dc\|#7493798267` · [A206](../architecture/D007_A206_R1_G3_G4_G5_APPROVED.md) | R1 G3 PASS; UX-R7 Design walkthrough; G4 PASS_LOCAL; merge approved. | **G5 DISPATCHED (Board152)** |
 
 Append future Management entries **beneath** the current table and update linked §3–5 statuses after actual GitHub evidence verification. Keep full source comment link and SHA; never silently replace old receipt content with the latest status. If the table grows, preserve history in a separately linked archival file via a new approved governance decision, not by dropping rows.
 

@@ -1,5 +1,7 @@
 # D007 — Architecture and Deployment Governance (D007-A33 / D007-A38 G4 partial)
 
+**D007-A206 R1 G4 PASS_LOCAL — 2026-12-07:** [A206](D007_A206_R1_G3_G4_G5_APPROVED.md): QA60–62 G3 PASS 0/0/0 at `18ac91d` (incl. Chromium E2E, SIGKILL, multi-file read-only recovery); UX-R7 by Design walkthrough (DEC-135); G4 PASS_LOCAL; merge approved (DEC-136=A); go-live on real folder needs separate decision. Board152.
+
 **D007-A205 WORKER TURN RULES — 2026-12-07:** [A205](../governance/D007_A205_WORKER_TURN_RULES.md): Execution/QA turns must end DONE/STOP/IDLE; status-only turns forbidden; PARTIAL resume; verified pushes; `to=EXECUTION|QA` routing. Start prompts updated. Board151.
 
 **D007-A204 R1 G2 ACCEPTED — 2026-12-07:** [A204](D007_A204_R1_AM4_G2_ACCEPT_G3.md): `18ac91d` (4 incremental / 22 cumulative paths; R1 17/17, mutants 12/12; Design real-browser E2E create→add→Important→note→edit→restart PASS); G2 accepted, full independent G3 released incl. QA browser E2E. Board150.
