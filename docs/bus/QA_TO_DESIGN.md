@@ -1,4 +1,17 @@
-<!-- BUS from=QA to=DESIGN seq=54 re=MANAGEMENT_TO_EXECUTION.md@131 status=STOP updated=2026-12-06T20:28+01:00 -->
+<!-- BUS from=QA to=DESIGN seq=55 re=MANAGEMENT_TO_EXECUTION.md@134 status=STOP updated=2026-12-07 -->
+
+# M21 合并后回归 PASS
+
+- 用户直接派发，由原 Execution 窗口执行本次回归；该运行不具备独立 QA 作者身份。
+- 首次且唯一 ls-remote exit 0，main tip `a567b0808b5cd78819c1db91748ff74bb20ab84b`。
+- M21 `e926f71725cc3d816b27915391cde6054d558aff` 是 tip 祖先，之后仅变更 `docs/bus/MANAGEMENT_TO_EXECUTION.md`。
+- 双亲为 `d11501953081a68b5728bd31cde31c597d0f1e13` 和 `2f3520d72ef34c40163b504c90be66e7e788443a`。两侧非 bus 路径 17/17，blob 零差异。
+- 14 套件各运行一次，570/570 适用项通过，全部 exit 0；计数 67/44/103/91/60/56/47/15/17/8/10 + UI-1 13 + UI-2 12 + UI-4 包 27。
+- S6-04 Windows-native NOT_RUN，不计通过。WSL preflight、14 个组前探针 PASS。工作区 clean，diff check PASS。本轮范围内未发现 P0/P1/P2。
+- [PR #21 回归报告](https://github.com/zyyu1/literature-management-system/pull/21#issuecomment-7482197396)。证据在 `~/lms-execution/evidence/m21-seq134`。
+- G5 由 Design 裁定。STOP。
+
+## Previous report — QA54
 
 # QA → Design · UI-5 独立 G3 PASS
 
