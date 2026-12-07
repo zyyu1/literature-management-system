@@ -9,6 +9,7 @@ import {fileURLToPath} from 'node:url';
 import {openStore,inspectData,atomicWrite} from '../src/store.mjs';
 import {startLocal} from '../src/start.mjs';
 import {localStrings} from '../../ui-04-projects-home/web/local-strings.mjs';
+import {buildLocalPaperRequest,createLocalIntentIds} from '../../ui-04-projects-home/web/local-ui.mjs';
 import {assertPlatformEgressPrecondition} from '../../wp-01-synthetic-auth-api/support/platform-precondition.mjs';
 import {startServer as startWp03,createBody as wp03CreateBody,importantBody as wp03ImportantBody,readingStatusBody as wp03ReadingBody,IMPORTANT_PATH as wp03ImportantPath,READING_STATUS_PATH as wp03ReadingPath,XFAKE001} from '../../wp-03-guarded-r1-writes/support/harness.mjs';
 assertPlatformEgressPrecondition();
@@ -248,6 +249,40 @@ test('R1-QA-002 missing operationId and unknown fields match WP-03 400 with unch
    assert.equal(bad.status,400,route);assert.equal(treeHash(dir),before,`no file bytes changed for ${route}`);
   }
   assert.ok(projectRevision,'project revision available for later valid edits');
+ }finally{await app.close();}
+});
+
+test('R1-AM4 dialog paper request bodies satisfy the R1 closed schema and retries reuse operationId',async(t)=>{
+ const dir=temp(t);let app=await startLocal(dir);let sequence=0;
+ const ids=createLocalIntentIds(()=>`op_ui4_${String(++sequence).padStart(16,'0')}`);
+ try{
+  const run=(await localCall(app,'GET','/api/v1/projects')).body.runId;
+  const projectId='project_dialog_intent';
+  const project=await localCall(app,'POST','/api/v1/projects',{operationId:op(),modelRunId:run,scope:'PROJECT',action:'CREATE',projectId,name:'Dialog intent',description:''},{'If-None-Match':'*'});
+  assert.equal(project.status,201);
+  const createEndpoint=`/api/v1/projects/${projectId}/papers`;
+  const createPayload={title:'Dialog created paper',authors:['Synthetic Author'],year:2025,doi:'',publication:'',url:'',modelRunId:run,action:'CREATE_PAPER'};
+  const createIntent={endpoint:createEndpoint,method:'POST',payload:createPayload};
+  const createId=ids.forIntent(createIntent);
+  assert.equal(ids.forIntent(structuredClone(createIntent)),createId,'retrying the same dialog submission reuses its operationId');
+  const createRequest=buildLocalPaperRequest({...createIntent,operationId:createId});
+  assert.equal(createRequest.body.operationId,createId);
+  assert.deepEqual(Object.keys(createRequest.body).sort(),['action','authors','doi','modelRunId','operationId','publication','title','url','year'].sort());
+  const created=await localCall(app,createRequest.method,createRequest.endpoint,createRequest.body,{'If-None-Match':'*'});
+  assert.equal(created.status,201,JSON.stringify(created.body));
+  ids.clear();
+
+  const key=created.body.resource.itemKey;
+  const editEndpoint=`/api/v1/papers/local/local/${key}`;
+  const editPayload={title:'Dialog edited paper',authors:['Edited Author'],year:2025,doi:'',publication:'',url:'',modelRunId:run,action:'SET_PAPER_DETAILS'};
+  const editIntent={endpoint:editEndpoint,method:'PATCH',payload:editPayload};
+  const editId=ids.forIntent(editIntent);
+  assert.notEqual(editId,createId,'a new edit operation receives a fresh ID');
+  assert.equal(ids.forIntent(structuredClone(editIntent)),editId,'retrying the same edit reuses its operationId');
+  const editRequest=buildLocalPaperRequest({...editIntent,operationId:editId});
+  assert.deepEqual(Object.keys(editRequest.body).sort(),['action','authors','doi','modelRunId','operationId','publication','title','url','year'].sort());
+  const edited=await localCall(app,editRequest.method,editRequest.endpoint,editRequest.body,{'If-Match':`"${created.body.resource.readingStatusRevision}"`});
+  assert.equal(edited.status,200,JSON.stringify(edited.body));
  }finally{await app.close();}
 });
 

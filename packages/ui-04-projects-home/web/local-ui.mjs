@@ -1,5 +1,23 @@
 import {pickLanguage} from './page-strings.mjs';
 import {localStrings} from './local-strings.mjs';
+const randomToken = () => crypto.randomUUID().replaceAll('-', '');
+const newOperationId = () => 'op_ui4_' + randomToken();
+export function createLocalIntentIds(makeId = newOperationId) {
+ let fingerprint = null;
+ let current = null;
+ return {
+  forIntent(intent) {
+   const next = JSON.stringify(intent);
+   if (next !== fingerprint) { fingerprint = next; current = makeId(); }
+   return current;
+  },
+  clear() { fingerprint = null; current = null; },
+ };
+}
+export function buildLocalPaperRequest({endpoint, method, payload, operationId}) {
+ return {endpoint, method, body: {...payload, operationId}};
+}
+if (typeof document !== 'undefined') {
 const strings=()=>localStrings[pickLanguage(()=>document.documentElement.lang)];
 const el=(tag,text)=>{const node=document.createElement(tag);if(text!==undefined)node.textContent=text;return node;};
 const button=(text,handler)=>{const node=el('button',text);node.type='button';node.addEventListener('click',handler);return node;};
@@ -33,6 +51,7 @@ if(info?.local){
  const project=location.pathname.startsWith('/projects/')?location.pathname.split('/').at(-1):new URL(location.href).searchParams.get('from');
  const key=location.pathname.startsWith('/papers/local/')?location.pathname.split('/').at(-1):null;
  let paper=null,runId;
+ const operationIds=createLocalIntentIds();
  async function open(){
   const data=await fetch('/api/v1/projects/'+encodeURIComponent(project)+'/papers').then(r=>r.json());
   runId=data.runId;paper=key?data.papers.find((p)=>p.itemKey===key):null;
@@ -53,9 +72,14 @@ if(info?.local){
   pending=true;save.disabled=true;
   try{
    const endpoint=key?'/api/v1/papers/local/local/'+key:'/api/v1/projects/'+encodeURIComponent(project)+'/papers';
-   const response=await fetch(endpoint,{method:key?'PATCH':'POST',headers:{'Content-Type':'application/json',...(key&&{'If-Match':'"'+paper.readingStatusRevision+'"'})},
-    body:JSON.stringify({...values,authors:values.authors.split('\n').filter(Boolean),year,modelRunId:runId,action:key?'SET_PAPER_DETAILS':'CREATE_PAPER'})});
+   const method=key?'PATCH':'POST';
+   const payload={...values,authors:values.authors.split('\n').filter(Boolean),year,modelRunId:runId,action:key?'SET_PAPER_DETAILS':'CREATE_PAPER'};
+   const operationId=operationIds.forIntent({endpoint,method,payload});
+   const request=buildLocalPaperRequest({endpoint,method,payload,operationId});
+   const response=await fetch(request.endpoint,{method:request.method,headers:{'Content-Type':'application/json',...(key&&{'If-Match':'"'+paper.readingStatusRevision+'"'})},
+    body:JSON.stringify(request.body)});
    const result=await response.json();if(!response.ok)throw new Error();
+   operationIds.clear();
    if(result.duplicateWarning)alert(strings().duplicate);
    dialog.close();location.reload();
   }catch{error.textContent=strings().failed;}finally{pending=false;save.disabled=false;}
@@ -81,4 +105,5 @@ if(info?.local){
  const observer=new MutationObserver(()=>{observer.disconnect();decorate();watch();});
  function watch(){observer.observe(document.querySelector('main'),{childList:true,subtree:true});observer.observe(document.documentElement,{attributes:true,attributeFilter:['lang']});}
  decorate();watch();
+}
 }

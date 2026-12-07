@@ -8,6 +8,7 @@ import {assertPlatformEgressPrecondition} from '../../wp-01-synthetic-auth-api/s
 assertPlatformEgressPrecondition();
 const root=fileURLToPath(new URL('../../../',import.meta.url));
 const store='packages/r1-local-store/src/store.mjs';const api='packages/r1-local-store/src/api.mjs';
+const localUi='packages/ui-04-projects-home/web/local-ui.mjs';
 const cases=[
  ['non-atomic-write',store,[["const fd=fs.openSync(temp,'wx',0o600);","const fd=fs.openSync(file,'w',0o600);"]],'R1-02 atomic'],
  ['skip-fsync',store,[["fs.fsyncSync(fd);step('fsync');","step('fsync');"]],'R1-02 atomic'],
@@ -19,6 +20,7 @@ const cases=[
  ['reset-revisions',store,[["data[kind][record.id]=record;","data[kind][record.id]={...record,revision:'rev_reset'};"]],'R1-01 revisions'],
  ['tuple-library-not-checked',api,[["if(parts[3]!=='local'||parts[4]!=='local'||!LOCAL_KEY_RE.test(parts[5]||'')||!project.associations[parts[5]])fail('NOT_AVAILABLE',403);","if(!LOCAL_KEY_RE.test(parts[5]||'')||!project.associations[parts[5]])fail('NOT_AVAILABLE',403);"]],'R1-QA-001 complete local tuple mismatch'],
  ['unknown-intent-fields-accepted',api,[["if(Object.keys(body).some((key)=>!allowed.includes(key)))fail('UNKNOWN_FIELD',400);","if(false&&Object.keys(body).some((key)=>!allowed.includes(key)))fail('UNKNOWN_FIELD',400);"]],'R1-QA-002 missing operationId'],
+ ['dialog-request-drops-operation-id',localUi,[["return {endpoint, method, body: {...payload, operationId}};","return {endpoint, method, body: {...payload}};"]],'R1-AM4 dialog paper request bodies'],
  ['ignore-local-source','packages/ui-04-projects-home/web/local-strings.mjs',[["return libraryType==='local'?","return false?"]],'R1-UX-002'],
 ];
 const scratch=fs.mkdtempSync(path.join(os.tmpdir(),'r1-mut-'));
