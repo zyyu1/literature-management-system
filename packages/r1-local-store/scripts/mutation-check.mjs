@@ -17,13 +17,15 @@ const cases=[
  ['allow-git-data',store,[["throw new StoreError('DATA_DIR_IN_REPOSITORY');","return resolved;"]],'R1-06 repository'],
  ['block-duplicates',api,[["const paper=store.commit('papers'","if(duplicate)fail('DUPLICATE'); const paper=store.commit('papers'"]],'R1-05 local paper'],
  ['reset-revisions',store,[["data[kind][record.id]=record;","data[kind][record.id]={...record,revision:'rev_reset'};"]],'R1-01 revisions'],
+ ['ignore-local-source','packages/ui-04-projects-home/web/local-strings.mjs',[["return libraryType==='local'?","return false?"]],'R1-UX-002'],
 ];
 const scratch=fs.mkdtempSync(path.join(os.tmpdir(),'r1-mut-'));
 try{
  fs.cpSync(root,scratch,{recursive:true,filter:(source)=>!source.split(path.sep).includes('.git')});
  assert.equal(spawnSync('git',['init','-q',scratch]).status,0);
  for(const [name,file,changes,title]of cases){
-  const run=()=>spawnSync(process.execPath,['--test','--test-concurrency=1','--test-name-pattern',title,'packages/r1-local-store/test/store.test.mjs'],{cwd:scratch,encoding:'utf8',timeout:20000});
+  const testFile=title.startsWith('R1-UX-')?'wording.test.mjs':'store.test.mjs';
+  const run=()=>spawnSync(process.execPath,['--test','--test-concurrency=1','--test-name-pattern',title,'packages/r1-local-store/test/'+testFile],{cwd:scratch,encoding:'utf8',timeout:20000});
   const baseline=run();assert.equal(baseline.status,0,baseline.stdout+baseline.stderr);
   const target=path.join(scratch,file);const original=fs.readFileSync(target,'utf8');let mutated=original;
   for(const [before,after]of changes){assert.equal(mutated.split(before).length,2,name);mutated=mutated.replace(before,after);}

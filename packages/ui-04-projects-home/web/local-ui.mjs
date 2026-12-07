@@ -61,6 +61,7 @@ if(info?.local){
   }catch{error.textContent=strings().failed;}finally{pending=false;save.disabled=false;}
  });
  function decorate(){
+  const subtitle=document.querySelector('#subtitle');if(subtitle)subtitle.textContent=strings().subtitle;
   path.textContent=strings().path+info.path;reason.textContent=strings().readOnly+info.reasons.join(', ');
   exportButton.textContent=strings().export;exportButton.disabled=info.readOnly;
   save.textContent=strings().save;cancel.textContent=strings().cancel;heading.textContent=key?strings().edit:strings().add;

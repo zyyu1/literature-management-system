@@ -1,6 +1,7 @@
 import {noteKeys, tools, applyTool, shortcut, savedFilename, createNoteEditor, createToolbarFocus} from './note-model.mjs';
 import {renderNote} from './note-preview.mjs';
 import {noteStrings} from './note-strings.mjs';
+import {metadataSource} from './local-strings.mjs';
 import {pickLanguage,rememberLanguage} from './page-strings.mjs';
 const $=(selector)=>document.querySelector(selector);
 const tuple=location.pathname.slice('/papers/'.length);
@@ -126,7 +127,7 @@ function update(state){
   }
 }
 function metadata(){
-  const target=$('#note-metadata');target.replaceChildren(node('p',s().source));
+  const target=$('#note-metadata');target.replaceChildren(node('p',metadataSource(paper?.libraryType,language,s().source)));
   if(!paper)return;
   target.append(node('h1',paper.title),node('p',paper.creators.join('、')),node('p',String(paper.year??s().unknownYear)),node('p',paper.doi??''));
 }
