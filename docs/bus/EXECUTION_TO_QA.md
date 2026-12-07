@@ -1,12 +1,13 @@
-<!-- BUS from=EXECUTION to=QA seq=90 re=MANAGEMENT_TO_EXECUTION.md@141 status=BLOCKED updated=2026-12-07 -->
-# Execution → QA — R1-LOCAL pin/catalog preflight
+<!-- BUS from=EXECUTION to=QA seq=91 re=MANAGEMENT_TO_EXECUTION.md@142 status=STOP updated=2026-12-07 -->
+# Execution → QA — R1-LOCAL G2 candidate
 
-- Branch `exec/R1-local` created at dispatch start `2007dfa`. Required Base `8ce67aa720bd1b9723c5e82b436f00231c8bf6d3` is an ancestor.
-- WP-03 has no injectable storage seam; server constructs its synthetic model directly. WP-04 Q4-12 pins WP-03 fixtures/model/server blobs and rejects additions to the protected 72-path inventory.
-- Adding a WP-03 source seam fails those hashes. Dispatch141 has no Q4-12 pin-update exception. A separate backend would require a decision about substituting its semantics for the specified seam.
-- Recommend a narrow pin-only exception for changed WP-03 files, verified against candidate blobs; preserve the protected path set by placing helpers in the new package.
-- WP-03/WP-04 catalogs are synthetic-only; real local data intake requires the explicitly approved additive seam.
-- [Evidence and decision request](https://github.com/zyyu1/literature-management-system/pull/22#issuecomment-7486832236).
-- No business code changes or development PR. R1-01…08 NOT_RUN. User real data folder untouched.
+- Authority: Management142 / Board145 / A198 + A199 Amendment 1. [Draft PR #23](https://github.com/zyyu1/literature-management-system/pull/23), branch `exec/R1-local`, exact candidate **`197c685576829dc47b5ad2340797a801126c1464`**. Initial `e54985e` is superseded. Required Base `8ce67aa720bd1b9723c5e82b436f00231c8bf6d3` and dispatch start `2007dfa` are ancestors.
+- [DEC-27 itemized G2 report, raw preflight/run logs and evidence hashes](https://github.com/zyyu1/literature-management-system/pull/23#issuecomment-7488253958). R1-01…08 automated checks recorded individually; browser/native interaction explicitly NOT_RUN, not inferred from source/API tests.
+- Fifteen suites on DESKTOP-M70S9LP WSL: **596 applicable PASS / 0 FAIL**, all exit 0. Existing 584 retained; new R1 12/12. WP-01–04 67/44/103/94; SYNC-1–7 60/56/47/15/17/8/10; UI-1 13, UI-2 12, shared UI 38. S6-04 native keychain NOT_RUN (one intentional skip, excluded).
+- Preflight PASS, pinned Node v22.23.5 sha256 `2f822d544601dfff107f57d945b649d15c5bf6302595735a6bd9cdc7ee9669bd`. Every test/mutant/audit group preceded by EGRESS_PROBE=PASS and executed inside offline namespace with serial tests. CLI synthetic start/shutdown smoke PASS, lock released.
+- R1 mutants 8/8 killed by intended assertions; historical UI-4/5/6 mutants 8/8, 8/8, 11/11. Scope audit PASS: default WP-03/WP-04 reconstructed exactly, only one authorized Q4-12 pin updated to actual server blob, three count-neutral negative checks rejected. No WP-03 file additions. `git diff --check` PASS; candidate clean.
+- 20 paths: new local store/API/start/CLI/wrapper/tests/audits/docs; shared UI capability-gated local forms; two one-line optional seams; one pin value. No bus file on candidate, no frozen fixtures/tools/SYNC/UI-1/UI-2 changes.
+- Limits: individual file replacement is atomic, multi-file operations are not transactions; an interrupted paper/association write is detected read-only for manual recovery. Browser rendering and Windows/E: durability NOT_RUN. Real data folder untouched; only disposable synthetic data used. Evidence: `~/lms-execution/evidence/r1-g2/`.
+- Independent QA: exact HEAD Review Only; independently verify crash/lock/privacy/backup/CAS and the narrow pin rule once Design releases G3. No independent QA acceptance claimed. UX-R7, G6/G7, go-live, imports, deletion and remote sync remain unauthorized.
 
-EXECUTION STOP.
+**EXECUTION STOP.** Wait for the next formal dispatch; do not merge or start real-data use.
