@@ -17,6 +17,8 @@ const cases=[
  ['allow-git-data',store,[["throw new StoreError('DATA_DIR_IN_REPOSITORY');","return resolved;"]],'R1-06 repository'],
  ['block-duplicates',api,[["const paper=store.commit('papers'","if(duplicate)fail('DUPLICATE'); const paper=store.commit('papers'"]],'R1-05 local paper'],
  ['reset-revisions',store,[["data[kind][record.id]=record;","data[kind][record.id]={...record,revision:'rev_reset'};"]],'R1-01 revisions'],
+ ['tuple-library-not-checked',api,[["if(parts[3]!=='local'||parts[4]!=='local'||!LOCAL_KEY_RE.test(parts[5]||'')||!project.associations[parts[5]])fail('NOT_AVAILABLE',403);","if(!LOCAL_KEY_RE.test(parts[5]||'')||!project.associations[parts[5]])fail('NOT_AVAILABLE',403);"]],'R1-QA-001 complete local tuple mismatch'],
+ ['unknown-intent-fields-accepted',api,[["if(Object.keys(body).some((key)=>!allowed.includes(key)))fail('UNKNOWN_FIELD',400);","if(false&&Object.keys(body).some((key)=>!allowed.includes(key)))fail('UNKNOWN_FIELD',400);"]],'R1-QA-002 missing operationId'],
  ['ignore-local-source','packages/ui-04-projects-home/web/local-strings.mjs',[["return libraryType==='local'?","return false?"]],'R1-UX-002'],
 ];
 const scratch=fs.mkdtempSync(path.join(os.tmpdir(),'r1-mut-'));

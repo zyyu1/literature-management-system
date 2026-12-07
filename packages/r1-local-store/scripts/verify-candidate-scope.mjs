@@ -32,11 +32,14 @@ assert.equal(git('branch','--show-current'),'exec/R1-local');assert.equal(git('s
 git('merge-base','--is-ancestor','8ce67aa720bd1b9723c5e82b436f00231c8bf6d3','HEAD');git('merge-base','--is-ancestor',base,'HEAD');
 const before=tree(base);const after=tree('HEAD');assert.equal(audit(before,after),null);
 const wordingBase='197c685576829dc47b5ad2340797a801126c1464';
+const amendment2Head='45d649bf7079cdcf1588cfb828e952da69a7750d';
 const wordingPaths=['packages/r1-local-store/scripts/mutation-check.mjs','packages/r1-local-store/scripts/verify-candidate-scope.mjs',
  'packages/r1-local-store/test/wording.test.mjs','packages/ui-04-projects-home/web/local-strings.mjs',
  'packages/ui-04-projects-home/web/local-ui.mjs','packages/ui-04-projects-home/web/note-editor.mjs'].sort();
-assert.deepEqual(git('diff','--name-only',wordingBase,'HEAD').split('\n').sort(),wordingPaths,'Amendment 2 only wording and required tests/audit');
-for(const p of ['api.mjs','store.mjs','start.mjs'])assert.equal(git('rev-parse','HEAD:packages/r1-local-store/src/'+p),git('rev-parse',wordingBase+':packages/r1-local-store/src/'+p),'storage semantics unchanged');
+assert.deepEqual(git('diff','--name-only',wordingBase,amendment2Head).split('\n').sort(),wordingPaths,'Amendment 2 only wording and required tests/audit');
+const amendment3Paths=['packages/r1-local-store/scripts/mutation-check.mjs','packages/r1-local-store/scripts/verify-candidate-scope.mjs','packages/r1-local-store/src/api.mjs','packages/r1-local-store/test/store.test.mjs'].sort();
+assert.deepEqual(git('diff','--name-only',amendment2Head,'HEAD').split('\n').sort(),amendment3Paths,'Amendment 3 limited to the authorized package');
+for(const p of ['store.mjs','start.mjs'])assert.equal(git('rev-parse','HEAD:packages/r1-local-store/src/'+p),git('rev-parse',wordingBase+':packages/r1-local-store/src/'+p),'storage semantics unchanged');
 for(const commit of git('rev-list','--reverse',base+'..HEAD').split('\n').filter(Boolean))assert.equal(audit(tree(commit+'^'),tree(commit)),null);
 for(const [p,record]of after){const bytes=readFileSync(new URL(p,root));assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),record.split(' ').at(-1),p);}
 for(const p of seams){

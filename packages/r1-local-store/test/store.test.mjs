@@ -4,15 +4,32 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {spawnSync} from 'node:child_process';
+import {createHash} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
 import {openStore,inspectData,atomicWrite} from '../src/store.mjs';
 import {startLocal} from '../src/start.mjs';
 import {localStrings} from '../../ui-04-projects-home/web/local-strings.mjs';
 import {assertPlatformEgressPrecondition} from '../../wp-01-synthetic-auth-api/support/platform-precondition.mjs';
+import {startServer as startWp03,createBody as wp03CreateBody,importantBody as wp03ImportantBody,readingStatusBody as wp03ReadingBody,IMPORTANT_PATH as wp03ImportantPath,READING_STATUS_PATH as wp03ReadingPath,XFAKE001} from '../../wp-03-guarded-r1-writes/support/harness.mjs';
 assertPlatformEgressPrecondition();
 const root=fileURLToPath(new URL('../',import.meta.url));
 const temp=(t)=>{const dir=fs.mkdtempSync(path.join(os.tmpdir(),'r1-test-'));t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));return dir;};
 const project={id:'project_test',name:'Synthetic Private Title',description:'Synthetic',archived:false,createdAt:'2030-01-01',updatedAt:'2030-01-01',associations:{}};
+const op=()=>`op_r1_${Math.random().toString(36).slice(2,12)}`;
+function treeHash(dir){
+ const rows=[];
+ const visit=(current,relative='')=>{
+  for(const entry of fs.readdirSync(current,{withFileTypes:true}).sort((a,b)=>a.name.localeCompare(b.name))){
+   const full=path.join(current,entry.name);const name=path.posix.join(relative,entry.name);
+   if(entry.isDirectory())visit(full,name);else rows.push([name,createHash('sha256').update(fs.readFileSync(full)).digest('hex')]);
+  }
+ };
+ visit(dir);return createHash('sha256').update(JSON.stringify(rows)).digest('hex');
+}
+async function localCall(app,method,route,body,headers={}){
+ const response=await fetch(app.origin+route,{method,headers:{Origin:app.origin,'Sec-Fetch-Site':'same-origin','Content-Type':'application/json',...headers},body:body===undefined?undefined:JSON.stringify(body)});
+ return {status:response.status,body:await response.json()};
+}
 
 test('R1-01 revisions persist across process restart and stale writes fail',async(t)=>{
  const dir=temp(t);let store=openStore(dir);const saved=store.commit('projects',project,null);store.close();
@@ -61,6 +78,7 @@ test('R1-04 startup backup precedes mutations, rotation and export/check',async(
 test('R1-05 local paper create/edit duplicate warning and note survive restart',async(t)=>{
  const dir=temp(t);let app=await startLocal(dir);
  const request=async(method,route,body,headers={})=>{
+   if(body)body={operationId:op(),...body};
    const response=await fetch(app.origin+route,{method,headers:{Origin:app.origin,'Sec-Fetch-Site':'same-origin','Content-Type':'application/json',...headers},body:body&&JSON.stringify(body)});
    return {status:response.status,body:await response.json()};
  };
@@ -102,6 +120,7 @@ test('R1-07 UI locale and read-only indicators',async()=>{
 test('R1-01 every write, CAS and project projections persist through API restart',async(t)=>{
  const dir=temp(t);let app=await startLocal(dir);
  const call=async(method,route,body,revision)=>{
+  if(body)body={operationId:op(),...body};
   if(body&&/^\/api\/v1\/projects(?:\/project_[^/]+)?$/.test(route))body={scope:'PROJECT',...(method==='POST'?{action:'CREATE'}:{}),...body};
   const response=await fetch(app.origin+route,{method,headers:{Origin:app.origin,'Sec-Fetch-Site':'same-origin','Content-Type':'application/json',...(revision?{'If-Match':'"'+revision+'"'}:{'If-None-Match':'*'})},body:body&&JSON.stringify(body)});
   return {code:response.status,body:await response.json()};
@@ -131,7 +150,7 @@ test('R1-01 existing project validation and precondition distinctions stay compa
  try{
   const run=(await fetch(app.origin+'/api/v1/projects').then(r=>r.json())).runId;
   const send=async(method,route,body,headers={})=>{
-   const r=await fetch(app.origin+route,{method,headers:{Origin:app.origin,'Sec-Fetch-Site':'same-origin','Content-Type':'application/json',...headers},body:JSON.stringify({modelRunId:run,scope:'PROJECT',...body})});return {code:r.status,body:await r.json()};
+   const r=await fetch(app.origin+route,{method,headers:{Origin:app.origin,'Sec-Fetch-Site':'same-origin','Content-Type':'application/json',...headers},body:JSON.stringify({operationId:op(),modelRunId:run,scope:'PROJECT',...body})});return {code:r.status,body:await r.json()};
   };
   const made=await send('POST','/api/v1/projects',{action:'CREATE',projectId:project.id,name:'  Synthetic  ',description:'  retained  '},{'If-None-Match':'*'});assert.equal(made.code,201);assert.equal(made.body.resource.name,'  Synthetic  ');assert.equal(made.body.resource.description,'retained');
   const route='/api/v1/projects/'+project.id;
@@ -142,6 +161,93 @@ test('R1-01 existing project validation and precondition distinctions stay compa
   assert.equal((await send('PATCH',route,{scope:'GLOBAL_PAPER',action:'RENAME',name:'Renamed'},headers)).code,422);
   assert.equal((await send('PATCH',route,{action:'RENAME',name:'invalid\nname'},headers)).code,422);
   assert.equal((await send('PATCH',route,{action:'RENAME',name:'Renamed'},headers)).code,200);
+ }finally{await app.close();}
+});
+
+test('R1-QA-001 complete local tuple mismatch matches WP-03 403 and leaves all data bytes unchanged',async(t)=>{
+ const wp=await startWp03(t);
+ const wpBefore=wp.srv.control.stateDigest();
+ const wpTuple=['user','wrongLibrary',XFAKE001[2]];
+ const wpAssoc=wp.srv.control.association('project_synth_alpha',['owner_synth_001',...XFAKE001]);
+ const wpResult=await wp.call('PATCH',wp03ImportantPath('project_synth_alpha',wpTuple),wp.owner,{body:wp03ImportantBody(wp.runId,false),ifMatch:`"${wpAssoc.revision}"`});
+ assert.equal(wpResult.status,403,'WP-03 denies a tuple with the right item key but wrong library identity');
+ assert.equal(wp.srv.control.stateDigest(),wpBefore);
+
+ const dir=temp(t);let app=await startLocal(dir);
+ try{
+  const run=(await localCall(app,'GET','/api/v1/projects')).body.runId;
+  const projectId='project_tuple_guard';
+  assert.equal((await localCall(app,'POST','/api/v1/projects',{operationId:op(),modelRunId:run,scope:'PROJECT',action:'CREATE',projectId,name:'Tuple guard',description:''},{'If-None-Match':'*'})).status,201);
+  const paper=(await localCall(app,'POST',`/api/v1/projects/${projectId}/papers`,{operationId:op(),modelRunId:run,scope:'GLOBAL_PAPER',action:'CREATE_PAPER',title:'Tuple test paper',authors:[],year:null,doi:'',publication:'',url:''},{'If-None-Match':'*'}));
+  assert.equal(paper.status,201);
+  const key=paper.body.resource.itemKey;
+  const validRoute=`/api/v1/projects/${projectId}/papers/local/local/${key}/important`;
+  const good=await localCall(app,'PATCH',validRoute,{operationId:op(),modelRunId:run,scope:'PROJECT_ASSOCIATION',action:'SET_IMPORTANT',value:true},{'If-Match':`"${paper.body.resource.importantRevision}"`});
+  assert.equal(good.status,200);
+  for(const [method,route,body] of [
+   ['PATCH',`/api/v1/projects/${projectId}/papers/user/wrongLibrary/${key}/important`,{operationId:op(),modelRunId:run,scope:'PROJECT_ASSOCIATION',action:'SET_IMPORTANT',value:false}],
+   ['PATCH',`/api/v1/papers/user/wrongLibrary/${key}/reading-status`,{operationId:op(),modelRunId:run,scope:'GLOBAL_PAPER',action:'SET_READING_STATUS',value:'Read'}],
+   ['PUT',`/api/v1/papers/user/wrongLibrary/${key}/research-note`,{operationId:op(),modelRunId:run,scope:'GLOBAL_PAPER',fields:{}}],
+  ]){
+   const before=treeHash(dir);
+   const bad=await localCall(app,method,route,body,{'If-Match':`"${good.body.resource.importantRevision}"`,'If-None-Match':'*'});
+   assert.equal(bad.status,403,route);assert.equal(treeHash(dir),before,`no file bytes changed for ${route}`);
+  }
+ }finally{await app.close();}
+});
+
+test('R1-QA-002 missing operationId and unknown fields match WP-03 400 with unchanged data bytes',async(t)=>{
+ const wp=await startWp03(t);
+ const wpCreate=wp03CreateBody(wp.runId,'project_schema_missing','Parity project');delete wpCreate.operationId;
+ const wpCreateMissing=await wp.call('POST','/api/v1/projects',wp.owner,{body:wpCreate,ifNoneMatch:'*'});
+ assert.equal(wpCreateMissing.status,400);
+ const wpCreateUnknown={...wp03CreateBody(wp.runId,'project_schema_unknown','Parity project'),unexpected:'x'};
+ const wpCreateExtra=await wp.call('POST','/api/v1/projects',wp.owner,{body:wpCreateUnknown,ifNoneMatch:'*'});
+ assert.equal(wpCreateExtra.status,400);
+ const wpReadMissing={...wp03ReadingBody(wp.runId,'Read')};delete wpReadMissing.operationId;
+ assert.equal((await wp.call('PATCH',wp03ReadingPath(XFAKE001),wp.owner,{body:wpReadMissing,ifMatch:'"not-used"'})).status,400);
+ const wpReadUnknown={...wp03ReadingBody(wp.runId,'Read'),unexpected:'x'};
+ assert.equal((await wp.call('PATCH',wp03ReadingPath(XFAKE001),wp.owner,{body:wpReadUnknown,ifMatch:'"not-used"'})).status,400);
+ const wpAssoc=wp.srv.control.association('project_synth_alpha',['owner_synth_001',...XFAKE001]);
+ const wpImportantMissing={...wp03ImportantBody(wp.runId,false)};delete wpImportantMissing.operationId;
+ assert.equal((await wp.call('PATCH',wp03ImportantPath('project_synth_alpha',XFAKE001),wp.owner,{body:wpImportantMissing,ifMatch:`"${wpAssoc.revision}"`})).status,400);
+ const wpImportantUnknown={...wp03ImportantBody(wp.runId,false),unexpected:'x'};
+ assert.equal((await wp.call('PATCH',wp03ImportantPath('project_synth_alpha',XFAKE001),wp.owner,{body:wpImportantUnknown,ifMatch:`"${wpAssoc.revision}"`})).status,400);
+
+ const dir=temp(t);let app=await startLocal(dir);
+ try{
+  const run=(await localCall(app,'GET','/api/v1/projects')).body.runId;
+  const missing={modelRunId:run,scope:'PROJECT',action:'CREATE',projectId:'project_schema_missing',name:'Schema parity',description:''};
+  const unknown={...wp03CreateBody(run,'project_schema_unknown','Schema parity'),unexpected:'x'};
+  for(const body of [missing,unknown]){
+   const before=treeHash(dir);const bad=await localCall(app,'POST','/api/v1/projects',body,{'If-None-Match':'*'});
+   assert.equal(bad.status,400);assert.equal(treeHash(dir),before,'project rejection must not change any data bytes');
+  }
+  const created=await localCall(app,'POST','/api/v1/projects',{operationId:op(),modelRunId:run,scope:'PROJECT',action:'CREATE',projectId:'project_schema_target',name:'Schema target',description:''},{'If-None-Match':'*'});
+  assert.equal(created.status,201);
+  const paper=(await localCall(app,'POST','/api/v1/projects/project_schema_target/papers',{operationId:op(),modelRunId:run,scope:'GLOBAL_PAPER',action:'CREATE_PAPER',title:'Schema target paper',authors:[],year:null,doi:'',publication:'',url:''},{'If-None-Match':'*'}));
+  assert.equal(paper.status,201);const key=paper.body.resource.itemKey;
+  const projectRevision=created.body.resource.revision;
+  const paperBase={modelRunId:run,scope:'GLOBAL_PAPER',action:'CREATE_PAPER',title:'Rejected paper',authors:[],year:null,doi:'',publication:'',url:''};
+  const noteFields={researchQuestion:'',argumentsAndContent:'',theoriesAndMethods:'',contributionsAndInnovations:'',limitations:''};
+  for(const [route,body,method] of [
+   ['/api/v1/projects/project_schema_target',{modelRunId:run,scope:'PROJECT',action:'SET_DETAILS',name:'No operation id'},'PATCH'],
+   ['/api/v1/projects/project_schema_target',{operationId:op(),modelRunId:run,scope:'PROJECT',action:'SET_DETAILS',name:'Unknown field',unexpected:'x'},'PATCH'],
+   ['/api/v1/projects/project_schema_target/papers',paperBase,'POST'],
+   ['/api/v1/projects/project_schema_target/papers',{...paperBase,operationId:op(),unexpected:'x'},'POST'],
+   [`/api/v1/papers/local/local/${key}`,{modelRunId:run,scope:'GLOBAL_PAPER',action:'SET_PAPER_DETAILS',title:'No operation id',authors:[],year:null,doi:'',publication:'',url:''},'PATCH'],
+   [`/api/v1/papers/local/local/${key}`,{operationId:op(),modelRunId:run,scope:'GLOBAL_PAPER',action:'SET_PAPER_DETAILS',title:'Unknown field',authors:[],year:null,doi:'',publication:'',url:'',unexpected:'x'},'PATCH'],
+   [`/api/v1/papers/local/local/${key}/reading-status`,{modelRunId:run,scope:'GLOBAL_PAPER',action:'SET_READING_STATUS',value:'Read'},'PATCH'],
+   [`/api/v1/papers/local/local/${key}/reading-status`,{operationId:op(),modelRunId:run,scope:'GLOBAL_PAPER',action:'SET_READING_STATUS',value:'Read',unexpected:'x'},'PATCH'],
+   [`/api/v1/projects/project_schema_target/papers/local/local/${key}/important`,{modelRunId:run,scope:'PROJECT_ASSOCIATION',action:'SET_IMPORTANT',value:true},'PATCH'],
+   [`/api/v1/projects/project_schema_target/papers/local/local/${key}/important`,{operationId:op(),modelRunId:run,scope:'PROJECT_ASSOCIATION',action:'SET_IMPORTANT',value:true,unexpected:'x'},'PATCH'],
+   [`/api/v1/papers/local/local/${key}/research-note`,{modelRunId:run,scope:'GLOBAL_PAPER',fields:noteFields},'PUT'],
+   [`/api/v1/papers/local/local/${key}/research-note`,{operationId:op(),modelRunId:run,scope:'GLOBAL_PAPER',fields:noteFields,unexpected:'x'},'PUT'],
+  ]){
+   const before=treeHash(dir);const bad=await localCall(app,method,route,body,{'If-Match':`"${paper.body.resource.readingStatusRevision}"`,'If-None-Match':'*'});
+   assert.equal(bad.status,400,route);assert.equal(treeHash(dir),before,`no file bytes changed for ${route}`);
+  }
+  assert.ok(projectRevision,'project revision available for later valid edits');
  }finally{await app.close();}
 });
 

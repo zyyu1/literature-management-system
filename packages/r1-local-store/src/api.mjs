@@ -1,15 +1,32 @@
 import {randomBytes,randomUUID} from 'node:crypto';
 import {listenLoopback,readBytes} from '../../ui-02-sandbox/support/http-server.mjs';
-import {COOKIE_NAME} from '../../wp-01-synthetic-auth-api/src/policy.mjs';
+import {COOKIE_NAME,OP_ID_RE} from '../../wp-01-synthetic-auth-api/src/policy.mjs';
 import {buildResearchNoteMarkdown} from '../../wp-04-research-notes-r1/src/export.mjs';
 import {NOTE_KEYS} from '../../wp-04-research-notes-r1/src/fixtures.mjs';
 import {parseStrictJson} from '../../wp-03-guarded-r1-writes/src/strict-json.mjs';
 import {isUtf8} from 'node:buffer';
-import {checkProjectName,normalizeProjectDescription,parseIfMatch} from '../../wp-03-guarded-r1-writes/src/contract.mjs';
+import {checkProjectName,normalizeProjectDescription,parseIfMatch,ROUTE_FIELDS} from '../../wp-03-guarded-r1-writes/src/contract.mjs';
 
 const id=()=>randomUUID().replaceAll('-','');
 const fail=(code,status=422)=>{throw Object.assign(new Error(code),{status,code});};
 const states=['To Read','Reading','Read'];
+const LOCAL_KEY_RE=/^L[A-Z2-7]{7}$/;
+const schemas={
+ projectCreate:ROUTE_FIELDS.create,
+ projectPatch:ROUTE_FIELDS.project,
+ paperCreate:['operationId','modelRunId','scope','action','title','authors','year','doi','publication','url'],
+ paperPatch:['operationId','modelRunId','scope','action','title','authors','year','doi','publication','url'],
+ note:['operationId','modelRunId','scope','fields'],
+ reading:ROUTE_FIELDS.readingStatus,
+ important:ROUTE_FIELDS.important,
+};
+function closedIntent(body,allowed){
+ if(typeof body.operationId!=='string'||!OP_ID_RE.test(body.operationId))fail('INVALID_OPERATION_ID',400);
+ if(Object.keys(body).some((key)=>!allowed.includes(key)))fail('UNKNOWN_FIELD',400);
+}
+function requireLocalTuple(parts){
+ if(parts[1]!=='local'||parts[2]!=='local'||!LOCAL_KEY_RE.test(parts[3]||''))fail('NOT_AVAILABLE',403);
+}
 export function validatePaper(input){
  if(typeof input.title!=='string'||!input.title.trim()||input.title.length>2000)fail('TITLE_REQUIRED');
  if(!Array.isArray(input.authors)||!input.authors.every((name)=>typeof name==='string'&&name.length<500))fail('INVALID_AUTHORS');
@@ -68,6 +85,7 @@ export async function createLocalApi(store){
      return send(200,{runId,projects,storage:'LOCAL_JSON'});
     }
     if(request.method==='POST'){
+     closedIntent(body,schemas.projectCreate);
      if(request.headers['if-none-match']!=='*'||store.get('projects',body.projectId))fail('EXISTS',412);
      if(body.scope!=='PROJECT'||body.action!=='CREATE')fail('INVALID_INTENT');
      const description=normalizeProjectDescription(body.description??'');
@@ -79,6 +97,7 @@ export async function createLocalApi(store){
    if(parts[0]==='projects'){
     const project=store.get('projects',parts[1]);if(!project)fail('NOT_AVAILABLE',403);
     if(parts.length===2&&request.method==='PATCH'){
+     closedIntent(body,schemas.projectPatch);
      revision(request,project);
      if(body.scope!=='PROJECT')fail('INVALID_SCOPE');
      if(body.action==='SET_DETAILS'||body.action==='RENAME'){
@@ -94,6 +113,7 @@ export async function createLocalApi(store){
      return send(200,{runId,project:projectView(project),archived:project.archived,papers:Object.entries(project.associations).map(([key,a])=>{const p=store.get('papers',key);return p&&paperRow(p,a);}).filter(Boolean)});
     }
     if(parts[2]==='papers'&&parts.length===3&&request.method==='POST'){
+     closedIntent(body,schemas.paperCreate);
      if(project.archived)fail('PROJECT_ARCHIVED',409);
      if(body.action!=='CREATE_PAPER')fail('INVALID_ACTION');
      const values=validatePaper(body);const duplicate=store.all('papers').some((p)=>(values.doi&&p.doi.toLowerCase()===values.doi.toLowerCase())||(p.title===values.title&&p.year===values.year));
@@ -102,7 +122,9 @@ export async function createLocalApi(store){
      try{store.commit('projects',project,project.revision);}catch{fail('ASSOCIATION_WRITE_FAILED',503);}
      return send(201,{outcome:'CONFIRMED',runId,resource:paperRow(paper,project.associations[paper.id]),duplicateWarning:duplicate});
     }
-    if(parts[2]==='papers'&&parts[6]==='important'&&request.method==='PATCH'){
+    if(parts[2]==='papers'&&parts.length===7&&parts[6]==='important'&&request.method==='PATCH'){
+     if(parts[3]!=='local'||parts[4]!=='local'||!LOCAL_KEY_RE.test(parts[5]||'')||!project.associations[parts[5]])fail('NOT_AVAILABLE',403);
+     closedIntent(body,schemas.important);
      if(body.scope!=='PROJECT_ASSOCIATION'||body.action!=='SET_IMPORTANT')fail('INVALID_INTENT');
      const key=parts[5];const association=project.associations[key];if(!association)fail('NOT_AVAILABLE',403);
      revision(request,association);if(typeof body.value!=='boolean')fail('INVALID_VALUE');
@@ -112,13 +134,15 @@ export async function createLocalApi(store){
      return ack({kind:'association',projectId:project.id,paper:{libraryType:'local',libraryId:'local',itemKey:key},...association});
     }
    }
-   if(parts[0]==='papers'&&parts[1]==='local'&&parts[2]==='local'){
+   if(parts[0]==='papers'&&parts.length>=4){
+    requireLocalTuple(parts);
     const paper=store.get('papers',parts[3]);if(!paper)fail('NOT_AVAILABLE',403);
     if(parts[4]==='research-note'){
      const note=store.get('notes',paper.id);
      if(parts[5]==='export'&&request.method==='GET'){if(!note)fail('NO_SAVED_NOTE',409);return send(200,buildResearchNoteMarkdown({title:paper.title,creators:paper.authors,year:paper.year,doi:paper.doi,fields:note.fields}),'text/markdown; charset=utf-8');}
      if(request.method==='GET')return send(200,{runId,exists:!!note,...(note&&{fields:note.fields,revision:note.revision})});
      if(request.method==='PUT'){
+      closedIntent(body,schemas.note);
       if(body.scope!=='GLOBAL_PAPER')fail('INVALID_SCOPE');
       if(note)revision(request,note);else if(request.headers['if-none-match']!=='*')fail('PRECONDITION_REQUIRED',428);
       if(!body.fields||Object.keys(body.fields).length!==5||!NOTE_KEYS.every((key)=>typeof body.fields[key]==='string'))fail('INVALID_FIELDS');
@@ -128,6 +152,7 @@ export async function createLocalApi(store){
      }
     }
     if(request.method==='PATCH'){
+     closedIntent(body,parts[4]==='reading-status'?schemas.reading:schemas.paperPatch);
      revision(request,paper);
      if(parts[4]==='reading-status'){if(body.scope!=='GLOBAL_PAPER'||body.action!=='SET_READING_STATUS')fail('INVALID_INTENT');if(!states.includes(body.value))fail('INVALID_STATUS');paper.readingStatus=body.value;}
      else if(parts.length===4&&body.action==='SET_PAPER_DETAILS')Object.assign(paper,validatePaper(body));
