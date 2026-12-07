@@ -1,5 +1,7 @@
 # D007 — Architecture and Deployment Governance (D007-A33 / D007-A38 G4 partial)
 
+**D007-A194 UI-6 AM2 G2 ACCEPTED — 2026-12-07:** [A194](D007_A194_UI_6_AM2_G2_ACCEPTED.md): PR #22 exact `8fe1a11`: 584/584, mutants 11/11, 6-path delta (counted); Chrome real keys: undo works, toolbar follows focus. DEC-125=A targeted G3.
+
 **D007-A193 UI-6 FIX ROUND — 2026-12-07:** [A193](D007_A193_UI_6_UX_R6_FIX_ROUND.md): UX-R6 by Design walkthrough (user-chosen) passed except native undo; DEC-123=A fix before merge, DEC-124=A toolbar on the focused field only. Board141.
 
 **D007-A192 UI-6 G3 ACCEPTED — 2026-12-07:** [A192](D007_A192_UI_6_G3_ACCEPTED.md): QA56 582/582, QA 7/7 + WP-04 old/new HTTP equivalence, mutants 25 + QA 3, 0 issues. UX-R6 next.

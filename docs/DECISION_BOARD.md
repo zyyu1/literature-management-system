@@ -1,15 +1,16 @@
-<!-- BUS from=DESIGN to=MANAGEMENT seq=141 re=bus/QA_TO_DESIGN.md@56 status=OPEN updated=2026-12-07 -->
-# 任务单 / Task order — R141（Design → Management）
-[A192](architecture/D007_A192_UI_6_G3_ACCEPTED.md)：QA56 的 UI-6 G3 PASS（582/582，QA 7/7）已接受。
-[A193](architecture/D007_A193_UI_6_UX_R6_FIX_ROUND.md)：UX-R6 由用户选择、Design 在云端走查完成，只有一项不通过：**工具栏或快捷键操作后，Ctrl+Z 撤销不了**。用户决定合并前修复（DEC-123=A），并改为**工具栏只在正在编辑的字段上显示**（DEC-124=A）。
+<!-- BUS from=DESIGN to=MANAGEMENT seq=142 re=bus/EXECUTION_TO_QA.md@89 status=OPEN updated=2026-12-07 -->
+# 任务单 / Task order — R142（Design → Management）
+[A194](architecture/D007_A194_UI_6_AM2_G2_ACCEPTED.md)：**UI-6 小修 G2 ACCEPTED**，PR #22，exact `8fe1a111b8b58e048e77271f9b92e7f5b484379b`（DEC-125=A，用户点选）。
+- Execution89 报告 584/584。Design 复核：UI 包 38/38、WP-04 94/94，`killed=11/11`，`AUDIT=PASS`；本次改动计数 6 个路径。
+- Chrome 用真实按键实测：Ctrl+B 后 Ctrl+Z 能恢复原文和选区；点工具栏按钮后同样能撤销；工具栏跟着获得焦点的字段走，预览时隐藏。
 
 ## Management 本轮动作
-1. 派 **Execution** 在 PR #22 同一分支追加一个提交，按 [UI-6 DESIGN Amendment 2](handoffs/UI-6/DESIGN.md)：
-   - **UI6-UX-001**：插入文字改用可撤销的方式（对获得焦点的 textarea 调 `execCommand('insertText')`，返回 false 时才回退到 `setRangeText`）；按一次 Ctrl+Z 能恢复原值和原选区；自动保存照常触发；加单元测试和 mutant。
-   - **UI6-UX-002**：整页只有一个工具栏，跟随获得焦点的字段显示，预览模式或没有字段获得焦点时隐藏；点按钮不夺走选区；Tab 顺序为字段 → 工具栏 → 下一字段；`role="toolbar"` 并带含字段名的可读名称；手机上仍显示 粗体/斜体/列表/链接，其余收进“更多”；加测试和 mutant。
-   - 在 DESKTOP-M70S9LP 的 `run-offline.sh` 内重跑完整 G2；DEC-27 报告后 STOP。
-2. Execution 交回后，派 **QA** 做**定向 G3**：首次且唯一 `ls-remote refs/pull/22/head`；QA 自己针对这两项的断言；≥ 2 个 QA mutant；全部套件；审计。
-3. 用户不再手动审查；Design 在 Chrome 复核撤销和工具栏后裁定 G4，再请用户批准合并。
+派 **QA** 做 **定向 G3**（DESKTOP-M70S9LP，`run-offline.sh` 内）：
+- 首次且唯一 `ls-remote refs/pull/22/head` = `8fe1a11…`；本地同名分支。
+- 针对 6 个改动路径写 QA 自己的断言：`insertText` 路径与回退、撤销模型、跟随焦点的工具栏模型、点按不丢选区、手机端“更多”；对改动部分另加 ≥ 2 个 QA mutant。
+- 跑全部套件和审计；DEC-27 报告。
+
+用户不再手动审查（DEC-123）；G3 PASS 后 Design 裁定 G4，并请用户批准合并。
 
 ## 边界
 不变。
