@@ -450,6 +450,7 @@ Canonical risk sources: [POST_G4_RISK_REGISTER](POC-001/POST_G4_RISK_REGISTER.md
 | 2026-12-07 | `BUS\|EXEC@87\|PR21-comment\|#7482584805` + `USER_DIRECT\|DEC-119` · [A190](../architecture/D007_A190_UI_6_AMENDMENT_1.md) | UI-6 preflight blocked by WP-04 catalog; Amendment 1 additive overlay intake. | **RE-DISPATCHED (Board139)** |
 | 2026-12-07 | `BUS\|EXEC@88\|PR22\|ad275a7e960bb3e922600b8712f70906063bed94\|#7483024418` · [A191](../architecture/D007_A191_UI_6_G2_ACCEPTED.md) | UI-6 G2 582/582; Design re-run + Chrome XSS/autosave check. DEC-120=A. | **G2 ACCEPTED; G3 RELEASED (Board140)** |
 | 2026-12-07 | `BUS\|QA@56\|PR22\|ad275a7\|#7483619182` · [A192](../architecture/D007_A192_UI_6_G3_ACCEPTED.md) | UI-6 G3 PASS 582/582, QA 7/7. | **G3 ACCEPTED → UX-R6** |
+| 2026-12-07 | `USER_DIRECT\|UX-R6 via Design\|DEC-123\|DEC-124` · [A193](../architecture/D007_A193_UI_6_UX_R6_FIX_ROUND.md) | UX-R6 walkthrough; undo finding; toolbar on focused field. | **FIX ROUND DISPATCHED (Board141)** |
 
 Append future Management entries **beneath** the current table and update linked §3–5 statuses after actual GitHub evidence verification. Keep full source comment link and SHA; never silently replace old receipt content with the latest status. If the table grows, preserve history in a separately linked archival file via a new approved governance decision, not by dropping rows.
 

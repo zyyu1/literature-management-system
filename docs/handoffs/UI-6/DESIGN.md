@@ -112,3 +112,24 @@ Local drafts and the recovery dialog (UI-D005.1c/f/g/h/j), local-draft export, t
 - U6-01 gains: an overlay paper GET returns `NO_NOTE`, then PUT create and GET work; a colliding or invalid extra paper is rejected; with no option, the behaviour is byte-identical (compare responses for the frozen set).
 - A mutant: the option is ignored.
 - The scope audit allows WP-04 `src/` additions plus new WP-04 tests only. A grep confirms that no package pins WP-04 blobs; Design checked at `3a8ac92` and found none. If a pin appears → STOP.
+
+## Amendment 2 (2026-12-07, A193, DEC-123=A, DEC-124=A) — fix round before G4
+Fix base: candidate `ad275a7`. One additional commit on `exec/UI-6-detail-notes`. Allowed paths: those of §1 plus Amendment 1.
+
+1. **UI6-UX-001 — native undo after toolbar/shortcut edits (UX-R6 finding).**
+   - Design's walkthrough in headless Chrome: after Ctrl+I turned `gamma` into `*gamma*`, Ctrl+Z left `*gamma*`. Chrome does not put `setRangeText` edits on the undo stack.
+   - Fix: insert through an undoable path. Use `document.execCommand('insertText', …)` on the focused textarea, with the selection set first, and keep `setRangeText` only as a fallback when that returns `false`.
+   - After any toolbar/shortcut action, one Ctrl+Z restores the exact previous value and selection. The `input` event still drives autosave.
+   - Test: a DOM-free unit for the chosen path and fallback. A mutant: always use `setRangeText`.
+2. **UI6-UX-002 — toolbar only on the field being edited (user choice).**
+   - Desktop and phone show one toolbar, attached above the focused field's textarea. It moves when focus moves to another field and is hidden while no field has focus or the field is in Preview.
+   - Buttons act on the field that had focus last. Pointer down on a toolbar button must not steal the selection (`mousedown` → `preventDefault`).
+   - Keyboard: Tab order is field → toolbar → next field. The toolbar keeps `role="toolbar"` and an accessible name naming the field.
+   - Phone keeps bold/italic/list/link visible and the rest under `更多`.
+   - Test: the focus-target model. A mutant: actions go to the first field instead of the focused field.
+
+All earlier tests stay green. Verification:
+- Execution runs a targeted G2.
+- QA runs a targeted G3 on the delta plus all suites.
+- Design re-runs the UX-R6 items 1 (undo) and 6 in Chrome.
+- No further user UX-R is needed (DEC-123=A: Design walkthrough accepted).
