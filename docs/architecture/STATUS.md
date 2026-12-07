@@ -1,5 +1,7 @@
 # D007 — Architecture and Deployment Governance (D007-A33 / D007-A38 G4 partial)
 
+**D007-A200 R1 G2 REVIEW — 2026-12-07:** [A200](D007_A200_R1_G2_REVIEW_AM2.md): R1 `197c685` 596/596, Design real-run on temp folder (persist across restart, lock, check, logs clean); two wording fixes before G3 (DEC-129=A); multi-file non-transactional limitation accepted (DEC-130=A). Board146.
+
 **D007-A199 R1 AMENDMENT 1 — 2026-12-07:** [A199](D007_A199_R1_AMENDMENT_1.md): Execution90 blocked by WP-04 Q4-12 pins (spec omission); pin-value rule granted, no new WP-03 files; specs now need a mandatory Pins & catalogs section. Board145.
 
 **D007-A198 R1-LOCAL DISPATCHED — 2026-12-07:** [A198](D007_A198_R1_LOCAL_APPROVED_DISPATCH.md): DEC-128=A real-data local-only slice authorized (E:\learning\lms-data, 10 backups); Execution/QA never touch the real folder. Board144.

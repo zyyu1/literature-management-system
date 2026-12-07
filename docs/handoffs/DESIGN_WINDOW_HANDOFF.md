@@ -457,6 +457,7 @@ Canonical risk sources: [POST_G4_RISK_REGISTER](POC-001/POST_G4_RISK_REGISTER.md
 | 2026-12-07 | `USER_DIRECT\|DEC-127` · [A197](../architecture/D007_A197_R1_LOCAL_DRAFT.md) | R1-LOCAL spec draft. | **DRAFT — awaiting user approval** |
 | 2026-12-07 | `USER_DIRECT\|DEC-128` · [A198](../architecture/D007_A198_R1_LOCAL_APPROVED_DISPATCH.md) | R1-LOCAL approved. | **DISPATCHED (Board144)** |
 | 2026-12-07 | `BUS\|EXEC@90\|#7486832236` · [A199](../architecture/D007_A199_R1_AMENDMENT_1.md) | R1 preflight blocked by Q4-12 pins; Amendment 1 pin-value rule. | **RE-DISPATCHED (Board145)** |
+| 2026-12-07 | `BUS\|EXEC@91\|PR23\|197c685576829dc47b5ad2340797a801126c1464\|#7488253958` · [A200](../architecture/D007_A200_R1_G2_REVIEW_AM2.md) | R1 G2 reviewed; real-run OK; 2 wording fixes; limitation accepted. | **FIX DISPATCHED (Board146)** |
 
 Append future Management entries **beneath** the current table and update linked §3–5 statuses after actual GitHub evidence verification. Keep full source comment link and SHA; never silently replace old receipt content with the latest status. If the table grows, preserve history in a separately linked archival file via a new approved governance decision, not by dropping rows.
 

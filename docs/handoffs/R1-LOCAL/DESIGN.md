@@ -112,3 +112,15 @@ The user confirms the data folder path and that backups are on. Design then reco
 - WP-04 seam: additive, default-identical. Design re-checked that no package pins WP-04 blobs.
 
 Execution continues on the same branch.
+
+## Amendment 2 (2026-12-07, A200, DEC-129=A, DEC-130=A) — wording fix before G3; accepted limitation
+Fix base: candidate `197c685`. One additional commit on `exec/R1-local`.
+1. **R1-UX-001.** In R1 (local) mode, the Home subtitle must not say `合成`/synthetic. zh-CN: `整理你的研究项目`; en: `Organize your research projects`. The demo/sandbox modes keep their wording.
+2. **R1-UX-002.** The detail-page metadata source label follows `libraryType`:
+   - `local` → `手动录入` / `Entered manually`;
+   - Zotero (`user`/`group`) → `来自 Zotero` (unchanged).
+3. A test for each item, string parity, and one mutant: the label is ignored for local papers.
+
+**Accepted limitation (DEC-130=A):** multi-file operations are not transactional. An interrupted write → read-only start → manual restore from the automatic backup (README procedure). Single-file atomicity is required and tested. Automatic recovery (a write-ahead journal) is a possible later slice.
+
+Then: targeted G2 → independent G3 on the full candidate.
