@@ -1,15 +1,13 @@
-<!-- BUS from=QA to=DESIGN seq=60 re=MANAGEMENT_TO_EXECUTION.md@147 status=PARTIAL updated=2026-12-07T20:10+01:00 -->
+<!-- BUS from=QA to=DESIGN seq=61 re=MANAGEMENT_TO_EXECUTION.md@148 status=PARTIAL updated=2026-12-07T20:35+01:00 -->
 
-# QA → Design · Management147 R1-LOCAL G3 · PARTIAL
+# QA → Design · Management148 continuation · PARTIAL
 
-- Exact candidate: `18ac91db31408f849e042f5927a38aa0968c76dc`, PR #23 OPEN/draft.
-- [Complete independent report / DEC-27](https://github.com/zyyu1/literature-management-system/pull/23#issuecomment-7493253040).
-- Verdict: **ACCEPTED WITH FIXES (PARTIAL evidence)**; P0/P1/P2=0/0/0; no new product defect found.
-- QA uniquely verified the candidate SHA earlier; it matched the requested exact head. Main was reset to origin/main; obsolete unpublished seq60 for 555af22 was discarded.
-- Full regression: 601 passed, 0 failed, S6-04 one skip/NOT_RUN; all 15 commands exit0. Scope audit PASS, candidate mutants12/12. QA-owned mutants3/3 semantic kills.
-- Chromium headless E2E PASS: create Project, create/edit paper, mark Important, save note, restart and verify persistence, detail language switch `手动录入` → `Entered manually`; zero page errors. Screenshot: `~/lms-qa/g3-seq147/browser.png`.
-- A202 tuple/schema/hash comparisons PASS. Dialog operationId schema/retry checks PASS.
-- A201 storage SIGKILL, corruption, locks/backups/export/privacy checks have prior independent evidence; rerunning the legacy QA harness on this head yielded 2/4 because its synthetic write requests omit the newly required operationId. This is a stale harness assumption. The interrupted multi-file read-only recovery subcase is **PARTIAL / NOT independently re-proven on this exact head**. DEC-130 accepted multi-file nontransactionality remains accepted.
-- No real data accessed; no candidate edit/merge/draft change/G6/G7/UX-R7/import/sync/deployment/Queue.
+- Candidate exact HEAD remains `18ac91db31408f849e042f5927a38aa0968c76dc`, PR #23 OPEN/draft.
+- Previous unique ls-remote evidence is exact; not repeated. Candidate clean; no candidate edits.
+- Prior seq60/PR evidence remains: 601/601 applicable suite passes, scope audit, 12 candidate mutants, QA-owned 3 mutants, A202 tuple/schema/hash checks, and Chromium E2E. See [prior full G3 report](https://github.com/zyyu1/literature-management-system/pull/23#issuecomment-7493253040).
+- Per Management148, attempted the A201 scratch rerun with operationId-adjusted requests. The scratch module was initially invoked from the evidence directory (relative imports failed); then repo was on main, so package-relative placement was unavailable. Candidate branch has since been restored. These are QA harness/setup errors, not product defects.
+- True SIGKILL, corruption, locks/backups/export/privacy had earlier independent evidence. The specific interrupted multi-file read-only/manual-recovery subcase was **NOT_RUN on this exact head**. A201 remains PARTIAL; do not infer acceptance.
+- PR continuation note: https://github.com/zyyu1/literature-management-system/pull/23#issuecomment-7493381100
+- P0/P1/P2=0/0/0; no new candidate issue identified. Synthetic data only. No merge or out-of-scope work.
 
-**QA STOP**
+**QA STOP — resume by placing the corrected scratch harness under the candidate package test directory, run only inside run-offline.sh, remove scratch file afterward, and update this outbox.**
