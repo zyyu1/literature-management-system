@@ -1,5 +1,7 @@
 # D007 — Architecture and Deployment Governance (D007-A33 / D007-A38 G4 partial)
 
+**D007-A202 R1 G3 REJECTED — 2026-12-07:** [A202](D007_A202_R1_G3_REJECT_AM3.md): QA59 0/0/2 (R1-QA-001 Important tuple, R1-QA-002 closed intent schema), confirmed by Design; Amendment 3 fix dispatched (DEC-132=A); user installs Chromium deps for QA browser check (DEC-133=B). Board148.
+
 **D007-A201 R1 G2 ACCEPTED — 2026-12-07:** [A201](D007_A201_R1_G2_ACCEPT_G3.md): R1 `45d649b` wording fixes verified (6 incremental / 22 cumulative paths; R1 14/14, mutants 9/9, scope PASS; real-run labels OK); G2 accepted, independent G3 released (DEC-131=A). Board147.
 
 **D007-A200 R1 G2 REVIEW — 2026-12-07:** [A200](D007_A200_R1_G2_REVIEW_AM2.md): R1 `197c685` 596/596, Design real-run on temp folder (persist across restart, lock, check, logs clean); two wording fixes before G3 (DEC-129=A); multi-file non-transactional limitation accepted (DEC-130=A). Board146.

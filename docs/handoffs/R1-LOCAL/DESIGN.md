@@ -124,3 +124,26 @@ Fix base: candidate `197c685`. One additional commit on `exec/R1-local`.
 **Accepted limitation (DEC-130=A):** multi-file operations are not transactional. An interrupted write → read-only start → manual restore from the automatic backup (README procedure). Single-file atomicity is required and tested. Automatic recovery (a write-ahead journal) is a possible later slice.
 
 Then: targeted G2 → independent G3 on the full candidate.
+
+## Amendment 3 (2026-12-07, A202, DEC-132=A, DEC-133=B) — fixes for QA59 R1-QA-001/002; real-browser check
+Fix base: candidate `45d649b`. One additional commit on `exec/R1-local`. Storage format unchanged.
+
+1. **R1-QA-001: full tuple on the Important route.**
+   - `PATCH …/projects/{id}/papers/{libraryType}/{libraryId}/{itemKey}/important` writes only when the tuple is exactly `local/local/<existing key>`.
+   - Any other tuple returns **403 `NOT_AVAILABLE`**, with **zero bytes written**. This matches WP-03 for an unknown tuple.
+   - Apply the same tuple check to every other R1 route that addresses a paper by tuple.
+2. **R1-QA-002: closed Project intent schema.**
+   - Project CREATE/PATCH must use the same required-field, unknown-field and `operationId` validation as WP-03. Reuse the shared validator if it is exported; otherwise mirror it exactly, and add a parity test against WP-03.
+   - A missing `operationId` or an unknown field returns **400** with zero writes. The canonical positive case stays 201/200.
+   - Apply the same closed-schema rule to the paper CREATE/edit and note intents.
+3. **Tests.**
+   - Paired WP-03 vs R1 contract tests for every negative above; each asserts status equality and an unchanged data-folder byte hash.
+   - One mutant per fix, killed by the intended assertion.
+4. **Scope.** Paths are counted with `git diff --name-only 45d649b HEAD`. The fix may touch only `packages/r1-local-store/**`; any other path is a STOP.
+
+**Real-browser check (DEC-133=B).**
+- The user installs the Chromium system dependencies on DESKTOP-M70S9LP.
+- QA then runs the R1 detail-page zh⇄en switch (A201 #7) in headless Chromium against the loopback server inside `run-offline.sh`, using synthetic data only.
+- If the browser still cannot start, report NOT_RUN. Do not move the server out of the namespace.
+
+Then: targeted G2 → full independent G3 re-run at the new head.
