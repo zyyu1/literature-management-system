@@ -1,5 +1,7 @@
 # D007 — Architecture and Deployment Governance (D007-A33 / D007-A38 G4 partial)
 
+**D007-A204 R1 G2 ACCEPTED — 2026-12-07:** [A204](D007_A204_R1_AM4_G2_ACCEPT_G3.md): `18ac91d` (4 incremental / 22 cumulative paths; R1 17/17, mutants 12/12; Design real-browser E2E create→add→Important→note→edit→restart PASS); G2 accepted, full independent G3 released incl. QA browser E2E. Board150.
+
 **D007-A203 R1 AM3 REVIEWED — 2026-12-07:** [A203](D007_A203_R1_AM3_REVIEW_AM4.md): `555af22` contract fixes in scope (4 paths, 600/600), but paper dialog now 400s (no `operationId`, reproduced); Amendment 4 authorizes `local-ui.mjs` (DEC-134=A); next G3 adds real-browser E2E. Board149.
 
 **D007-A202 R1 G3 REJECTED — 2026-12-07:** [A202](D007_A202_R1_G3_REJECT_AM3.md): QA59 0/0/2 (R1-QA-001 Important tuple, R1-QA-002 closed intent schema), confirmed by Design; Amendment 3 fix dispatched (DEC-132=A); user installs Chromium deps for QA browser check (DEC-133=B). Board148.
