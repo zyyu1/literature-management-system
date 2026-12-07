@@ -92,7 +92,7 @@ const PROTECTED_INVENTORY = Object.freeze({
   'packages/wp-03-guarded-r1-writes/src/contract.mjs': '36bb1d5e3c42e0b64dca4a768b1da85a5c4a7255',
   'packages/wp-03-guarded-r1-writes/src/fixtures.mjs': 'be18e1fa347b299a2434a47edd44b8fc840a2e53',
   'packages/wp-03-guarded-r1-writes/src/model.mjs': 'fc909e8d82b59e742bbedb4fa55af8188308ea2b',
-  'packages/wp-03-guarded-r1-writes/src/server.mjs': 'f8f18c168931bb3a113a01680cc10f8d6710a7ca',
+  'packages/wp-03-guarded-r1-writes/src/server.mjs': '7dbc158d286db708eb01c2f25d285603fae4f03b',
   'packages/wp-03-guarded-r1-writes/src/strict-json.mjs': '30be1fa771266cd24ed6b5b2c44aff17bcdf7988',
   'packages/wp-03-guarded-r1-writes/support/harness.mjs': '7eb3c6fa74ce757ca869a7523a78df6d75f07b08',
   'packages/wp-03-guarded-r1-writes/test/auth-negative.test.mjs': '953190cca3650dd2b7b75eb3a6c7ea739a3bc4b7',

@@ -1,0 +1,2 @@
+#!/bin/sh
+exec "$HOME/lms-runtime/node-v22.23.5-linux-x64/bin/node" "$(dirname "$0")/lms.mjs" "$@"

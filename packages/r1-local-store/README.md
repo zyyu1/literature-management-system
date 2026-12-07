@@ -1,0 +1,74 @@
+# R1-LOCAL (G2 candidate, not deployment approval)
+
+Run only using the pinned Ubuntu Node. The executable wrapper `bin/lms` uses
+`~/lms-runtime/node-v22.23.5-linux-x64/bin/node` and accepts `start`, `backup`,
+`export`, `check`, plus `--data <absolute path>`. Use a disposable directory for
+testing. Starting the user's real data folder requires separate UX-R7/go-live approval.
+No install, background process, telemetry, Zotero or sync service is included.
+
+`start` prints one 127.0.0.1 URL and stays in the foreground. Ctrl+C closes both
+loopback servers and releases the exclusive lock. `check` neither locks nor writes;
+its snapshot is advisory if another process is running. An absent folder fails check.
+The CLI default path is configured for the approved E: drive; it was **not used**
+for G2 tests. A stale lock requires an interactive YES; non-interactive startup
+fails closed. A live PID is treated conservatively as live even if it may have
+been reused. Lock start time is recorded, never used to bypass a live PID.
+
+## Layout and persistence
+
+`manifest.json` has schemaVersion 1, createdAt, appVersion. `projects/`, `papers/`,
+`notes/` contain one UTF-8 JSON + LF file per stable ID, recursively sorted keys.
+Projects own associations and their revisions. Reading status and metadata are
+global to a paper; Important is per project. Notes share the paper ID and contain
+the five existing fields. Local paper keys are L + seven base32 characters, with
+nullable zoteroKey for a future import. Nothing is seeded.
+
+Every entity replacement writes a same-directory exclusive temp file, fsyncs it,
+renames it and fsyncs the directory where supported. Cache changes only after
+completion. Durable random revisions survive restart. A failed write stops writes
+and reports read-only; it does not claim Saved. Temp files are ignored/reported.
+Invalid manifests, entities or broken relationships start read-only without repair.
+
+Multi-file operations are not a filesystem transaction. A crash between a new
+paper and its project association can leave an orphan; startup detects it and
+enters read-only for manual recovery from backup. Individual entity files remain
+old or new. This is not a distributed store, cross-device sync or a server backend.
+Directory fsync may not be supported on every mounted Windows filesystem; Windows
+drive durability/power-loss testing remains separate from Linux synthetic G2.
+
+Each startup snapshots existing files before initializing/updating business data,
+excluding backups and the transient lock. It retains ten UTC-named snapshots.
+Exports are complete JSON bundles in `export/`; invalid/read-only data cannot be
+exported as a misleading complete bundle. Backups and exports can contain private
+content; keep them local and outside Git. Logs expose IDs/counts only. Invalid file
+diagnostics expose reason codes, not titles or note bodies.
+
+## Manual restore (no restore UI)
+
+1. Stop **all** instances. Do not remove a lock for a live PID.
+2. Preserve the complete current data folder separately before changing anything.
+3. Choose a known-good snapshot under backups. Copy manifest, projects, papers and
+   notes into a **new, outside-Git** recovery directory. Keep original backups and
+   exports. Do not copy instance.lock or a temporary file as an entity.
+4. Run `bin/lms check --data <recovery-directory>`. If it fails, STOP; do not delete
+   broken records to make it pass. Compare preserved versions manually.
+5. Start with that explicit recovery directory only after check passes. Inspect
+   project associations, notes and counts before deciding to use the recovered
+   directory. Keep the original folder until independently verified.
+
+The export bundle is portable evidence, not an automatic import/restore mechanism.
+
+## Integration and limits
+
+The WP-03/WP-04 entry points gain an optional localAdapter delegation. Omitting it
+leaves their synthetic default bytes/logic unchanged (audit reconstructs both).
+One local HTTP implementation backs the existing UI gateway, with gateway
+same-origin checks, private in-process credentials, strict JSON and persistent CAS.
+The local mode adds only allowlisted paths; existing default gateway routes remain.
+UI reads the local-info capability before exposing forms, path, export/read-only
+indicators. Local mode does not construct synthetic fixture models or DEV controls.
+
+G2 uses synthetic temp directories in offline loopback-only namespaces. Browser
+rendering and native Windows/E: filesystem tests are not implied by Node tests.
+UX-R7, G3/G4/G5 and go-live approvals are outstanding. R2, imports and deletion
+remain outside scope. No data migration is silently attempted on unknown schemas.

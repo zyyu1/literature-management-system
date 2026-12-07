@@ -1,0 +1,6 @@
+{
+  "name": "@lms/r1-local-store",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test --test-concurrency=1" }
+}
