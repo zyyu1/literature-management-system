@@ -1,5 +1,7 @@
 # D007 — Architecture and Deployment Governance (D007-A33 / D007-A38 G4 partial)
 
+**D007-A192 UI-6 G3 ACCEPTED — 2026-12-07:** [A192](D007_A192_UI_6_G3_ACCEPTED.md): QA56 582/582, QA 7/7 + WP-04 old/new HTTP equivalence, mutants 25 + QA 3, 0 issues. UX-R6 next.
+
 **D007-A191 UI-6 G2 ACCEPTED — 2026-12-07:** [A191](D007_A191_UI_6_G2_ACCEPTED.md): PR #22 exact `ad275a7`: 582/582, WP-04 94 (91 unchanged), mutants 9/9+8/8+8/8, 16 paths (counted); Chrome: links, autosave, reload, XSS escaped, marker removed. DEC-120=A G3.
 
 **D007-A190 UI-6 AMENDMENT 1 — 2026-12-07:** [A190](D007_A190_UI_6_AMENDMENT_1.md): Execution87 blocked (WP-04 rejects UI-5 overlay papers); DEC-119=A additive `extraPapers` option in WP-04, default identical. Board139.
