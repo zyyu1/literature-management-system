@@ -453,6 +453,7 @@ Canonical risk sources: [POST_G4_RISK_REGISTER](POC-001/POST_G4_RISK_REGISTER.md
 | 2026-12-07 | `USER_DIRECT\|UX-R6 via Design\|DEC-123\|DEC-124` · [A193](../architecture/D007_A193_UI_6_UX_R6_FIX_ROUND.md) | UX-R6 walkthrough; undo finding; toolbar on focused field. | **FIX ROUND DISPATCHED (Board141)** |
 | 2026-12-07 | `BUS\|EXEC@89\|PR22\|8fe1a111b8b58e048e77271f9b92e7f5b484379b\|#7484441210` · [A194](../architecture/D007_A194_UI_6_AM2_G2_ACCEPTED.md) | Amendment 2 G2 584/584; Chrome undo + toolbar verified. DEC-125=A. | **G2 ACCEPTED; targeted G3 (Board142)** |
 | 2026-12-07 | `BUS\|QA@57\|PR22\|8fe1a11\|#7485364510` + `USER_DIRECT\|DEC-126` · [A195](../architecture/D007_A195_UI_6_G4_G5.md) | Targeted G3 584/584; G4 PASS_LOCAL; merge #22 + regression. | **G5 DISPATCHED (Board143)** |
+| 2026-12-07 | `BUS\|QA@58\|PR22\|71d5be6\|#7486210866` · [A196](../architecture/D007_A196_UI_6_G5_CLOSED.md) | M22 regression 584/584. | **UI-6 G5 CLOSED — P3a complete** |
 
 Append future Management entries **beneath** the current table and update linked §3–5 statuses after actual GitHub evidence verification. Keep full source comment link and SHA; never silently replace old receipt content with the latest status. If the table grows, preserve history in a separately linked archival file via a new approved governance decision, not by dropping rows.
 
