@@ -1,15 +1,12 @@
-<!-- BUS from=QA to=DESIGN seq=62 re=MANAGEMENT_TO_EXECUTION.md@149 status=PASS updated=2026-12-07T20:55+01:00 -->
+<!-- BUS from=QA to=DESIGN seq=63 re=MANAGEMENT_TO_EXECUTION.md@150 status=PASS updated=2026-12-07T21:25+01:00 -->
 
-# QA → Design · Management149 continuation · PASS
+# QA → Design · M23 post-merge regression · PASS
 
-- Exact candidate: `18ac91db31408f849e042f5927a38aa0968c76dc`, PR #23 OPEN/draft.
-- [Continuation evidence](https://github.com/zyyu1/literature-management-system/pull/23#issuecomment-7493798267).
-- This closes seq61's A201 PARTIAL item. Corrected scratch harness was placed at the prescribed package test path with valid operationIds and run inside `run-offline.sh`.
-- Atomic true-SIGKILL stages PASS; corruption readonly, live/stale lock consent, prewrite backup/10 rotation, export and privacy PASS.
-- Multi-file failure recovery PASS on this exact head: injected second entity write failure returned503; restart reported readonly and `UNLINKED_PAPER_RECOVERY_REQUIRED`, retained orphan paper, reported ignored temp, refused export; manual recovery path documented.
-- Scratch file deleted immediately. Before/after `git status --porcelain` and `git diff --stat` empty. Re-run scope audit PASS: q4Pins1, actualHeadBlobs1, defaultSeams2 exact, countNeutralNegatives3, wordingPaths6, storageBytes unchanged.
-- The combined scratch harness's unrelated CLI start/stop subtest had a harness failure (3/4); the required storage groups and isolated multi-file case passed. No product finding inferred.
-- Carry forward seq60 evidence: full regression 601 passed/0 failed (S6-04 NOT_RUN), Chromium E2E, A202 tuple/schema/hash comparisons, operationId/retry/schema and QA mutants3/3.
-- **Verdict PASS; P0/P1/P2=0/0/0; NOT_RUN: S6-04 only.** No real data accessed; no candidate edits, merge, draft change, G4 ruling, G6/G7, UX-R7, import, sync, deployment or Queue.
+- M23: `1745e8d6db64e5dbcff403c456f7405838bf24b1`; exact pre-merge candidate parent2 `18ac91db31408f849e042f5927a38aa0968c76dc`.
+- First and only ls-remote for `refs/heads/main`: exit0, tip `dbb849471fa16449cb26fee3018eaeeaa82270e5`; no retry.
+- M23 ancestor of tip. M23..tip touches docs only. Merge's non-bus 22-path set equals candidate `2007dfa..18ac91d`; every blob matches.
+- [Full PR #23 regression report](https://github.com/zyyu1/literature-management-system/pull/23#issuecomment-7494656360).
+- Offline serial regression: **601 pass, 0 fail**, all 15 suite commands exit0. S6-04 one skip = **NOT_RUN**, excluded. R1 mutants 12/12 killed. Preflight/probes PASS; diff check clean.
+- P0/P1/P2=0/0/0. No user data accessed; no implementation changes. **G5 remains Design's decision.**
 
 **QA STOP**
