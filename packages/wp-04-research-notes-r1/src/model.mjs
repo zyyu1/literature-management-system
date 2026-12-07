@@ -12,6 +12,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { createCatalog, NOTE_KEYS, paperKey } from '../../wp-02-project-paper-read/src/catalog.mjs';
 import { fingerprint } from '../../wp-01-synthetic-auth-api/src/policy.mjs';
+import { extraPaperCatalog } from './extra-papers.mjs';
 
 export { NOTE_KEYS, paperKey };
 
@@ -43,7 +44,7 @@ function cloneFields(source) {
   return fields;
 }
 
-export function createResearchNoteModel({ wp01Fixture, wp02Fixture }) {
+export function createResearchNoteModel({ wp01Fixture, wp02Fixture, extraPapers }) {
   if (!wp01Fixture || wp01Fixture.fixtureSchemaVersion !== 'WP01-SYNTHETIC-v1.0.0') {
     throw new Error('UNSAFE_CONFIG: not the frozen WP-01 synthetic fixture');
   }
@@ -103,6 +104,12 @@ export function createResearchNoteModel({ wp01Fixture, wp02Fixture }) {
   });
 
   const sortedPapers = () => [...papers.values()].sort((a, b) => byString(a.key, b.key));
+  const extraCatalog = extraPaperCatalog(wp02Fixture, extraPapers);
+  if (extraCatalog) {
+    for (const [key, paper] of extraCatalog.papers) {
+      if (!papers.has(key)) papers.set(key, { ...paper, key, note: null });
+    }
+  }
 
   function paperByKey(pk) { return papers.get(pk) || null; }
   function paperByTuple(ownerScope, libraryType, libraryId, itemKey) {
