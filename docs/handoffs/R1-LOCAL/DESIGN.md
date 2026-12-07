@@ -96,3 +96,19 @@ G1 (this spec, user approval) → G2 → G3 (QA's own crash/lock/privacy tests) 
 
 ## 6. R1 go-live approval (separate user decision after G5)
 The user confirms the data folder path and that backups are on. Design then records "R1 in daily use". From then on, a change to the store format requires a migration plan in its spec.
+
+## Amendment 1 (2026-12-07, A199) — Q4-12 pin rule for the WP-03 storage seam
+**Defect in this spec:** §2 allows additive WP-03 seams but grants no exception for WP-04's long-lived Q4-12 test. That test pins the blob of every WP-03 file and the protected 72-path inventory. Execution90 STOPped correctly before writing code.
+
+**Correction (implements DEC-128; same rule as UI-4 Amendment 1 / UI-5 §1):**
+- The allowed paths add **exactly** `packages/wp-04-research-notes-r1/test/q4-12-upstream-regression.test.mjs`.
+- Only the pinned blob **values** of WP-03 paths changed by this slice may change, each to that path's blob at the candidate head.
+- No keys, counts, inventory entries, test names or logic may change.
+- **No new files under `packages/wp-03-guarded-r1-writes/`.** Seam helpers live in `packages/r1-local-store/`, so the 72-path inventory is unchanged.
+- The WP-03 seam must be additive and default-identical: an optional store/model injection, with the synthetic model used when absent. WP-03 stays 103/103 unchanged in meaning.
+- Audit:
+  - verify the Q4-12 file differs only in those values, each equal to the head blob;
+  - a count-neutral negative: any other change in that file fails.
+- WP-04 seam: additive, default-identical. Design re-checked that no package pins WP-04 blobs.
+
+Execution continues on the same branch.
