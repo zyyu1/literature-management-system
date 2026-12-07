@@ -5,6 +5,7 @@ import {buildResearchNoteMarkdown} from '../../wp-04-research-notes-r1/src/expor
 import {NOTE_KEYS} from '../../wp-04-research-notes-r1/src/fixtures.mjs';
 import {parseStrictJson} from '../../wp-03-guarded-r1-writes/src/strict-json.mjs';
 import {isUtf8} from 'node:buffer';
+import {checkProjectName,normalizeProjectDescription,parseIfMatch} from '../../wp-03-guarded-r1-writes/src/contract.mjs';
 
 const id=()=>randomUUID().replaceAll('-','');
 const fail=(code,status=422)=>{throw Object.assign(new Error(code),{status,code});};
@@ -31,7 +32,12 @@ export async function createLocalApi(store){
  };
  const paperRow=(paper,association)=>({...paper,...tuple(paper),creators:paper.authors,noteState:store.get('notes',paper.id)?'PRESENT':'EMPTY',
   important:association.important,importantRevision:association.revision,readingStatusRevision:paper.revision,addedAt:association.addedAt,importantMarkedAt:association.importantMarkedAt});
- const revision=(request,current)=>{if(request.headers['if-match']!=='"'+current.revision+'"')fail('STALE_REVISION',412);};
+ const revision=(request,current)=>{
+  const parsed=parseIfMatch(request.headers['if-match']);
+  if(parsed.kind==='missing')fail('PRECONDITION_REQUIRED',428);
+  if(parsed.kind!=='tag')fail('INVALID_PRECONDITION',400);
+  if(parsed.tag!=='"'+current.revision+'"')fail('STALE_REVISION',412);
+ };
  let origin;
  const listener=await listenLoopback('127.0.0.1',0,async(request,response)=>{
   const send=(status,body,type='application/json; charset=utf-8')=>{
@@ -63,19 +69,22 @@ export async function createLocalApi(store){
     }
     if(request.method==='POST'){
      if(request.headers['if-none-match']!=='*'||store.get('projects',body.projectId))fail('EXISTS',412);
-     if(typeof body.projectId!=='string'||!/^project_[A-Za-z0-9_-]{1,120}$/.test(body.projectId)||typeof body.name!=='string'||!body.name.trim()||body.name.length>256||
-       body.description!==undefined&&(typeof body.description!=='string'||body.description.length>2000))fail('INVALID_PROJECT');
+     if(body.scope!=='PROJECT'||body.action!=='CREATE')fail('INVALID_INTENT');
+     const description=normalizeProjectDescription(body.description??'');
+     if(typeof body.projectId!=='string'||!/^project_[A-Za-z0-9_-]{1,120}$/.test(body.projectId)||!checkProjectName(body.name).ok||!description.ok)fail('INVALID_PROJECT');
      const now=new Date().toISOString();
-     return ack({kind:'project',...store.commit('projects',{id:body.projectId,name:body.name.trim(),description:body.description??'',archived:false,createdAt:now,updatedAt:now,associations:{}},null)},201);
+     return ack({kind:'project',...store.commit('projects',{id:body.projectId,name:body.name,description:description.value,archived:false,createdAt:now,updatedAt:now,associations:{}},null)},201);
     }
    }
    if(parts[0]==='projects'){
     const project=store.get('projects',parts[1]);if(!project)fail('NOT_AVAILABLE',403);
     if(parts.length===2&&request.method==='PATCH'){
      revision(request,project);
-     if(body.action==='SET_DETAILS'){
-      if(body.name!==undefined){if(typeof body.name!=='string'||!body.name.trim()||body.name.length>256)fail('INVALID_NAME');project.name=body.name.trim();}
-      if(body.description!==undefined){if(typeof body.description!=='string'||body.description.length>2000)fail('INVALID_DESCRIPTION');project.description=body.description;}
+     if(body.scope!=='PROJECT')fail('INVALID_SCOPE');
+     if(body.action==='SET_DETAILS'||body.action==='RENAME'){
+      if(body.name!==undefined){if(!checkProjectName(body.name).ok)fail('INVALID_NAME');project.name=body.name;}
+      if(body.action==='RENAME'&&body.name===undefined)fail('INVALID_NAME');
+      if(body.description!==undefined){const normalized=normalizeProjectDescription(body.description);if(!normalized.ok)fail('INVALID_DESCRIPTION');project.description=normalized.value;}
      }
      else if(body.action==='ARCHIVE')project.archived=true;else if(body.action==='RESTORE')project.archived=false;else fail('INVALID_ACTION');
      project.updatedAt=new Date().toISOString();

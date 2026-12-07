@@ -67,7 +67,7 @@ test('R1-05 local paper create/edit duplicate warning and note survive restart',
  try{
  const list=await request('GET','/api/v1/projects?state=all');assert.equal(list.body.projects.length,0);
  const run=list.body.runId;
- assert.equal((await request('POST','/api/v1/projects',{modelRunId:run,projectId:project.id,name:project.name,description:''},{'If-None-Match':'*'})).status,201);
+ assert.equal((await request('POST','/api/v1/projects',{modelRunId:run,scope:'PROJECT',action:'CREATE',projectId:project.id,name:project.name,description:''},{'If-None-Match':'*'})).status,201);
  const values={modelRunId:run,action:'CREATE_PAPER',title:'Synthetic Paper',authors:['Synthetic Author'],year:2025,doi:'10.0000/fake',publication:'Synthetic',url:''};
  const create=await request('POST','/api/v1/projects/'+project.id+'/papers',values);assert.equal(create.status,201);
  const key=create.body.resource.itemKey;assert.match(key,/^L[A-Z2-7]{7}$/);
@@ -102,6 +102,7 @@ test('R1-07 UI locale and read-only indicators',async()=>{
 test('R1-01 every write, CAS and project projections persist through API restart',async(t)=>{
  const dir=temp(t);let app=await startLocal(dir);
  const call=async(method,route,body,revision)=>{
+  if(body&&/^\/api\/v1\/projects(?:\/project_[^/]+)?$/.test(route))body={scope:'PROJECT',...(method==='POST'?{action:'CREATE'}:{}),...body};
   const response=await fetch(app.origin+route,{method,headers:{Origin:app.origin,'Sec-Fetch-Site':'same-origin','Content-Type':'application/json',...(revision?{'If-Match':'"'+revision+'"'}:{'If-None-Match':'*'})},body:body&&JSON.stringify(body)});
   return {code:response.status,body:await response.json()};
  };
@@ -122,6 +123,25 @@ test('R1-01 every write, CAS and project projections persist through API restart
  assert.equal((await call('PATCH','/api/v1/projects/'+p.id,{modelRunId:run,action:'ARCHIVE'},p.revision)).code,412);
  await app.close();app=await startLocal(dir);
  assert.equal((await call('GET','/api/v1/projects')).body.projects[0].archived,false);
+ }finally{await app.close();}
+});
+
+test('R1-01 existing project validation and precondition distinctions stay compatible',async(t)=>{
+ const dir=temp(t);const app=await startLocal(dir);
+ try{
+  const run=(await fetch(app.origin+'/api/v1/projects').then(r=>r.json())).runId;
+  const send=async(method,route,body,headers={})=>{
+   const r=await fetch(app.origin+route,{method,headers:{Origin:app.origin,'Sec-Fetch-Site':'same-origin','Content-Type':'application/json',...headers},body:JSON.stringify({modelRunId:run,scope:'PROJECT',...body})});return {code:r.status,body:await r.json()};
+  };
+  const made=await send('POST','/api/v1/projects',{action:'CREATE',projectId:project.id,name:'  Synthetic  ',description:'  retained  '},{'If-None-Match':'*'});assert.equal(made.code,201);assert.equal(made.body.resource.name,'  Synthetic  ');assert.equal(made.body.resource.description,'retained');
+  const route='/api/v1/projects/'+project.id;
+  assert.equal((await send('PATCH',route,{action:'RENAME',name:'Renamed'})).code,428);
+  assert.equal((await send('PATCH',route,{action:'RENAME',name:'Renamed'},{'If-Match':'*'})).code,400);
+  assert.equal((await send('PATCH',route,{action:'RENAME',name:'Renamed'},{'If-Match':'"stale"'})).code,412);
+  const headers={'If-Match':'"'+made.body.resource.revision+'"'};
+  assert.equal((await send('PATCH',route,{scope:'GLOBAL_PAPER',action:'RENAME',name:'Renamed'},headers)).code,422);
+  assert.equal((await send('PATCH',route,{action:'RENAME',name:'invalid\nname'},headers)).code,422);
+  assert.equal((await send('PATCH',route,{action:'RENAME',name:'Renamed'},headers)).code,200);
  }finally{await app.close();}
 });
 
