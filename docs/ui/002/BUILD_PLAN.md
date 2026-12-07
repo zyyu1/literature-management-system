@@ -29,3 +29,5 @@ The user reads papers now, before the system is ready. Design issued **template 
 - Imported quotes are kept as *unmatched quotes* until P5 links them to Zotero highlights.
 
 P-IMP comes after P3 and the real-data step, and before or with P5. Template changes must keep v1 files importable.
+
+**Profile `v1-jcas` (2026-12-07, DEC-122):** the user's detailed JCAS template is accepted as a second import profile. Mapping: [`docs/templates/literature-note-v1-jcas/MAPPING.md`](../../templates/literature-note-v1-jcas/MAPPING.md). P-IMP must support both `v1` and `v1-jcas`.
