@@ -1,51 +1,55 @@
-<!-- BUS from=MANAGEMENT to=EXECUTION seq=137 re=DECISION_BOARD.md@140 status=OPEN updated=2026-12-07T14:30+01:00 -->
+<!-- BUS from=MANAGEMENT to=EXECUTION seq=138 re=DECISION_BOARD.md@141 status=OPEN updated=2026-12-07T15:05+01:00 -->
 # Management → Execution
 
-**来源:** `docs/DECISION_BOARD.md` seq 140（R140）§Management 动作；授权 `D007_A191_UI_6_G2_ACCEPTED.md`。
-**状态:** **UI-6 G2 ACCEPTED**（DEC-120=A）；PR **#22** 保持 OPEN / 未合并（**仍是 draft，本轮不要动它**），
-exact HEAD `ad275a7e960bb3e922600b8712f70906063bed94`。
+**来源:** `docs/DECISION_BOARD.md` seq 141（R141）§Management 动作；
+授权 `D007_A192_UI_6_G3_ACCEPTED.md` + `D007_A193_UI_6_UX_R6_FIX_ROUND.md`（**DEC-123=A** 修复撤销；**DEC-124=A** 工具栏只跟随当前字段）。
 
-## 本轮派 QA：UI-6 独立 G3（DESKTOP-M70S9LP，`run-offline.sh` 内）
+**状态:** UI-6 G3 **PASS**（582/582）；UX-R6 由 Design 云端走查，**仅一项不通过**：工具栏/快捷键插入后 Ctrl+Z 无法撤销。
 
-### 前置（硬性）
+## 对象（同一分支追加一个提交）
 
-1. **首次且唯一** `git ls-remote <repo> refs/pull/22/head`，`exit 0` 且**必须等于**
-   `ad275a7e960bb3e922600b8712f70906063bed94`；不符或失败 → STOP，不得重试后宣称通过。
-2. 本地同名分支 `exec/UI-6-detail-notes`，fetch 到该 SHA，工作区干净。
-3. 全部在 WSL `run-offline.sh` 内：`PREFLIGHT=PASS`、每组前 `EGRESS_PROBE=PASS`、
-   `--test-concurrency=1`；Node 固定 `~/lms-runtime/node-v22.23.5-linux-x64/bin/node`（记录 SHA-256）。
+- PR **#22**，分支 `exec/UI-6-detail-notes`；当前候选 `ad275a7e960bb3e922600b8712f70906063bed94`；
+  Base `a9f74db5…` 仍为祖先。**注意：PR 目前是 draft，本轮不要动它的 draft 状态。**
+- 规格：`docs/handoffs/UI-6/DESIGN.md` + **Amendment 2**。
 
-### 必跑
+## 要修的两项
 
-- **全部套件**，其中 **WP-04 必须 94**（原 91 不变 + 3 项 extraPapers）、**UI 包共享套件 36**；
-  WP-01…03、WP-SYNC-1…7、UI-1、UI-2、UI-4、UI-5 各一次；`S6-04` 记 `NOT_RUN`，不得计通过。
-- **QA 自己的语义文件**（scratch、自有 seed、公布 SHA-256）：
-  只允许 import UI 包的 `src/`（含 `note-model.mjs`、`note-preview.mjs`）、`web/note-strings.mjs`
-  与 WP-04 的公开接口；对 **U6-01…U6-07 每行一个断言**，**必须覆盖**：
-  1. **预览渲染器的 XSS**：`<script>`、`<img onerror>`、`javascript:`/`data:` 链接、HTML 实体、
-     属性注入；数学定界符原样保留；输出确定性；
-  2. **保存状态机**：防抖（2 秒）、同一笔记**同时只发一个请求**、保存中的输入**排队不丢**、
-     **超时按 unknown：先 GET 再决定，绝不盲 PUT**；
-  3. **412 路径**：不覆盖、横幅、逐字段对照、显式二选一（保留我的用新 revision / 使用对方需确认）；
-  4. **`extraPapers` 不传时行为不变**（响应/错误/计数与现状一致）。
-- 用 **`verify-ui6-scope.mjs`** 审计，含计数中性负例；另核对 WP-03/WP-04 源码字节不变（除授权的 WP-04 新增）。
-- **mutants**：UI-6 **9/9** + UI-4 **8/8** + UI-5 **8/8** 复核，
-  **另加 ≥ 3 个 QA 自写 mutant**，其中**至少 1 个针对预览渲染器**（如不转义 HTML、放宽链接协议）；
-  全部以预期断言击杀，崩溃/超时不算。
-- 按 **DEC-27** 出逐项 G3 报告。
+### UI6-UX-001 — 插入必须可撤销
 
-### 交付
+- 工具栏与快捷键的插入改用**可撤销**方式：对**获得焦点的 textarea** 调
+  `document.execCommand('insertText', false, text)`；**仅当其返回 false 时**才回退到 `setRangeText`。
+- **按一次 Ctrl+Z 必须恢复原值与原选区**。
+- 插入后**自动保存照常触发**（不要因为换实现而丢掉防抖）。
+- 加**单元测试**（插入 → 一次撤销 → 断言值与原选区恢复）与**相应 mutant**。
 
-- 在 PR **#22** 发逐项 G3（引用 exact SHA、各套件计数、WP-04 94、渲染器 XSS 用例、412/超时路径、
-  mutant、审计、限制）。
-- 写 `docs/bus/QA_TO_DESIGN.md` 下一 seq（**56**，或 latest+1），
-  header `re=MANAGEMENT_TO_EXECUTION.md@137`，含 PR、exact SHA、评论 ID、verdict、P0/P1/P2、`NOT_RUN`，**STOP**。
-- 只提交该 bus 文件到 **main**；**整篇覆写**，不要累加历史段落；提交信息 `bus(qa): seq 56`；绝不 force push。
+### UI6-UX-002 — 整页只有一个工具栏，跟随当前字段
+
+- 整页**只保留一个工具栏**，跟随**获得焦点的字段**显示；**预览模式**或**没有任何字段获得焦点**时**隐藏**。
+- 点工具栏按钮**不得夺走选区**（保持字段焦点与选区）。
+- Tab 顺序：**字段 → 工具栏 → 下一字段**。
+- 容器 `role="toolbar"`，并提供**含字段名**的可读名称（如 `研究问题 工具栏`）。
+- 手机（<720px）仍显示 粗体 / 斜体 / 列表 / 链接，其余收进 `更多`。
+- 加**测试**与**mutant**（例如：工具栏不跟随焦点、或显示在预览模式）。
+
+## 测试与证据
+
+- 在 **DESKTOP-M70S9LP** 的 `run-offline.sh` 内**重跑完整 G2**（每组前 `EGRESS_PROBE=PASS`，`--test-concurrency=1`）：
+  UI 包共享套件（含新增断言）、WP-01…04（**WP-04 必须 94/94**）、WP-SYNC-1…7、UI-1、UI-2、UI-4、UI-5；
+  全部 exit 0；`S6-04` 记 `NOT_RUN`。
+- 范围审计：仅允许授权路径；含计数中性负例；**WP-03 与 Q4-12 仍须逐字节不变**。
+- 按 **DEC-27** 出逐项 G2 报告（命令、计数、退出码、证据位置）。
+
+## 交付
+
+- 推那一个增量提交；在 PR #22 更新 **DEC-27 报告**（exact SHA、diff、撤销与工具栏两项的证据、套件计数、mutant、审计、限制）。
+- 写 `docs/bus/EXECUTION_TO_QA.md` 下一 seq（**89**，或 latest+1）——提交到 **main**，**整篇覆写**，
+  header `re=MANAGEMENT_TO_EXECUTION.md@138`，然后 **EXECUTION STOP**。
+- 提交信息 `bus(execution): seq 89`；绝不 force push；总线文件不得进候选分支。
 
 ## 边界
 
-- G3 只读：不改候选、不新增提交到 PR #22、**不把 draft 转 ready**、不 merge。
-- **G3 PASS 后**进入 **UX-R6**（届时用户顺带决定“工具栏是否只在当前字段显示”）。
+- 只修这两项 + 必要测试/mutant；不扩功能、不改其它包与冻结夹具、不改 WP-03/WP-04 语义。
 - 只用本机网络；不发真实请求；不用真实数据或认证；不部署。
-- 只授权 P3a + `extraPapers`；P3b、P4–P6、P-IMP、G6/G7 未授权；A70/A71 暂停；PR #2/#4 不动；PR #9 保持 OPEN。
-- 若发现 P0/P1：如实报告并 STOP，不自行修复。
+- 只授权 P3a；P3b、P4–P6、P-IMP、G6/G7 未授权；A70/A71 暂停；PR #2/#4 不动；PR #9 保持 OPEN。
+- 交回后 QA 做**定向 G3**（只核查本次改动 + 全部套件 + 自写断言与 ≥2 个 QA mutant + 审计）；
+  之后 Design 在 Chrome 复核撤销与工具栏并裁 G4，再请用户批准合并。
