@@ -1,5 +1,7 @@
 # D007 — Architecture and Deployment Governance (D007-A33 / D007-A38 G4 partial)
 
+**D007-A189 UI-6 DISPATCHED — 2026-12-07:** [A189](D007_A189_UI_6_APPROVED_DISPATCH.md): user confirmed D1–D6 + D7 (math as source); P3a Detail + note editor authorized and dispatched (Board138).
+
 **D007-A188 UI-5 G5 CLOSED — 2026-12-07:** [A188](D007_A188_UI_5_G5_CLOSED.md): M21 `e926f71` regression 570/570 (run by Execution window per user, disclosed); 17 paths/blobs verified; Design cross-run 27/103/91/13/12 → P2 complete. Next UI-6.
 
 **D007 template v1 — 2026-12-07:** offline literature-note template issued to the user ([docs/templates/literature-note-v1](../templates/literature-note-v1/)); future import slice P-IMP added to BUILD_PLAN (DEC-117).

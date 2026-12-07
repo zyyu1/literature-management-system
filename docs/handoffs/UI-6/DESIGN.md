@@ -1,6 +1,6 @@
 # UI-6 — Literature Detail + Research Note editor (P3a) — spec DRAFT (G1)
 
-**Status:** DRAFT, written under the user's delegation of 2026-12-06 20:36 ("按照推荐的进行，可以直接派单执行，无需征询我的同意"). Every choice the approved design leaves open is set to the **recommended default** and listed in §6, so the user can review and override. **Dispatch only after UI-5 merges (G5)**, because UI-6 works in the same package.
+**Status:** APPROVED by the user on 2026-12-07 (DEC-118=A): all defaults D1–D6 confirmed, plus D7 (math shown as source; rendering later). First drafted under the 2026-12-06 delegation. Dispatched in Board138 after UI-5 G5 (A188).
 
 **Inputs:**
 - DESIGN_APPROVED: UI-D005, D005.1, D005.1a, 1b, 1d, 1e, 1i (field-scoped selection), 1l (desktop toolbar; mobile common + More), 1n (shortcuts).
@@ -8,7 +8,7 @@
 - BUILD_PLAN P3.
 
 ## 1. Scope
-**Base:** `main` after the UI-5 G5 closes. Branch `exec/UI-6-detail-notes`.
+**Base:** `main` after the UI-5 G5 closes; exact Base in Board138. Branch `exec/UI-6-detail-notes`.
 
 **Part A — composition, no new backend semantics.**
 - The UI-4 app's gateway additionally composes the merged **WP-04 R1** research-note server, read-only import, unchanged:
@@ -20,6 +20,8 @@
 **Part B — page, inside `packages/ui-04-projects-home/`.**
 - The route `/papers/{libraryType}/{libraryId}/{itemKey}?from={projectId}` and a back link `返回项目文献`.
 - In the literature list, the title becomes a link to this page. Keyboard and screen-reader accessible; it does not conflict with the star or menu.
+
+**Also in scope:** remove the native `▶` disclosure marker of the literature-list Actions trigger (A183 P2 note), e.g. `summary { list-style: none }` plus `::-webkit-details-marker { display: none }`, keeping the trigger's accessible name.
 
 **Must not change:** UI-1, UI-2, WP-01…04, WP-SYNC, `tools/**`, frozen fixtures.
 
@@ -93,4 +95,5 @@ Local drafts and the recovery dialog (UI-D005.1c/f/g/h/j), local-draft export, t
 | D3 | Math in Preview | Show LaTeX source styled, delimiters kept; no renderer | Zero-dependency offline rule; a renderer needs a separate review |
 | D4 | Key Quotes / Zotero on the detail page | Not shown until P5 | No dead placeholders (same rule as UI-5) |
 | D5 | Entry point | The title in the literature list links to the detail page | Approved "clicking a paper opens Detail" (UI-D004) |
+| D7 | Math rendering | Source only in this slice; a renderer such as KaTeX later after its own security/offline review | User choice 2026-12-07 |
 | D6 | 412 handling before the sync engine | Keep the user's text, read-only compare, explicit keep-mine/use-theirs; no auto merge | Approved "never silently overwrite" with a visible path |
