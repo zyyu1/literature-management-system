@@ -1,64 +1,54 @@
-<!-- BUS from=MANAGEMENT to=EXECUTION seq=141 re=DECISION_BOARD.md@144 status=OPEN updated=2026-12-07T16:20+01:00 -->
+<!-- BUS from=MANAGEMENT to=EXECUTION seq=142 re=DECISION_BOARD.md@145 status=OPEN updated=2026-12-07T16:50+01:00 -->
 # Management → Execution
 
-**来源:** `docs/DECISION_BOARD.md` seq 144（R144）§Management 动作；
-授权 `D007_A196_UI_6_G5_CLOSED.md` + `D007_A198_R1_LOCAL_APPROVED_DISPATCH.md`（**DEC-128=A**：真实数据，仅本机）。
+**来源:** `docs/DECISION_BOARD.md` seq 145（R145）§Management 动作；
+授权 `D007_A199_R1_AMENDMENT_1.md`（R1-LOCAL Amendment 1）+ 原 `D007_A198` / **DEC-128=A**。
+**上一轮:** Execution90 在开工前 STOP，**做法正确**——Q4-12 固定了 WP-03 的 blob 与受保护路径清单，原规格没给更新例外。
 
-## 对象
+## 对象（同一分支继续）
 
-- **Base:** `8ce67aa720bd1b9723c5e82b436f00231c8bf6d3`（已核对为 main 祖先）
-- **新分支:** `exec/R1-local`；向 main 开新 PR。
-- **规格:** `docs/handoffs/R1-LOCAL/DESIGN.md`（逐条按其 §1–§3 执行）。
-- 用户已定：数据夹 **`E:\learning\lms-data`**（WSL `/mnt/e/learning/lms-data`，可配置）、**保留 10 份备份**、WSL 在 DESKTOP-M70S9LP、浏览器在 Windows。
+- 分支 `exec/R1-local`（**从 `2007dfa` 起**，Base `8ce67aa7…` 仍为祖先）；同一 PR。
+- 规格：`docs/handoffs/R1-LOCAL/DESIGN.md` + **Amendment 1**（`D007_A199`）。
 
-## 新包 `packages/r1-local-store/`（持久存储适配器，接在 UI 应用既有契约之后）
+## 本轮新增的允许项（仅此一条）
 
-1. **数据夹布局（带版本号）**：`lms-data/` 含 `manifest.json`（schema 版本、创建时间、应用版本）与
-   `projects/`、`papers/`、`notes/`、`backups/`、`export/`；**每实体一个 JSON 文件**、UTF-8、LF、键序稳定。
-2. **崩溃安全**：每次写入 = 同目录临时文件 → `fsync` → `rename` → （平台支持时）`fsync` 目录；
-   启动时**忽略并报告**残留临时文件，绝不加载；**撕裂/非法文件 → 只读启动 + 明确提示**，**不得静默删除或修复**。
-3. **并发**：独占锁文件（pid + 启动时间）；第二个 `lms start` 拒绝并提示 **`已有一个实例在运行`**；
-   **陈旧锁需先询问**再接管。
-4. **修订号**：CAS / `If-Match` 语义与 doubles **完全一致**（陈旧 412），且**跨重启持久**。
-5. **备份**：每次启动、在任何写入之前，把数据夹（**排除 `backups/`**）快照到 `backups/<UTC 时间戳>/`，
-   **只保留最近 10 份**；`导出全部数据` 写一个 JSON bundle 到 `export/`；**本切片的恢复是手动、有文档的步骤，无 UI**。
-6. **手动文献**：新意图 **`CREATE_PAPER`**（标题必填，作者[]、年份、DOI、出版物、URL）；
-   `libraryType: "local"`，键为 **`L` + 7 位 base32**；编辑走 **`SET_PAPER_DETAILS` + `If-Match`**；
-   DOI 或“标题+年份”重复时**只提醒、不拦截**；删除留 P4；`zoteroKey` 可空占位。
-7. **隐私**：数据夹**必须在仓库外**，若落在 git work tree 内**拒绝启动**；
-   日志**只记编号与数量**，绝不记标题/笔记/作者；服务**只监听 `127.0.0.1`**。
+- 允许修改且**仅修改**
+  `packages/wp-04-research-notes-r1/test/q4-12-upstream-regression.test.mjs`
+  中、**本切片改动过的 WP-03 路径**所对应的 **blob 值**，且每个值**必须等于候选 head 的实际 blob**。
+- **其他键、计数、清单条目、测试名与逻辑一律不改**。
+- **不得在 `packages/wp-03-guarded-r1-writes/` 下新增文件**；接缝的辅助代码放进 **`packages/r1-local-store/`**。
+- 审计要**逐值核对** Q4-12，并加一个**计数中性负例**（改其它任意一行必须失败）。
 
-## UI（在 `packages/ui-04-projects-home/` 内）
+## 其余按原规格（摘要，细节以 DESIGN 为准）
 
-- 添加文献表单、编辑文献信息、首次使用的空状态、数据夹路径提示、**只读横幅**；
-- **R1 模式下不加载演示数据**。
+- 新包 `packages/r1-local-store/`：带版本号的数据夹布局（`manifest.json` + `projects/ papers/ notes/ backups/ export/`，每实体一 JSON、UTF-8、LF、键序稳定）。
+- **崩溃安全**：临时文件 → `fsync` → `rename` →（支持时）`fsync` 目录；残留临时文件**不加载**；撕裂/非法文件 → **只读启动 + 明确提示**，不静默修复。
+- **并发**：独占锁（pid + 启动时间）；第二个实例提示 `已有一个实例在运行`；陈旧锁**先问**再接管。
+- **修订号**：CAS/`If-Match` 语义不变（陈旧 412），跨重启持久。
+- **备份**：每次启动写前快照（排除 `backups/`）到 `backups/<UTC>/`，**保留 10 份**；`导出全部数据` 到 `export/`；恢复为手动步骤，无 UI。
+- **手动文献**：`CREATE_PAPER`（标题必填，作者[]、年份、DOI、出版物、URL）、`libraryType: local`、键 `L`+7 位 base32、`SET_PAPER_DETAILS` + `If-Match`、重复 DOI 或“标题+年份”**只提醒不拦截**、删除留 P4、`zoteroKey` 可空。
+- **隐私**：数据夹在仓库内 → **拒绝启动**；日志只记编号与数量；只监听 `127.0.0.1`。
+- **UI**：添加文献表单、编辑信息、首次空状态、数据夹路径提示、只读横幅；**R1 模式不加载演示数据**。
+- **接缝**：WP-03/WP-04 只允许**新增且不传参时行为完全一致**；**WP-03 保持 103/103，测试含义不变**。
 
-## 对既有包的限制
+## 验收
 
-- 对 **WP-03 / WP-04 只允许“新增、默认行为不变”的存储接缝**；动手前**先 grep**：
-  有没有测试固定它们的内容/字节、有没有认死文献目录；**任何现有测试含义需要改变 → STOP**。
-- **绝不使用用户的真实数据夹**：测试与证据只用**临时文件夹 + 合成数据**；仓库、测试、证据里都不得出现真实数据。
-
-## 测试与环境
-
-- 测试机 **DESKTOP-M70S9LP**（A169）：`~/lms-execution`；Node `~/lms-runtime/node-v22.23.5-linux-x64/bin/node`。
-- 全部在 `run-offline.sh` 内，每组前 `EGRESS_PROBE=PASS`，`--test-concurrency=1`。
-- 必须实现并通过 **R1-01…R1-08**（见 DESIGN §3）。
-- **≥ 8 个 mutant 且全部击杀**（例如：非原子写、损坏文件被静默修复、备份超过 10 份、锁未生效、
-  重复 DOI 被拦截、数据夹在仓库内仍启动、日志泄漏标题）。
-- 范围审计：仅允许路径；含计数中性负例；既有包默认行为不变须作为断言。
-- 按 **DEC-27** 出逐项 G2 报告（命令、计数、退出码、证据位置）。
+- **R1-01…R1-08** 全部通过；**≥ 8 个 mutant 全部击杀**；范围审计 + 计数中性负例；
+  既有包默认行为不变作为断言。
+- 全部在 **DESKTOP-M70S9LP** 的 `run-offline.sh` 内，`EGRESS_PROBE=PASS`、`--test-concurrency=1`；
+  记录命令、计数、退出码与证据位置。
+- **绝不使用用户的真实数据夹**：只用临时文件夹与合成数据；仓库/测试/证据中不得出现真实数据。
 
 ## 交付
 
-- 推分支、开 PR、在 PR 发逐项 G2（exact SHA、diff、R1-01…08、mutant、审计、限制）。
-- 写 `docs/bus/EXECUTION_TO_QA.md` 下一 seq（**90**，或 latest+1）——提交到 **main**，**整篇覆写**，
-  header `re=MANAGEMENT_TO_EXECUTION.md@141`，然后 **EXECUTION STOP**。
-- 提交信息 `bus(execution): seq 90`；绝不 force push；总线文件不得进候选分支。
+- 推分支、开 PR、在 PR 发 **DEC-27 逐项 G2**（exact SHA、diff、R1-01…08、mutant、审计、限制）。
+- 写 `docs/bus/EXECUTION_TO_QA.md` 下一 seq（**91**，或 latest+1）——提交到 **main**，**整篇覆写**，
+  header `re=MANAGEMENT_TO_EXECUTION.md@142`，然后 **EXECUTION STOP**。
+- 提交信息 `bus(execution): seq 91`；绝不 force push；总线文件不得进候选分支。
 
 ## 边界
 
-- **G6/G7（部署/上线）仍未授权**；R1 有它自己的 go-live 批准（DESIGN §6），**合并 ≠ 上线**。
-- **P3b、P4–P6、P-IMP、R2（坚果云同步）未授权**；A70/A71 暂停；PR #2/#4 不动；PR #9 保持 OPEN。
-- 只用本机网络；**不访问坚果云与 Zotero**；不上传、无遥测；不部署。
-- Design 复核 G2 后才派独立 G3；**首次真实数据启动需要你另行批准**。
+- **G6/G7 未授权**；**合并 ≠ 上线**，首次真实数据启动需用户另行批准。
+- P3b、P4–P6、P-IMP、R2（坚果云同步）未授权；A70/A71 暂停；PR #2/#4 不动；PR #9 保持 OPEN。
+- 只用本机网络；不访问坚果云与 Zotero；不上传、无遥测；不部署。
+- 若再发现契约/pin 之外的缺口：**STOP 上报**，不要自行扩大允许范围。
