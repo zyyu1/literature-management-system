@@ -1,5 +1,7 @@
 # D007 — Architecture and Deployment Governance (D007-A33 / D007-A38 G4 partial)
 
+**D007-A197 R1-LOCAL DRAFT — 2026-12-07:** [A197](D007_A197_R1_LOCAL_DRAFT.md): real data local-only spec drafted (WSL, data on E:, atomic JSON store, backups, manual papers, privacy guard); awaiting user approval.
+
 **D007-A196 UI-6 G5 CLOSED — 2026-12-07:** [A196](D007_A196_UI_6_G5_CLOSED.md): M22 `71d5be6` regression 584/584, 17 paths/blobs verified → P3a complete; main path Home → List → Detail/notes works on synthetic data.
 
 **D007-A195 UI-6 G4 + G5 — 2026-12-07:** [A195](D007_A195_UI_6_G4_G5.md): QA57 targeted G3 584/584, QA 3/3 → UI-6 G4 PASS_LOCAL at `8fe1a11`; DEC-126=A merge PR #22 + regression (17 non-bus paths, counted).

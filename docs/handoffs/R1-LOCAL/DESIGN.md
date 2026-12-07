@@ -1,0 +1,98 @@
+# R1-LOCAL — real data on this computer only — spec DRAFT (G1 pending user approval)
+
+**Status:** DRAFT. Not dispatched.
+**User decisions (DEC-127, 2026-12-07):**
+- real data before P3b/P4;
+- step R1 is **local only** (P-IMP next, Nutstore sync later as R2);
+- run in **WSL** on DESKTOP-M70S9LP, data on the **E: drive**, browser on Windows;
+- the user authorized starting R1 design; the spec comes to the user first.
+
+**Hard limits:**
+- no network beyond loopback;
+- no Nutstore, no Zotero;
+- no upload;
+- no telemetry.
+G6/G7 (deployment/live) stay NOT_AUTHORIZED. R1 has its own go-live approval (§6).
+
+## 1. What the user gets
+A command they start in Ubuntu, `lms start`. It opens the same app as UI-4/5/6, now backed by **their own data** in `E:\learning\lms-data` (WSL path `/mnt/e/learning/lms-data`, configurable). Nothing is preloaded: Projects and papers start empty.
+
+The user can:
+- create, edit, archive and restore Projects;
+- **add papers manually**;
+- set Important and reading status;
+- write the five-field notes;
+- export them.
+
+Everything survives closing the browser, stopping the app and rebooting.
+
+## 2. Scope
+**Base:** `main` at dispatch. Branch `exec/R1-local`.
+
+**New package `packages/r1-local-store/`**: durable storage adapters behind the same contracts the UI app already uses (WP-03 R1/R1b/R1c project/paper/association semantics, WP-04 note CAS semantics). Requirements:
+1. **Data folder layout, versioned.**
+   - `lms-data/` holds `manifest.json` (schema version, created, app version) and `projects/`, `papers/`, `notes/`, `backups/`, `export/`.
+   - One JSON file per entity, UTF-8, LF, stable key order.
+2. **Crash safety.**
+   - Every write is: write a temp file in the same folder → `fsync` → rename → `fsync` the directory where supported.
+   - On start, leftover temp files are ignored and reported, never loaded.
+   - A torn or invalid file → the app starts **read-only** with a clear message; it does not delete or repair silently.
+3. **Concurrency.** An exclusive lock file holding pid and start time. A second `lms start` refuses with `已有一个实例在运行`. A stale lock is detected and the app asks before taking it over.
+4. **Revisions.** All CAS/If-Match behaviour is unchanged from the doubles (412 on stale). Revisions persist across restarts.
+5. **Backups.**
+   - On each start, before any write, the app snapshots the data folder (excluding `backups/`) to `backups/<UTC timestamp>/` and keeps the last **10**.
+   - `导出全部数据` writes one JSON bundle to `export/`.
+   - Restore is a manual, documented step in this slice; there is no UI.
+6. **Manual papers.**
+   - New intent `CREATE_PAPER`: title (required), authors[], year, DOI, publication, URL.
+   - `libraryType: "local"` and a generated key `L` + 7 base32 characters.
+   - Edits use `SET_PAPER_DETAILS` with `If-Match`.
+   - Duplicate warning (not a block) when the DOI or title+year matches an existing paper.
+   - Delete stays in P4.
+   - A Zotero link comes later: the paper keeps a nullable `zoteroKey`.
+7. **Privacy.**
+   - The data folder must be outside the repo; the app refuses to start if it is inside a git work tree.
+   - Logs contain ids and counts only, never titles, notes or authors.
+   - Tests and evidence never use the real folder: only temp folders with synthetic data.
+
+**UI changes (in `packages/ui-04-projects-home/`):**
+- `添加文献` on the Project literature page: a form with inline validation; on success the paper is added to this Project.
+- `编辑文献信息` in the detail page metadata column, for `local` papers only.
+- A first-run empty state on Home: `还没有项目，先新建一个`.
+- A header indicator `本机数据：E:\learning\lms-data`, read-only; click to copy the path.
+- A read-only banner when the store is read-only, with the reason.
+- In R1 mode the demo data, `extraPapers` and DEV controls are not loaded.
+
+**CLI** `packages/r1-local-store/bin/lms.mjs`:
+- `lms start [--data <path>]` prints one loopback URL, binds 127.0.0.1 only, and refuses non-loopback;
+- `lms backup`;
+- `lms export`;
+- `lms check` validates every file and reports problems without changing anything.
+
+A wrapper script `lms` uses the pinned Node.
+
+**Must not change:** UI-1, UI-2, WP-SYNC, `tools/**`, frozen fixtures. WP-03/WP-04 may only gain storage-adapter seams that are additive and default-identical, with all their tests unchanged in meaning (A175/A190 lessons: grep pins and catalogs first).
+
+## 3. Required tests (WSL `run-offline.sh`, temp folders only)
+| ID | Requirement |
+|---|---|
+| R1-01 persistence | Every write type survives a process restart; revisions persist; 412 after a restart. |
+| R1-02 crash safety | Kill during write (simulated at each step) → the old or new file is intact, never torn; temp files ignored; corrupt file → read-only start with the reason. |
+| R1-03 lock | Second instance refused; stale-lock detection; no takeover without consent. |
+| R1-04 backups/export | Snapshot before the first write, rotation keeps 10, export bundle complete and parseable, `lms check` read-only. |
+| R1-05 manual papers | Create/edit/validation/duplicate warning; `local` key format; project association; appears in list, detail and notes. |
+| R1-06 privacy | Refuse a data dir inside a git tree; logs free of titles/notes (scan); no network (probe); binds loopback only. |
+| R1-07 UI | Add-paper form, edit metadata, empty state, data-path indicator, read-only banner, zh-CN/en parity. |
+| R1-08 regressions | All suites unchanged in meaning. |
+
+Mutants (≥ 8): non-atomic write; fsync skipped; lock ignored; backup after the first write; title logged; data dir inside repo allowed; duplicate check blocking instead of warning; revisions reset on restart.
+
+## 4. Gates
+G1 (this spec, user approval) → G2 → G3 (QA's own crash/lock/privacy tests) → **UX-R7 on the user's real folder**, the first real use, guided step by step → G4 → G5 merge with user approval → R1 go-live (§6).
+
+## 5. Next slices
+- **P-IMP:** imports template v1 / v1-jcas from `E:\learning\literature notes` into the R1 store, with a preview first.
+- **R2:** Nutstore sync of notes, using the existing SYNC-1…7 stack and keychain. It needs its own account and approval decisions.
+
+## 6. R1 go-live approval (separate user decision after G5)
+The user confirms the data folder path and that backups are on. Design then records "R1 in daily use". From then on, a change to the store format requires a migration plan in its spec.
