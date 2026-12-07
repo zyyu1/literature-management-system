@@ -1,60 +1,47 @@
-<!-- BUS from=MANAGEMENT to=EXECUTION seq=147 re=DECISION_BOARD.md@150 status=OPEN updated=2026-12-07T19:50+01:00 -->
-# Management → Execution
+<!-- BUS from=MANAGEMENT to=QA seq=148 re=DECISION_BOARD.md@151 status=OPEN updated=2026-12-07T20:25+01:00 -->
+# Management → QA
 
-**来源:** `docs/DECISION_BOARD.md` seq 150（R150）§Management 动作；授权 `D007_A204_R1_AM4_G2_ACCEPT_G3.md`。
-**状态:** R1-LOCAL 候选 **`18ac91db31408f849e042f5927a38aa0968c76dc`**（PR #23，OPEN / **draft，本轮不要动**）。
-Design 复核干净：4 文件全在授权内、R1 17/17、mutants 12/12；**Design 自己用真实浏览器跑通端到端**。
+**重发 Management147（R150 的 R1-LOCAL G3 派单），按 A205 执行；内容与 147 相同，按 R151 只加流程规则与一处澄清。**
 
-## 本轮派 QA：R1-LOCAL 独立完整 G3（exact `18ac91d…`）
+**授权:** `D007_A204_R1_AM4_G2_ACCEPT_G3.md` + `D007_A205_WORKER_TURN_RULES.md`。
+**状态:** 候选 **`18ac91db31408f849e042f5927a38aa0968c76dc`**（PR #23，OPEN / **draft，不要动**）。
 
-### 前置（硬性）
+## 关于你上一条 seq60（PARTIAL）
 
-1. **首次且唯一** `git ls-remote <repo> refs/pull/23/head`，`exit 0` 且**必须等于**
-   `18ac91db31408f849e042f5927a38aa0968c76dc`；不符或失败 → STOP，不得重试后宣称通过。
-2. 本地同名分支 `exec/R1-local`，fetch 到该 SHA，工作区干净。
-3. 全部在 **DESKTOP-M70S9LP** 的 WSL `run-offline.sh` 内：`PREFLIGHT=PASS`、每组前 `EGRESS_PROBE=PASS`、
-   `--test-concurrency=1`；Node 固定 `~/lms-runtime/node-v22.23.5-linux-x64/bin/node`。
+- 你说旧 QA harness 在本题上只跑到 **2/4**，原因是它的合成写请求**缺少新要求的 `operationId`**——这是 **QA 自己的陈旧假设**，**不是候选缺陷**，不能据此判失败，也**不能跳过**。
+- 你需要**更新自己的 scratch 合成请求**（加入合法 `operationId`），然后在本 exact head 上**重跑**：
+  1. A201 的存储项：真 `SIGKILL`、损坏文件只读、锁/陈旧锁、写前快照与 10 份上限、`导出全部数据`、日志隐私；
+  2. 你标为 **PARTIAL 的“多文件中断后只读 + 手动恢复”子项**——本 head 上必须独立重证；证明不了就如实写 `NOT_RUN`/`PARTIAL`。
+- 其余已 PASS 的部分（601/601、Chromium E2E、A202 tuple/schema/哈希、对话框 `operationId`）可以引用你 seq60 的证据，**不必重跑**，但要在新报告里明确标注“沿用 seq60”。
+
+## 前置（硬性）
+
+1. **首次且唯一** `git ls-remote <repo> refs/pull/23/head`，`exit 0` 且**必须等于** `18ac91db…`；不符或失败 → STOP，不得重试后宣称通过。
+2. 本地同名分支 `exec/R1-local` 在该 SHA，工作区干净。
+3. 全部在 **DESKTOP-M70S9LP** WSL 的 `run-offline.sh` 内：`PREFLIGHT=PASS`、每组前 `EGRESS_PROBE=PASS`、
+   `--test-concurrency=1`；Node `~/lms-runtime/node-v22.23.5-linux-x64/bin/node`。
 4. **只用临时文件夹与合成数据**；**绝不读取 `E:\learning\lms-data`**。
-5. 浏览器：使用用户已安装的 **Chromium `~/.cache/ms-playwright/chromium_headless_shell-1255`**，
-   在 `run-offline.sh` 内驱动；**只访问 loopback**。
+5. 浏览器用 `~/.cache/ms-playwright/chromium_headless_shell-1255`，**只访问 loopback**。
 
-### 必须独立验证
+## 必须交付（四组）
 
-**A. A201 第 1–8 项**（与上一轮同口径）：
-1. 重启后数据/修订号/重要标记/阅读状态/笔记一致；
-2. 单文件原子写 + **真 `kill -9`**：残留临时文件被忽略并报告、实体不得半写；撕裂文件 → **只读启动 + 明确提示**；
-3. 锁（第二实例被拒 `已有一个实例在运行`、陈旧锁先问）、只读模式、写前快照 **10 份**上限、`导出全部数据` 自洽；
-4. 日志隐私（用带独特标记的合成数据做**反向断言**）；
-5. R1 API 与 WP-03/04 契约**语义等价**；
-6. Q4-12 pin 规则（仅一个授权值变化，改其它任意行必须失败）；
-7. 中英措辞与**详情页语言切换**；
-8. **QA 自写 ≥3 个 mutant**（原子写退化、撕裂静默修复、锁失效、日志泄漏、pin 放宽等），预期断言击杀。
+- **A（A201 1–8）**：存储与崩溃安全、锁、只读、备份、导出、日志隐私、契约等价、Q4-12 pin 规则、中英措辞；
+- **B（A202 缺陷回归）**：`wrongLibrary` → 403 且零写入；缺 `operationId`/未知字段 → 400 且零写入；
+  均附**数据目录字节哈希不变**的证据（可沿用 seq60，但要在新报告里点名）；
+- **C（对话框 `operationId`）**：合法 id、**重试复用同一 id**、数据变化换新、成功清除、只含允许字段；
+- **D（真实浏览器 E2E）**：建项目 → 加文献 → 编辑 → 标重要 → 写笔记 → 重启保留 → 详情页中英切换。
 
-**B. A202 两项缺陷复现**（必须确认已修）：
-- `wrongLibrary` 元组 → **403 且零写入**（与 WP-03 一致）；
-- 缺 `operationId` / 未知字段 → **400 且零写入**；
-- 每项都要有**数据目录字节哈希不变**的证据。
+## 交付
 
-**C. 对话框 `operationId` 与重试**（独立检查，不看 Execution 结论）：
-- 创建/编辑请求体带合法 `operationId`；
-- **同一次提交内的重试复用同一个 id**；数据变化后换新 id；成功后清除；
-- 请求体只含允许字段（能通过封闭 schema）。
-
-**D. 真实浏览器端到端**（新增项）：
-- 建项目 → 加文献 → 编辑 → 标重要 → 写笔记 → **重启**（确认全部保留）→ 详情页**中英切换**；
-- 记录截图/DOM 断言等证据；若浏览器起不来 → `ENVIRONMENT_BLOCKED` / STOP，**不得**虚报 PASS。
-
-### 交付
-
-- 在 PR **#23** 发逐项 G3（exact SHA、A/B/C/D 四组证据、各套件计数、mutant、审计、限制）。
-- 写 `docs/bus/QA_TO_DESIGN.md` 下一 seq（**60**，或 latest+1），
-  header `re=MANAGEMENT_TO_EXECUTION.md@147`，含 verdict、P0/P1/P2、`NOT_RUN`，**STOP**。
-- 只提交该文件到 **main**，**整篇覆写**；提交信息 `bus(qa): seq 60`；绝不 force push。
+- 在 PR **#23** 发逐项 G3（exact SHA、四组证据、套件计数、mutant、审计、限制、沿用项标注）。
+- 写 `docs/bus/QA_TO_DESIGN.md` 下一 seq（**61**，或 latest+1），header `re=MANAGEMENT_TO_EXECUTION.md@148`，
+  含 verdict、P0/P1/P2、`NOT_RUN`/`PARTIAL`，**STOP**；只提交该文件到 **main**，**整篇覆写**，
+  提交信息 `bus(qa): seq 61`；绝不 force push。**提交被拒时先 pull --rebase 再重试，不要让回执滞留在本地。**
 
 ## 边界
 
-- G3 只读：不改候选、不新增提交到 PR #23、**不把 draft 转 ready**、不 merge。
-- **不碰真实数据文件夹**；G6/G7 未授权；UX-R7、导入、同步、部署未授权。
-- 多文件非事务属**已接受限制**（DEC-130），照实记录、**不据此判失败**；但“中断后只读 + 手动恢复”若缺失 → 记缺陷。
-- P3b、P4–P6、P-IMP、R2 未授权；A70/A71 暂停；PR #2/#4 不动；PR #9 保持 OPEN。
-- 若发现 P0/P1：如实报告并 STOP，不自行修复。
+- G3 只读：不改候选、不新增提交到 PR #23、不转 ready、不 merge。
+- 多文件非事务属**已接受限制**（DEC-130），不据此判失败；但“中断后只读 + 手动恢复”若缺失 → 记缺陷。
+- 不碰真实数据夹；G6/G7、UX-R7、导入、同步、部署未授权；PR #2/#4/#9 不动。
+
+按 A205：本轮做完，最后一行 DONE/STOP/IDLE；禁止只汇报状态。
