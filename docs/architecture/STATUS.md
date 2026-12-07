@@ -1,5 +1,7 @@
 # D007 — Architecture and Deployment Governance (D007-A33 / D007-A38 G4 partial)
 
+**D007-A209 P-IMP APPROVED — 2026-12-07:** [A209](D007_A209_P_IMP_APPROVED.md): user approved P-IMP D1–D13 (DEC-141=A); Board154 dispatch, executed when windows resume 2026-12-08.
+
 **D007-A208 P-IMP G1 DRAFT — 2026-12-07:** [A208](D007_A208_P_IMP_G1_DRAFT.md): web import page with preview/per-field conflicts (DEC-139=A), JCAS quotes/extra fields stored + read-only panel (DEC-140=A), UX-CLICK; draft awaiting user approval; other windows paused tonight.
 
 **D007-A207 R1 G5 CLOSED — 2026-12-07:** [A207](D007_A207_R1_G5_CLOSED_GOLIVE.md): M23 `1745e8d` (22 paths same blobs; QA63 601/601); go-live by user on `E:\learning\lms-data` from `~/lms-app` (DEC-137=A); next slice P-IMP spec (DEC-138=A). Board153.

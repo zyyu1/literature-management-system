@@ -465,6 +465,7 @@ Canonical risk sources: [POST_G4_RISK_REGISTER](POC-001/POST_G4_RISK_REGISTER.md
 | 2026-12-07 | user request · [A205](../governance/D007_A205_WORKER_TURN_RULES.md) | Worker turn rules (anti-idle); start prompts updated. | **RULES ISSUED (Board151)** |
 | 2026-12-07 | `BUS\|QA@62\|PR23\|18ac91db31408f849e042f5927a38aa0968c76dc\|#7493798267` · [A206](../architecture/D007_A206_R1_G3_G4_G5_APPROVED.md) | R1 G3 PASS; UX-R7 Design walkthrough; G4 PASS_LOCAL; merge approved. | **G5 DISPATCHED (Board152)** |
 | 2026-12-07 | `BUS\|QA@63\|M23\|1745e8d6db64e5dbcff403c456f7405838bf24b1\|#7494656360` · [A207](../architecture/D007_A207_R1_G5_CLOSED_GOLIVE.md) | R1 G5 CLOSED; go-live by user; next P-IMP. | **CLOSED (Board153)** |
+| 2026-12-07 | user approval · [A208](../architecture/D007_A208_P_IMP_G1_DRAFT.md) / [A209](../architecture/D007_A209_P_IMP_APPROVED.md) | P-IMP G1 approved (DEC-139/140/141). | **DISPATCHED (Board154), resumes 12-08** |
 
 Append future Management entries **beneath** the current table and update linked §3–5 statuses after actual GitHub evidence verification. Keep full source comment link and SHA; never silently replace old receipt content with the latest status. If the table grows, preserve history in a separately linked archival file via a new approved governance decision, not by dropping rows.
 

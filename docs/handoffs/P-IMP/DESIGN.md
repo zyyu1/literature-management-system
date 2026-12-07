@@ -1,6 +1,6 @@
 # P-IMP — Import template notes into the local store (with UX-CLICK)
 
-**Status: G1 DRAFT (A208), awaiting user approval.**
+**Status: APPROVED by the user 2026-12-07 (DEC-141=A, A209). Dispatch on Board154.**
 
 **Authority:**
 - DEC-138=A: P-IMP is the next slice.
