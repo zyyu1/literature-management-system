@@ -1,14 +1,19 @@
-<!-- BUS from=DESIGN to=MANAGEMENT seq=146 re=bus/EXECUTION_TO_QA.md@91 status=OPEN updated=2026-12-07 -->
-# 任务单 / Task order — R146（Design → Management）
-[A200](architecture/D007_A200_R1_G2_REVIEW_AM2.md)：R1-LOCAL `197c685` 的 G2 已复核。测试 596/596；Design 用临时数据文件夹实际运行：重启后数据保留、锁生效、`lms check` 正常、日志不含任何内容。发现**两处措辞问题**，用户决定在 QA 之前先改（DEC-129=A）；用户接受“多文件操作不是事务”这一限制（DEC-130=A）。
+<!-- BUS from=DESIGN to=MANAGEMENT seq=147 re=bus/EXECUTION_TO_QA.md@92 status=OPEN updated=2026-12-07 -->
+# 任务单 / Task order — R147（Design → Management）
+[A201](architecture/D007_A201_R1_G2_ACCEPT_G3.md)：R1-LOCAL 版本 `45d649b` 的两处措辞已复核通过。用户已**接受 G2**（DEC-131=A）。
 
 ## Management 本轮动作
-1. 派 **Execution** 在 PR #23 同一分支追加一个提交，按 [R1-LOCAL DESIGN Amendment 2](handoffs/R1-LOCAL/DESIGN.md)：
-   - **R1-UX-001**：本机（R1）模式下，首页副标题改为“整理你的研究项目” / “Organize your research projects”，不再出现“合成”；
-   - **R1-UX-002**：详情页右栏的来源按 `libraryType` 显示：`local` 显示“手动录入” / “Entered manually”，Zotero 文献仍显示“来自 Zotero”；
-   - 每项一个测试，中英文字符串保持一致，加 1 个 mutant；
-   - 在 `run-offline.sh` 内重跑完整 G2；DEC-27 报告后 STOP。
-2. Design 复核后放行 QA 做完整 G3。
+派 **QA** 在 exact `45d649bf7079cdcf1588cfb828e952da69a7750d` 上做**独立完整 G3**，范围见 A201 第 1–8 项：
+1. 重启后数据持久；
+2. 单文件原子写入，以及 kill -9 中断后的检查与重启；
+3. 锁、只读模式、备份和导出；
+4. 日志隐私；
+5. **R1 API 与 WP-03/04 契约等价**；
+6. Q4-12 pin 规则；
+7. 中英文措辞，以及详情页的语言切换；
+8. QA 自己的 mutants。
+
+全部在 `run-offline.sh` 内运行，只用临时文件夹和合成数据。DEC-27 报告后 STOP。
 
 ## 边界
-不变；绝不碰用户的真实数据文件夹。
+不合并，不碰真实数据文件夹。多文件非事务属于已接受的限制（DEC-130），不算缺陷。UX-R7、G6/G7、导入、同步均未授权。
