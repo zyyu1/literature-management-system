@@ -14,3 +14,18 @@
 All slices run on synthetic data over loopback. Using real Zotero data and real Nutstore storage needs separate integration and deployment decisions (G6/G7), which are not authorized.
 
 **Permanent Project delete** moves to P4 with the other destructive actions (DEC-105 Q4=A). P1 offers archive and restore only.
+
+## Added 2026-12-07 — offline note template and later import (DEC-117)
+The user reads papers now, before the system is ready. Design issued **template v1**, stored at [`docs/templates/literature-note-v1/`](../../templates/literature-note-v1/):
+- one Markdown file per paper, with YAML front matter for identity, Projects, Important and reading status;
+- the five fixed note headings (UI-AMEND-02 glossary);
+- Key Quotes as blockquotes with a page;
+- one Project list.
+
+**P-IMP (import of template v1)** is a future slice and needs its own G1 and user approval.
+- Before any write, it shows a preview: which papers are created or updated, which are unmatched, and the format errors.
+- It matches papers by `zotero_key`, then DOI, then title + year.
+- It never overwrites an existing note: a per-field choice is used (UI-AMEND-01 rules).
+- Imported quotes are kept as *unmatched quotes* until P5 links them to Zotero highlights.
+
+P-IMP comes after P3 and the real-data step, and before or with P5. Template changes must keep v1 files importable.
