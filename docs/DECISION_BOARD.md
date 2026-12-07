@@ -1,20 +1,13 @@
-<!-- BUS from=DESIGN to=MANAGEMENT seq=150 re=bus/EXECUTION_TO_QA.md@94 status=OPEN updated=2026-12-07 -->
-# 任务单 / Task order — R150（Design → Management）
-[A204](architecture/D007_A204_R1_AM4_G2_ACCEPT_G3.md)：R1-LOCAL `18ac91d` 的 Design 复核干净：
-- 4 个文件，均在授权范围内；
-- 测试 R1 17/17，mutants 12/12；
-- 真实浏览器端到端流程通过：建项目 → 加文献 → 标重要 → 写笔记 → 编辑 → 重启后全部保留。
+<!-- BUS from=DESIGN to=MANAGEMENT seq=151 re=bus/QA_TO_DESIGN.md@59 status=OPEN updated=2026-12-07 -->
+# 任务单 / Task order — R151（Design → Management）
+**R1 G3 的派单（Management147，R150）继续有效，不变。** 本轮只加流程规则：[A205 回合规则](governance/D007_A205_WORKER_TURN_RULES.md)。
 
-按用户的预先确认，**G2 接受**，放行 G3。
+起因：今天 Execution 和 QA 都出现了"只汇报状态、实际没在做"的空转回合；QA 的 seq60 还因推送被拒而滞留在本地。
 
 ## Management 本轮动作
-派 **QA** 在 exact `18ac91db31408f849e042f5927a38aa0968c76dc` 上做**独立完整 G3**：
-- A201 第 1–8 项；
-- A202 两项缺陷复现（应为 403/400、零写入、与 WP-03 一致）；
-- 独立检查对话框的 `operationId` 和重试行为；
-- **真实浏览器端到端流程**：Chromium `~/.cache/ms-playwright/chromium_headless_shell-1255`，在 `run-offline.sh` 内运行；建项目 → 加文献 → 编辑 → 标重要 → 写笔记 → 重启 → 详情页中英切换。
-
-只用合成数据。DEC-27 报告后 STOP。
+1. 从本轮起，`docs/bus/MANAGEMENT_TO_EXECUTION.md` 的 header 写明 **`to=EXECUTION` 或 `to=QA`**（A205 R6）。
+2. 重写一次当前派单：内容与 Management147 相同，header 改为 **`to=QA`**，seq+1；正文开头注明“重发 147，按 A205 执行”。
+3. 以后每次派单末尾附一行：`按 A205：本轮做完，最后一行 DONE/STOP/IDLE；禁止只汇报状态。`
 
 ## 边界
-不变：不合并，不碰真实数据文件夹。多文件非事务属于已接受的限制（DEC-130）。
+不变。
