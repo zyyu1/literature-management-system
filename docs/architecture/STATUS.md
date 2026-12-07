@@ -1,5 +1,7 @@
 # D007 — Architecture and Deployment Governance (D007-A33 / D007-A38 G4 partial)
 
+**D007-A187 UI-5 G4 + G5 — 2026-12-07:** [A187](D007_A187_UI_5_UX_R5_G4_G5.md): Execution86 UX-R5 blocked (sudo for libnspr4); user accepted Design's walkthrough (DEC-116=A) → UX-R5 PASS, UI-5 G4 PASS_LOCAL at `2f3520d`; merge #21 + regression (17 non-bus paths, counted).
+
 **D007-A186 UX-R5 DELEGATED — 2026-12-06:** [A186](D007_A186_UI_5_UX_R5_DELEGATED.md): user delegated UX-R5 to Execution (DEC-115) with loopback browser + headless Chromium permissions; Design repeats the checklist before G4.
 
 **D007-A185 UI-5 G3 ACCEPTED — 2026-12-06:** [A185](D007_A185_UI_5_G3_ACCEPTED.md): QA54 570/570, QA 7/7, mutants 8/8+8/8+3/3, 0 issues. UX-R5 by the user next.
