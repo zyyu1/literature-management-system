@@ -1,0 +1,47 @@
+import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
+import {readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {fileURLToPath} from 'node:url';
+import {assertPlatformEgressPrecondition} from '../../wp-01-synthetic-auth-api/support/platform-precondition.mjs';
+assertPlatformEgressPrecondition();
+const root=new URL('../../../',import.meta.url);const cwd=fileURLToPath(root);
+const git=(...args)=>execFileSync('git',args,{cwd,encoding:'utf8'}).trim();
+const base='2007dfa7639936dcb32229b89ffdebf8202334e1';
+const q4='packages/wp-04-research-notes-r1/test/q4-12-upstream-regression.test.mjs';
+const seams=['packages/wp-03-guarded-r1-writes/src/server.mjs','packages/wp-04-research-notes-r1/src/server.mjs'];
+const ui=['src/gateway.mjs','web/index.html','web/literature.html','web/note.html','web/styles.css','web/local-ui.mjs','web/local-strings.mjs'].map(p=>'packages/ui-04-projects-home/'+p);
+const allowed=(p)=>p.startsWith('packages/r1-local-store/')||seams.includes(p)||p===q4||ui.includes(p);
+const tree=(ref)=>new Map(git('ls-tree','-rz',ref).split('\0').filter(Boolean).map(row=>{const tab=row.indexOf('\t');return [row.slice(tab+1),row.slice(0,tab)];}));
+function audit(before,after){
+ for(const [p,record]of before){if(!after.has(p))return 'MISSING';if(!allowed(p)&&record!==after.get(p))return 'PROTECTED';if(record.split(' ')[0]!==after.get(p).split(' ')[0])return 'MODE';}
+ for(const [p,record]of after)if(!before.has(p)&&(!allowed(p)||!record.startsWith((p.endsWith('/bin/lms')?'100755':'100644')+' blob ')))return 'ADDED';
+ return null;
+}
+function q4Audit(before,after,head){
+ let expected=before;
+ for(const p of seams.filter(p=>p.includes('wp-03'))){
+  const previous=git('rev-parse',base+':'+p);const next=head.get(p).split(' ').at(-1);
+  const line="  '"+p+"': '"+previous+"',";
+  assert.equal(expected.split(line).length,2);
+  expected=expected.replace(line,"  '"+p+"': '"+next+"',");
+ }
+ return after===expected;
+}
+assert.equal(git('branch','--show-current'),'exec/R1-local');assert.equal(git('status','--porcelain=v1','-uall'),'');
+git('merge-base','--is-ancestor','8ce67aa720bd1b9723c5e82b436f00231c8bf6d3','HEAD');git('merge-base','--is-ancestor',base,'HEAD');
+const before=tree(base);const after=tree('HEAD');assert.equal(audit(before,after),null);
+for(const commit of git('rev-list','--reverse',base+'..HEAD').split('\n').filter(Boolean))assert.equal(audit(tree(commit+'^'),tree(commit)),null);
+for(const [p,record]of after){const bytes=readFileSync(new URL(p,root));assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),record.split(' ').at(-1),p);}
+for(const p of seams){
+ const name=p.includes('wp-03')?'createGuardedR1Server':'createResearchNoteServer';
+ const addition='  if (options.localAdapter !== undefined) return options.localAdapter();\n';
+ const source=git('show','HEAD:'+p)+'\n';const original=git('show',base+':'+p)+'\n';
+ assert.ok(source.includes('function '+name));assert.equal(source.split(addition).length,2);assert.equal(source.replace(addition,''),original,p+' default byte reconstruction');
+}
+const originalQ4=git('show',base+':'+q4);const headQ4=git('show','HEAD:'+q4);
+assert.equal(q4Audit(originalQ4,headQ4,after),true);
+assert.equal(q4Audit(originalQ4,headQ4.replace('const EXPECTED_WP01_TESTS = 67;','const EXPECTED_WP01_TESTS = 66;'),after),false,'count-neutral non-pin negative');
+assert.equal(q4Audit(originalQ4,headQ4.replace('// Q4-12:', '// Q4-13:'),after),false,'comment-only non-pin negative');
+const negative=new Map(after);const protectedPath='packages/wp-03-guarded-r1-writes/src/model.mjs';negative.set(protectedPath,after.get(seams[0]));assert.equal(negative.size,after.size);assert.equal(audit(before,negative),'PROTECTED');
+console.log('R1_SCOPE=PASS q4Pins=1 actualHeadBlobs=1 defaultSeams=2 reconstructed=EXACT countNeutralNegatives=3');

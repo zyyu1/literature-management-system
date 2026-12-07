@@ -1,0 +1,158 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import {spawnSync} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
+import {openStore,inspectData,atomicWrite} from '../src/store.mjs';
+import {startLocal} from '../src/start.mjs';
+import {localStrings} from '../../ui-04-projects-home/web/local-strings.mjs';
+import {assertPlatformEgressPrecondition} from '../../wp-01-synthetic-auth-api/support/platform-precondition.mjs';
+assertPlatformEgressPrecondition();
+const root=fileURLToPath(new URL('../',import.meta.url));
+const temp=(t)=>{const dir=fs.mkdtempSync(path.join(os.tmpdir(),'r1-test-'));t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));return dir;};
+const project={id:'project_test',name:'Synthetic Private Title',description:'Synthetic',archived:false,createdAt:'2030-01-01',updatedAt:'2030-01-01',associations:{}};
+
+test('R1-01 revisions persist across process restart and stale writes fail',async(t)=>{
+ const dir=temp(t);let store=openStore(dir);const saved=store.commit('projects',project,null);store.close();
+ const script="import {openStore} from "+JSON.stringify(new URL('../src/store.mjs',import.meta.url).href)+"; const s=openStore("+JSON.stringify(dir)+"); console.log(s.get('projects','project_test').revision);s.close();";
+ const child=spawnSync(process.execPath,['--input-type=module','-e',script],{encoding:'utf8'});
+ assert.equal(child.status,0,child.stderr);assert.equal(child.stdout.trim(),saved.revision);
+ store=openStore(dir);try{assert.throws(()=>store.commit('projects',project,'wrong'),/STALE_REVISION/);}finally{store.close();}
+});
+test('R1-02 atomic failure steps retain complete files and corruption is readonly',async(t)=>{
+ const dir=temp(t);const file=path.join(dir,'record.json');fs.writeFileSync(file,'{"old":true}\n');
+ let calls=0;const original=fs.fsyncSync;fs.fsyncSync=(...args)=>{calls++;return original(...args);};
+ try{atomicWrite(file,{next:true},(stage)=>{if(['write','fsync'].includes(stage))assert.equal(JSON.parse(fs.readFileSync(file)).old,true,'destination unchanged before rename');});}finally{fs.fsyncSync=original;}
+ assert.ok(calls>=2);
+ for(const stage of ['write','fsync','rename','directory-fsync']){
+  fs.writeFileSync(file,'{"old":true}\n');
+  assert.throws(()=>atomicWrite(file,{next:true},(point)=>{if(point===stage)throw new Error('simulated kill');}));
+  const value=JSON.parse(fs.readFileSync(file));assert.ok(value.old||value.next);
+ }
+ const data=path.join(dir,'data');let s=openStore(data);s.commit('projects',project,null);s.close();
+ fs.writeFileSync(path.join(data,'projects','broken.json'),'{torn');
+ fs.writeFileSync(path.join(data,'projects','.left.tmp'),'garbage');
+ s=openStore(data);try{assert.equal(s.readOnly,true);assert.ok(s.issues.length);assert.equal(s.ignored.length,1);assert.throws(()=>s.commit('projects',project,null),/READ_ONLY/);}finally{s.close();}
+ assert.equal(fs.readFileSync(path.join(data,'projects','broken.json'),'utf8'),'{torn');
+});
+test('R1-03 exclusive lock and stale takeover require consent',async(t)=>{
+ const dir=temp(t);const s=openStore(dir);
+ assert.throws(()=>openStore(dir),/已有一个实例在运行/);s.close();
+ fs.writeFileSync(path.join(dir,'instance.lock'),JSON.stringify({pid:2147483647,startedAt:'2030-01-01',token:'stale'}));
+ assert.throws(()=>openStore(dir),/STALE_LOCK_CONSENT_REQUIRED/);
+ const second=openStore(dir,{takeover:()=>true});second.close();
+});
+test('R1-04 startup backup precedes mutations, rotation and export/check',async(t)=>{
+ const dir=temp(t);
+ let s=openStore(dir);s.commit('projects',project,null);s.close();
+ for(let i=0;i<11;i++){s=openStore(dir);s.close();}
+ const copies=fs.readdirSync(path.join(dir,'backups')).sort();assert.equal(copies.length,10);
+ s=openStore(dir);try{
+ const before=s.get('projects',project.id);s.commit('projects',{...before,name:'Changed'},before.revision);
+ const recent=fs.readdirSync(path.join(dir,'backups')).sort().at(-1);
+ assert.equal(JSON.parse(fs.readFileSync(path.join(dir,'backups',recent,'projects',project.id+'.json'))).name,project.name);
+ const file=s.export();const bundle=JSON.parse(fs.readFileSync(path.join(dir,'export',file)));assert.equal(Object.keys(bundle.projects).length,1);
+ }finally{s.close();}
+ const before=fs.readFileSync(path.join(dir,'manifest.json'),'utf8');const checked=inspectData(dir);
+ assert.deepEqual(checked.issues,[]);assert.equal(fs.readFileSync(path.join(dir,'manifest.json'),'utf8'),before);
+});
+test('R1-05 local paper create/edit duplicate warning and note survive restart',async(t)=>{
+ const dir=temp(t);let app=await startLocal(dir);
+ const request=async(method,route,body,headers={})=>{
+   const response=await fetch(app.origin+route,{method,headers:{Origin:app.origin,'Sec-Fetch-Site':'same-origin','Content-Type':'application/json',...headers},body:body&&JSON.stringify(body)});
+   return {status:response.status,body:await response.json()};
+ };
+ try{
+ const list=await request('GET','/api/v1/projects?state=all');assert.equal(list.body.projects.length,0);
+ const run=list.body.runId;
+ assert.equal((await request('POST','/api/v1/projects',{modelRunId:run,projectId:project.id,name:project.name,description:''},{'If-None-Match':'*'})).status,201);
+ const values={modelRunId:run,action:'CREATE_PAPER',title:'Synthetic Paper',authors:['Synthetic Author'],year:2025,doi:'10.0000/fake',publication:'Synthetic',url:''};
+ const create=await request('POST','/api/v1/projects/'+project.id+'/papers',values);assert.equal(create.status,201);
+ const key=create.body.resource.itemKey;assert.match(key,/^L[A-Z2-7]{7}$/);
+ const duplicate=await request('POST','/api/v1/projects/'+project.id+'/papers',values);assert.equal(duplicate.status,201);assert.equal(duplicate.body.duplicateWarning,true);
+ const edited=await request('PATCH','/api/v1/papers/local/local/'+key,{...values,action:'SET_PAPER_DETAILS',title:'Edited'},{'If-Match':'"'+create.body.resource.readingStatusRevision+'"'});
+ assert.equal(edited.status,200);
+ const fields=Object.fromEntries(['researchQuestion','argumentsAndContent','theoriesAndMethods','contributionsAndInnovations','limitations'].map(k=>[k,'Synthetic note']));
+ const note=await request('PUT','/api/v1/papers/local/local/'+key+'/research-note',{modelRunId:run,scope:'GLOBAL_PAPER',fields},{'If-None-Match':'*'});
+ assert.equal(note.status,201);await app.close();app=await startLocal(dir);
+ const after=await request('GET','/api/v1/papers/local/local/'+key+'/research-note');assert.deepEqual(after.body.fields,fields);assert.equal(after.body.revision,note.body.revision);
+ const papers=await request('GET','/api/v1/projects/'+project.id+'/papers');assert.equal(papers.body.papers.length,2);
+ const child=spawnSync(process.execPath,['--input-type=module','-e',"import {inspectData} from "+JSON.stringify(new URL('../src/store.mjs',import.meta.url).href)+";console.log(JSON.stringify(inspectData("+JSON.stringify(dir)+").data));"],{encoding:'utf8'});
+ assert.equal(child.status,0,child.stderr);const persisted=JSON.parse(child.stdout);assert.equal(persisted.papers[key].title,'Edited');assert.deepEqual(persisted.notes[key].fields,fields);assert.equal(Object.keys(persisted.projects[project.id].associations).length,2);
+ }finally{await app.close();}
+});
+test('R1-06 repository refusal, private log and loopback binding',async(t)=>{
+ assert.throws(()=>openStore(path.join(root,'unwanted-data')),/DATA_DIR_IN_REPOSITORY/);
+ const dir=temp(t);const logs=[];const s=openStore(dir,{log:(value)=>logs.push(value)});
+ s.commit('projects',project,null);s.close();
+ assert.doesNotMatch(JSON.stringify(logs),/Synthetic|Private|Title/);
+ const app=await startLocal(dir);try{assert.match(app.origin,/^http:\/\/127\.0\.0\.1:/);}finally{await app.close();}
+});
+test('R1-07 UI locale and read-only indicators',async()=>{
+ const source=await fs.promises.readFile(new URL('../../ui-04-projects-home/web/local-ui.mjs',import.meta.url),'utf8');
+ assert.match(source,/CREATE_PAPER/);assert.match(source,/SET_PAPER_DETAILS/);assert.match(source,/info.readOnly/);
+ for(const key of ['local-form-title','local-banner','local-export','local-info','#note-metadata','clipboard','inputs','error.textContent','dialog.showModal'])assert.ok(source.includes(key),key);
+ for(const name of ['index.html','literature.html','note.html'])assert.match(fs.readFileSync(new URL('../../ui-04-projects-home/web/'+name,import.meta.url),'utf8'),/src="\/local-ui.mjs"/);
+ for(const language of Object.values(localStrings))for(const value of Object.values(language))assert.ok(typeof value==='string'&&value.length>0);
+ assert.deepEqual(Object.keys(localStrings.en),Object.keys(localStrings['zh-CN']));
+});
+
+test('R1-01 every write, CAS and project projections persist through API restart',async(t)=>{
+ const dir=temp(t);let app=await startLocal(dir);
+ const call=async(method,route,body,revision)=>{
+  const response=await fetch(app.origin+route,{method,headers:{Origin:app.origin,'Sec-Fetch-Site':'same-origin','Content-Type':'application/json',...(revision?{'If-Match':'"'+revision+'"'}:{'If-None-Match':'*'})},body:body&&JSON.stringify(body)});
+  return {code:response.status,body:await response.json()};
+ };
+ try{
+ let run=(await call('GET','/api/v1/projects')).body.runId;
+ let p=(await call('POST','/api/v1/projects',{modelRunId:run,projectId:project.id,name:project.name,description:''})).body.resource;
+ const created=await call('POST','/api/v1/projects/'+p.id+'/papers',{modelRunId:run,action:'CREATE_PAPER',title:'Synthetic all writes',authors:[],year:null,doi:'',url:'',publication:''});
+ const paper=created.body.resource;const route='/api/v1/papers/local/local/'+paper.itemKey;
+ assert.equal((await call('PATCH',route+'/reading-status',{modelRunId:run,scope:'GLOBAL_PAPER',action:'SET_READING_STATUS',value:'Read'},paper.readingStatusRevision)).code,200);
+ assert.equal((await call('PATCH','/api/v1/projects/'+p.id+'/papers/local/local/'+paper.itemKey+'/important',{modelRunId:run,scope:'PROJECT_ASSOCIATION',action:'SET_IMPORTANT',value:true},paper.importantRevision)).code,200);
+ p=(await call('GET','/api/v1/projects?state=all')).body.projects[0];
+ const details=await call('PATCH','/api/v1/projects/'+p.id,{modelRunId:run,action:'SET_DETAILS',name:'Updated synthetic',description:'Retained'},p.revision);assert.equal(details.code,200);
+ const archived=await call('PATCH','/api/v1/projects/'+p.id,{modelRunId:run,action:'ARCHIVE'},details.body.revision);assert.equal(archived.code,200);
+ await app.close();app=await startLocal(dir);
+ const list=(await call('GET','/api/v1/projects?state=all')).body;run=list.runId;p=list.projects[0];
+ assert.equal(p.archived,true);assert.equal(p.name,'Updated synthetic');assert.equal(p.description,'Retained');assert.equal(p.importantCount,1);assert.equal(p.statusCounts.read,1);assert.equal(p.revision,archived.body.revision);
+ const restore=await call('PATCH','/api/v1/projects/'+p.id,{modelRunId:run,action:'RESTORE'},p.revision);assert.equal(restore.code,200);
+ assert.equal((await call('PATCH','/api/v1/projects/'+p.id,{modelRunId:run,action:'ARCHIVE'},p.revision)).code,412);
+ await app.close();app=await startLocal(dir);
+ assert.equal((await call('GET','/api/v1/projects')).body.projects[0].archived,false);
+ }finally{await app.close();}
+});
+
+test('R1-05 rejects invalid metadata and unsafe protocols without creating a paper',async(t)=>{
+ const {validatePaper}=await import('../src/api.mjs');
+ const good={title:'Synthetic',authors:[],year:null,doi:'',publication:'',url:'https://example.invalid'};
+ assert.equal(validatePaper(good).url,good.url);
+ for(const change of [{title:''},{authors:'invalid'},{year:1.5},{year:0},{url:'javascript:alert(1)'},{url:'file:///tmp/test'},{url:'data:text/html,test'}])assert.throws(()=>validatePaper({...good,...change}));
+ const dir=temp(t);const app=await startLocal(dir);try{
+  const state=await fetch(app.origin+'/api/v1/projects').then(r=>r.json());
+  const result=await fetch(app.origin+'/api/v1/projects',{method:'POST',headers:{Origin:'https://other.invalid','Sec-Fetch-Site':'cross-site','Content-Type':'application/json'},body:JSON.stringify({modelRunId:state.runId})});assert.equal(result.status,403);
+  assert.equal(app.store.all('projects').length,0);
+ }finally{await app.close();}
+});
+
+test('R1-02 read-only banner/API and write failure never acknowledge saved data',async(t)=>{
+ const dir=temp(t);let app=await startLocal(dir);await app.close();
+ fs.writeFileSync(path.join(dir,'papers','broken.json'),'{torn');app=await startLocal(dir);
+ try{
+  const info=await fetch(app.origin+'/api/v1/local-info').then(r=>r.json());assert.equal(info.readOnly,true);assert.ok(info.reasons.includes('INVALID_PAPERS_FILE'));
+  const response=await fetch(app.origin+'/api/v1/local-export',{method:'POST',headers:{Origin:app.origin,'Sec-Fetch-Site':'same-origin','Content-Type':'application/json'},body:'{}'});assert.equal(response.status,503);
+ }finally{await app.close();}
+ const other=temp(t);let fail=false;const store=openStore(other,{step:(stage)=>{if(fail&&stage==='write')throw new Error('injected');}});fail=true;
+ try{assert.throws(()=>store.commit('projects',project,null));assert.equal(store.get('projects',project.id),null);assert.equal(store.readOnly,true);}finally{store.close();}
+});
+
+test('R1-04 CLI check is non-mutating and CLI export contains every entity kind',async(t)=>{
+ const dir=temp(t);const s=openStore(dir);s.commit('projects',project,null);s.close();
+ const snapshot=()=>JSON.stringify(fs.readdirSync(dir).sort().map(name=>[name,fs.statSync(path.join(dir,name)).mtimeMs]));
+ const before=snapshot();const cli=fileURLToPath(new URL('../bin/lms.mjs',import.meta.url));
+ const checked=spawnSync(process.execPath,[cli,'check','--data',dir],{encoding:'utf8'});assert.equal(checked.status,0,checked.stderr);assert.equal(snapshot(),before);
+ const exported=spawnSync(process.execPath,[cli,'export','--data',dir],{encoding:'utf8'});assert.equal(exported.status,0,exported.stderr);
+ const bundle=JSON.parse(fs.readFileSync(path.join(dir,'export',JSON.parse(exported.stdout).file)));assert.deepEqual(Object.keys(bundle).sort(),['manifest','notes','papers','projects','schemaVersion']);
+});

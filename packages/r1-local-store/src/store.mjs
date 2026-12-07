@@ -1,0 +1,161 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import {randomUUID} from 'node:crypto';
+import {execFileSync} from 'node:child_process';
+
+export class StoreError extends Error {
+  constructor(code) { super(code); this.code=code; }
+}
+export function stableJson(value) {
+  const sort=(item)=>Array.isArray(item)?item.map(sort):item&&typeof item==='object'?
+    Object.fromEntries(Object.keys(item).sort().map((key)=>[key,sort(item[key])])):item;
+  return JSON.stringify(sort(value),null,2)+'\n';
+}
+export function atomicWrite(file,value,step=()=>{}) {
+  const temp=path.join(path.dirname(file),'.'+path.basename(file)+'.'+randomUUID()+'.tmp');
+  const fd=fs.openSync(temp,'wx',0o600);
+  try { fs.writeFileSync(fd,stableJson(value));step('write');fs.fsyncSync(fd);step('fsync'); }
+  finally { fs.closeSync(fd); }
+  fs.renameSync(temp,file);step('rename');
+  let directory;
+  try { directory=fs.openSync(path.dirname(file),'r');fs.fsyncSync(directory); }
+  catch(error) { if(!['EINVAL','ENOTSUP','EISDIR','EPERM'].includes(error.code))throw error; }
+  finally { if(directory!==undefined)fs.closeSync(directory); }
+  step('directory-fsync');
+}
+const kinds=['projects','papers','notes'];
+const identifier=/^[A-Za-z0-9_-]{1,128}$/;
+function validRecord(kind,record){
+  if(kind==='projects')return typeof record.name==='string'&&record.name.trim()&&typeof record.description==='string'&&
+    typeof record.archived==='boolean'&&typeof record.createdAt==='string'&&typeof record.updatedAt==='string'&&
+    record.associations&&typeof record.associations==='object'&&!Array.isArray(record.associations)&&
+    Object.entries(record.associations).every(([key,a])=>identifier.test(key)&&a&&typeof a.important==='boolean'&&
+      typeof a.revision==='string'&&typeof a.addedAt==='string'&&(a.importantMarkedAt===null||typeof a.importantMarkedAt==='string'));
+  if(kind==='papers')return /^L[A-Z2-7]{7}$/.test(record.id)&&typeof record.title==='string'&&record.title.trim()&&
+    Array.isArray(record.authors)&&record.authors.every((name)=>typeof name==='string')&&
+    ['To Read','Reading','Read'].includes(record.readingStatus)&&['doi','url','publication'].every((key)=>typeof record[key]==='string')&&
+    (record.year===null||Number.isInteger(record.year)&&record.year>0&&record.year<10000);
+  const keys=['researchQuestion','argumentsAndContent','theoriesAndMethods','contributionsAndInnovations','limitations'];
+  return record.fields&&Object.keys(record.fields).length===5&&keys.every((key)=>typeof record.fields[key]==='string');
+}
+export function checkDataDir(input) {
+  const absolute=path.resolve(input);
+  let ancestor=absolute;
+  while(!fs.existsSync(ancestor))ancestor=path.dirname(ancestor);
+  const real=fs.realpathSync(ancestor);
+  const resolved=path.join(real,path.relative(ancestor,absolute));
+  try { execFileSync('git',['-C',real,'rev-parse','--show-toplevel'],{stdio:'ignore'});throw new StoreError('DATA_DIR_IN_REPOSITORY'); }
+  catch(error){if(error instanceof StoreError)throw error;if(error.status!==128)throw new StoreError('GIT_LOCATION_UNVERIFIED');}
+  return resolved;
+}
+function readObject(file) {
+  const stat=fs.lstatSync(file);
+  if(!stat.isFile()||stat.isSymbolicLink()||stat.size>10*1024*1024)throw new StoreError('INVALID_FILE');
+  return JSON.parse(fs.readFileSync(file,'utf8'));
+}
+export function inspectData(input) {
+  const directory=checkDataDir(input);
+  const issues=[];const ignored=[];
+  const data={projects:{},papers:{},notes:{}};
+  if(!fs.existsSync(directory))return {directory,data,issues:['MISSING_DATA_DIRECTORY'],ignored,manifest:null};
+  let manifest=null;
+  try { manifest=readObject(path.join(directory,'manifest.json'));if(manifest.schemaVersion!==1||
+    typeof manifest.createdAt!=='string'||!Number.isFinite(Date.parse(manifest.createdAt))||typeof manifest.appVersion!=='string')throw new Error(); }
+  catch {issues.push('INVALID_MANIFEST');}
+  for(const name of fs.readdirSync(directory))if(name.endsWith('.tmp'))ignored.push(name);
+  for(const kind of kinds) {
+    const folder=path.join(directory,kind);
+    if(!fs.existsSync(folder)){issues.push('MISSING_'+kind.toUpperCase());continue;}
+    if(!fs.lstatSync(folder).isDirectory()||fs.lstatSync(folder).isSymbolicLink()){issues.push('INVALID_'+kind.toUpperCase());continue;}
+    for(const name of fs.readdirSync(folder).sort()){
+      if(name.endsWith('.tmp')){ignored.push(kind+'/'+name);continue;}
+      try{
+        if(!name.endsWith('.json'))throw new Error();
+        const record=readObject(path.join(folder,name));
+        if(!identifier.test(record.id)||name!==record.id+'.json'||typeof record.revision!=='string'||!validRecord(kind,record))throw new Error();
+        data[kind][record.id]=record;
+      }catch{issues.push('INVALID_'+kind.toUpperCase()+'_FILE');}
+    }
+  }
+  for(const project of Object.values(data.projects))for(const key of Object.keys(project.associations)){
+    if(!data.papers[key])issues.push('MISSING_LINKED_PAPER');
+  }
+  for(const key of Object.keys(data.notes))if(!data.papers[key])issues.push('MISSING_NOTE_PAPER');
+  for(const key of Object.keys(data.papers))if(!Object.values(data.projects).some((project)=>project.associations[key]))issues.push('UNLINKED_PAPER_RECOVERY_REQUIRED');
+  return {directory,data,manifest,issues,ignored};
+}
+export function openStore(input,{takeover=()=>false,step=()=>{},log=()=>{}}={}) {
+  const directory=checkDataDir(input);
+  fs.mkdirSync(directory,{recursive:true});
+  const lock=path.join(directory,'instance.lock');
+  const token=randomUUID();
+  function acquire(){
+    try {const fd=fs.openSync(lock,'wx',0o600);try{fs.writeFileSync(fd,stableJson({pid:process.pid,startedAt:new Date().toISOString(),token}));fs.fsyncSync(fd);}finally{fs.closeSync(fd);}}
+    catch(error){
+      if(error.code!=='EEXIST')throw error;
+      let prior;
+      try{prior=readObject(lock);}catch{throw new StoreError('INVALID_LOCK');}
+      let live=true;
+      try{process.kill(prior.pid,0);}catch(error){if(error.code==='ESRCH')live=false;else throw new StoreError('LOCK_UNVERIFIED');}
+      if(live)throw new StoreError('已有一个实例在运行');
+      if(!takeover({pid:prior.pid,startedAt:prior.startedAt}))throw new StoreError('STALE_LOCK_CONSENT_REQUIRED');
+      fs.unlinkSync(lock);acquire();
+    }
+  }
+  acquire();
+  let owned=true;
+  const release=()=>{if(owned){if(readObject(lock).token!==token)throw new StoreError('LOCK_OWNERSHIP_CHANGED');fs.unlinkSync(lock);owned=false;}};
+  try{
+    const fresh=!fs.existsSync(path.join(directory,'manifest.json'))&&
+      fs.readdirSync(directory).every((name)=>name==='instance.lock');
+    let report=fresh?{directory,data:{projects:{},papers:{},notes:{}},manifest:null,issues:[],ignored:[]}:inspectData(directory);
+    for(const name of ['backups','export']){
+      const location=path.join(directory,name);
+      if(fs.existsSync(location)&&(!fs.lstatSync(location).isDirectory()||fs.lstatSync(location).isSymbolicLink()))throw new StoreError('INVALID_SUPPORT_DIRECTORY');
+      fs.mkdirSync(location,{recursive:true});
+    }
+    function backup(){
+      const stamp=new Date().toISOString().replaceAll(':','-')+'_'+randomUUID();
+      const target=path.join(directory,'backups',stamp);
+      fs.mkdirSync(target);
+      for(const name of fs.readdirSync(directory)){
+        if(['backups','instance.lock'].includes(name))continue;
+        fs.cpSync(path.join(directory,name),path.join(target,name),{recursive:true,dereference:false});
+      }
+      const copies=fs.readdirSync(path.join(directory,'backups')).sort();
+      for(const name of copies.slice(0,-10)){
+        const candidate=path.join(directory,'backups',name);
+        if(!/^\d{4}-\d{2}-\d{2}T/.test(name)||fs.lstatSync(candidate).isSymbolicLink())throw new StoreError('UNRECOGNIZED_BACKUP');
+        fs.rmSync(candidate,{recursive:true});
+      }
+      return stamp;
+    }
+    backup();
+    if(fresh){
+      for(const kind of kinds)fs.mkdirSync(path.join(directory,kind));
+      atomicWrite(path.join(directory,'manifest.json'),{schemaVersion:1,createdAt:new Date().toISOString(),appVersion:'R1-LOCAL-v1'},step);
+      report=inspectData(directory);
+    }
+    let readOnly=report.issues.length>0;
+    function commit(kind,record,expected) {
+      if(readOnly)throw new StoreError('READ_ONLY');
+      if(!kinds.includes(kind)||!identifier.test(record.id)||!validRecord(kind,record))throw new StoreError('INVALID_ENTITY');
+      const prior=report.data[kind][record.id];
+      if((prior?.revision??null)!==expected)throw new StoreError('STALE_REVISION');
+      const next={...structuredClone(record),revision:'rev_'+randomUUID().replaceAll('-','')};
+      try {atomicWrite(path.join(directory,kind,record.id+'.json'),next,step);}
+      catch(error){readOnly=true;report.issues.push('WRITE_FAILED');throw error;}
+      report.data[kind][next.id]=next;
+      log({id:next.id,count:Object.keys(report.data[kind]).length});
+      return structuredClone(next);
+    }
+    return {
+      directory,issues:report.issues,ignored:report.ignored,get readOnly(){return readOnly;},
+      all(kind){return structuredClone(Object.values(report.data[kind]));},
+      get(kind,id){return structuredClone(report.data[kind][id]??null);},
+      commit,backup,
+      export(){if(readOnly)throw new StoreError('READ_ONLY');const bundle={schemaVersion:1,manifest:report.manifest,...structuredClone(report.data)};const name='bundle_'+randomUUID()+'.json';atomicWrite(path.join(directory,'export',name),bundle,step);return name;},
+      close:release,
+    };
+  }catch(error){release();throw error;}
+}

@@ -39,6 +39,7 @@ const MAX_FIELD_BYTES = 16 * 1024;
 const MAX_TOTAL_FIELD_BYTES = 48 * 1024;
 
 export function createResearchNoteServer(options = {}) {
+  if (options.localAdapter !== undefined) return options.localAdapter();
   const {
     wp01Raw, wp02Raw, extraPapers, host = LOOPBACK_BIND, port = 0,
     requestBudget = LIMITS.maxRequestsPerRun,

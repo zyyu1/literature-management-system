@@ -19,6 +19,8 @@ const assets = new Map([
   ['/literature-model.mjs', ['../src/literature-model.mjs', 'text/javascript']],
   ['/note-editor.mjs', ['note-editor.mjs', 'text/javascript']],
   ['/note-strings.mjs', ['note-strings.mjs', 'text/javascript']],
+  ['/local-ui.mjs', ['local-ui.mjs', 'text/javascript']],
+  ['/local-strings.mjs', ['local-strings.mjs', 'text/javascript']],
   ['/note-model.mjs', ['../src/note-model.mjs', 'text/javascript']],
   ['/note-preview.mjs', ['../src/note-preview.mjs', 'text/javascript']],
 ]);
@@ -39,7 +41,16 @@ function parsedTarget(raw) {
   return url;
 }
 
-function apiRoute(method, url) {
+function apiRoute(method, url, localMode) {
+  if(localMode&&url.search===''){
+    if(method==='GET'&&url.pathname==='/api/v1/local-info')return url.pathname;
+    if(method==='POST'&&url.pathname==='/api/v1/local-export')return url.pathname;
+    if(method==='POST'&&PROJECT_PAPERS.test(url.pathname))return url.pathname;
+    if(method==='PATCH'&&/^\/api\/v1\/papers\/local\/local\/L[A-Z2-7]{7}$/.test(url.pathname))return url.pathname;
+    if(/^\/api\/v1\/papers\/local\/local\/L[A-Z2-7]{7}\/research-note(\/export)?$/.test(url.pathname)&&
+      (method==='GET'||(method==='PUT'&&!url.pathname.endsWith('/export'))))return url.pathname;
+    if(method==='PATCH'&&/^\/api\/v1\/(papers\/local\/local\/L[A-Z2-7]{7}\/reading-status|projects\/[A-Za-z0-9_-]+\/papers\/local\/local\/L[A-Z2-7]{7}\/important)$/.test(url.pathname))return url.pathname;
+  }
   if (url.pathname === '/api/v1/projects') {
     if (method === 'GET') {
       const keys = [...url.searchParams.keys()];
@@ -58,7 +69,7 @@ function apiRoute(method, url) {
   return null;
 }
 
-export async function createProjectsGateway({ projectServer, noteServer, appOrigin, host = '127.0.0.1', port = 0,
+export async function createProjectsGateway({ projectServer, noteServer, appOrigin, localMode=false, host = '127.0.0.1', port = 0,
   roots = { web: staticRoot } } = {}) {
   if (host !== '127.0.0.1') throw new Error('Gateway requires 127.0.0.1');
   const upstream = projectServer?.address?.();
@@ -78,7 +89,7 @@ export async function createProjectsGateway({ projectServer, noteServer, appOrig
   let authority;
 
   async function forward(method, path, body, requestHeaders) {
-    const isNote = NOTE.test(path);
+    const isNote = NOTE.test(path) || (localMode&&path.includes('/research-note'));
     if (isNote && !noteAddress) throw new Error('Note server unavailable');
     const secret = isNote ? noteServer.control.tokenFor('synthetic_session_owner_a') : credentials;
     const destination = isNote ? 'http://127.0.0.1:' + noteAddress.port : upstreamOrigin;
@@ -113,7 +124,7 @@ export async function createProjectsGateway({ projectServer, noteServer, appOrig
         (request.headers.origin !== origin || request.headers['sec-fetch-site'] !== 'same-origin')) {
       return send(403, { error: 'SAME_ORIGIN_REQUIRED' });
     }
-    const route = apiRoute(request.method, url);
+    const route = apiRoute(request.method, url, localMode);
     if (route) {
       if (NOTE.test(url.pathname)) template = '/api/v1/papers/{tuple}/research-note';
       else if (PROJECT_PAPERS.test(url.pathname)) template = '/api/v1/projects/{id}/papers';
@@ -130,7 +141,7 @@ export async function createProjectsGateway({ projectServer, noteServer, appOrig
       }
     }
     const projectPage = PROJECT_PAGE.test(url.pathname);
-    if (request.method === 'GET' && DETAIL.test(url.pathname) &&
+    if (request.method === 'GET' && (DETAIL.test(url.pathname)||(localMode&&/^\/papers\/local\/local\/L[A-Z2-7]{7}$/.test(url.pathname))) &&
         [...url.searchParams.keys()].every((key) => key === 'from') &&
         url.searchParams.getAll('from').length === 1 && /^[A-Za-z0-9_-]{1,128}$/.test(url.searchParams.get('from'))) {
       template = '/papers/{tuple}';

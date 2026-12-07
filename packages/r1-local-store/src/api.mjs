@@ -1,0 +1,141 @@
+import {randomBytes,randomUUID} from 'node:crypto';
+import {listenLoopback,readBytes} from '../../ui-02-sandbox/support/http-server.mjs';
+import {COOKIE_NAME} from '../../wp-01-synthetic-auth-api/src/policy.mjs';
+import {buildResearchNoteMarkdown} from '../../wp-04-research-notes-r1/src/export.mjs';
+import {NOTE_KEYS} from '../../wp-04-research-notes-r1/src/fixtures.mjs';
+import {parseStrictJson} from '../../wp-03-guarded-r1-writes/src/strict-json.mjs';
+import {isUtf8} from 'node:buffer';
+
+const id=()=>randomUUID().replaceAll('-','');
+const fail=(code,status=422)=>{throw Object.assign(new Error(code),{status,code});};
+const states=['To Read','Reading','Read'];
+export function validatePaper(input){
+ if(typeof input.title!=='string'||!input.title.trim()||input.title.length>2000)fail('TITLE_REQUIRED');
+ if(!Array.isArray(input.authors)||!input.authors.every((name)=>typeof name==='string'&&name.length<500))fail('INVALID_AUTHORS');
+ if(!(input.year===null||Number.isInteger(input.year)&&input.year>0&&input.year<10000))fail('INVALID_YEAR');
+ for(const key of ['doi','publication','url'])if(typeof input[key]!=='string'||input[key].length>4000)fail('INVALID_'+key.toUpperCase());
+ if(input.url){let url;try{url=new URL(input.url);}catch{fail('INVALID_URL');}if(!['http:','https:'].includes(url.protocol))fail('INVALID_URL');}
+ return {title:input.title.trim(),authors:input.authors,year:input.year,doi:input.doi,publication:input.publication,url:input.url};
+}
+export function localKey(){
+ const chars='ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+ return 'L'+[...randomBytes(7)].map((byte)=>chars[byte%32]).join('');
+}
+export async function createLocalApi(store){
+ const runId='run_'+id();const credentials={cookieValue:id(),csrfToken:id()};
+ const tuple=(paper)=>({libraryType:'local',libraryId:'local',itemKey:paper.id});
+ const projectView=(project)=>{
+  const linked=Object.keys(project.associations).map((key)=>store.get('papers',key)).filter(Boolean);
+  return {...project,paperCount:linked.length,importantCount:Object.values(project.associations).filter((a)=>a.important).length,
+    statusCounts:{toRead:linked.filter((p)=>p.readingStatus==='To Read').length,reading:linked.filter((p)=>p.readingStatus==='Reading').length,read:linked.filter((p)=>p.readingStatus==='Read').length}};
+ };
+ const paperRow=(paper,association)=>({...paper,...tuple(paper),creators:paper.authors,noteState:store.get('notes',paper.id)?'PRESENT':'EMPTY',
+  important:association.important,importantRevision:association.revision,readingStatusRevision:paper.revision,addedAt:association.addedAt,importantMarkedAt:association.importantMarkedAt});
+ const revision=(request,current)=>{if(request.headers['if-match']!=='"'+current.revision+'"')fail('STALE_REVISION',412);};
+ let origin;
+ const listener=await listenLoopback('127.0.0.1',0,async(request,response)=>{
+  const send=(status,body,type='application/json; charset=utf-8')=>{
+   const bytes=typeof body==='string'?body:JSON.stringify(body);
+   response.writeHead(status,{'Content-Type':type,'Cache-Control':'no-store'});response.end(bytes);
+  };
+  try{
+   if(request.headers.host!==new URL(origin).host)fail('HOST_REQUIRED',421);
+   if(request.headers.cookie!==COOKIE_NAME+'='+credentials.cookieValue)fail('NOT_AVAILABLE',403);
+   const url=new URL(request.url,origin);
+   const parts=url.pathname.split('/').filter(Boolean).slice(2);
+   const write=request.method!=='GET';
+   if(write&&(request.headers['x-csrf-token']!==credentials.csrfToken||request.headers['sec-fetch-site']!=='same-origin'))fail('NOT_AVAILABLE',403);
+   let body;
+   if(write){
+    if(store.readOnly)fail('READ_ONLY',503);
+    const raw=await readBytes(request,65536);if(raw===null)fail('BODY_TOO_LARGE',413);
+    try{if(!isUtf8(raw))throw new Error();body=parseStrictJson(raw.toString('utf8'));if(!body||Array.isArray(body)||typeof body!=='object')throw new Error();}catch{fail('INVALID_JSON',400);}
+    if(body.modelRunId!==runId)fail('STALE_MODEL_RUN',409);
+   }
+   const ack=(resource,status=200)=>send(status,{outcome:'CONFIRMED',durable:true,saved:true,runId,resource,revision:resource.revision,note:resource});
+   if(parts[0]==='local-info'&&request.method==='GET')return send(200,{local:true,path:store.directory,readOnly:store.readOnly,reasons:store.issues,ignoredTemporaryCount:store.ignored.length});
+   if(parts[0]==='local-export'&&request.method==='POST')return send(200,{file:store.export()});
+   if(parts[0]==='projects'&&parts.length===1){
+    if(request.method==='GET'){
+     const state=url.searchParams.get('state')??'active';
+     const projects=store.all('projects').filter((p)=>state==='all'||p.archived===(state==='archived')).map(projectView);
+     return send(200,{runId,projects,storage:'LOCAL_JSON'});
+    }
+    if(request.method==='POST'){
+     if(request.headers['if-none-match']!=='*'||store.get('projects',body.projectId))fail('EXISTS',412);
+     if(typeof body.projectId!=='string'||!/^project_[A-Za-z0-9_-]{1,120}$/.test(body.projectId)||typeof body.name!=='string'||!body.name.trim()||body.name.length>256||
+       body.description!==undefined&&(typeof body.description!=='string'||body.description.length>2000))fail('INVALID_PROJECT');
+     const now=new Date().toISOString();
+     return ack({kind:'project',...store.commit('projects',{id:body.projectId,name:body.name.trim(),description:body.description??'',archived:false,createdAt:now,updatedAt:now,associations:{}},null)},201);
+    }
+   }
+   if(parts[0]==='projects'){
+    const project=store.get('projects',parts[1]);if(!project)fail('NOT_AVAILABLE',403);
+    if(parts.length===2&&request.method==='PATCH'){
+     revision(request,project);
+     if(body.action==='SET_DETAILS'){
+      if(body.name!==undefined){if(typeof body.name!=='string'||!body.name.trim()||body.name.length>256)fail('INVALID_NAME');project.name=body.name.trim();}
+      if(body.description!==undefined){if(typeof body.description!=='string'||body.description.length>2000)fail('INVALID_DESCRIPTION');project.description=body.description;}
+     }
+     else if(body.action==='ARCHIVE')project.archived=true;else if(body.action==='RESTORE')project.archived=false;else fail('INVALID_ACTION');
+     project.updatedAt=new Date().toISOString();
+     return ack({kind:'project',...store.commit('projects',project,project.revision)});
+    }
+    if(parts[2]==='papers'&&parts.length===3&&request.method==='GET'){
+     return send(200,{runId,project:projectView(project),archived:project.archived,papers:Object.entries(project.associations).map(([key,a])=>{const p=store.get('papers',key);return p&&paperRow(p,a);}).filter(Boolean)});
+    }
+    if(parts[2]==='papers'&&parts.length===3&&request.method==='POST'){
+     if(project.archived)fail('PROJECT_ARCHIVED',409);
+     if(body.action!=='CREATE_PAPER')fail('INVALID_ACTION');
+     const values=validatePaper(body);const duplicate=store.all('papers').some((p)=>(values.doi&&p.doi.toLowerCase()===values.doi.toLowerCase())||(p.title===values.title&&p.year===values.year));
+     const paper=store.commit('papers',{id:localKey(),...values,readingStatus:'To Read',zoteroKey:null},null);
+     const now=new Date().toISOString();project.associations[paper.id]={important:false,addedAt:now,importantMarkedAt:null,revision:'rev_'+id()};project.updatedAt=now;
+     try{store.commit('projects',project,project.revision);}catch{fail('ASSOCIATION_WRITE_FAILED',503);}
+     return send(201,{outcome:'CONFIRMED',runId,resource:paperRow(paper,project.associations[paper.id]),duplicateWarning:duplicate});
+    }
+    if(parts[2]==='papers'&&parts[6]==='important'&&request.method==='PATCH'){
+     if(body.scope!=='PROJECT_ASSOCIATION'||body.action!=='SET_IMPORTANT')fail('INVALID_INTENT');
+     const key=parts[5];const association=project.associations[key];if(!association)fail('NOT_AVAILABLE',403);
+     revision(request,association);if(typeof body.value!=='boolean')fail('INVALID_VALUE');
+     if(project.archived)fail('PROJECT_ARCHIVED',409);
+     const now=new Date().toISOString();Object.assign(association,{important:body.value,importantMarkedAt:body.value?now:null,revision:'rev_'+id()});project.updatedAt=now;
+     store.commit('projects',project,project.revision);
+     return ack({kind:'association',projectId:project.id,paper:{libraryType:'local',libraryId:'local',itemKey:key},...association});
+    }
+   }
+   if(parts[0]==='papers'&&parts[1]==='local'&&parts[2]==='local'){
+    const paper=store.get('papers',parts[3]);if(!paper)fail('NOT_AVAILABLE',403);
+    if(parts[4]==='research-note'){
+     const note=store.get('notes',paper.id);
+     if(parts[5]==='export'&&request.method==='GET'){if(!note)fail('NO_SAVED_NOTE',409);return send(200,buildResearchNoteMarkdown({title:paper.title,creators:paper.authors,year:paper.year,doi:paper.doi,fields:note.fields}),'text/markdown; charset=utf-8');}
+     if(request.method==='GET')return send(200,{runId,exists:!!note,...(note&&{fields:note.fields,revision:note.revision})});
+     if(request.method==='PUT'){
+      if(body.scope!=='GLOBAL_PAPER')fail('INVALID_SCOPE');
+      if(note)revision(request,note);else if(request.headers['if-none-match']!=='*')fail('PRECONDITION_REQUIRED',428);
+      if(!body.fields||Object.keys(body.fields).length!==5||!NOTE_KEYS.every((key)=>typeof body.fields[key]==='string'))fail('INVALID_FIELDS');
+      if(NOTE_KEYS.some((key)=>Buffer.byteLength(body.fields[key])>16384)||Buffer.byteLength(NOTE_KEYS.map((key)=>body.fields[key]).join(''))>49152)fail('NOTE_TOO_LARGE');
+      const saved=store.commit('notes',{id:paper.id,fields:body.fields},note?.revision??null);
+      return ack(saved,note?200:201);
+     }
+    }
+    if(request.method==='PATCH'){
+     revision(request,paper);
+     if(parts[4]==='reading-status'){if(body.scope!=='GLOBAL_PAPER'||body.action!=='SET_READING_STATUS')fail('INVALID_INTENT');if(!states.includes(body.value))fail('INVALID_STATUS');paper.readingStatus=body.value;}
+     else if(parts.length===4&&body.action==='SET_PAPER_DETAILS')Object.assign(paper,validatePaper(body));
+     else fail('NO_ROUTE',404);
+     const updated=store.commit('papers',paper,paper.revision);
+     if(parts[4]==='reading-status')for(const project of store.all('projects')){
+       if(project.associations[paper.id]){
+         project.updatedAt=new Date(Math.max(Date.now(),Date.parse(project.updatedAt)+1)).toISOString();
+         store.commit('projects',project,project.revision);
+       }
+     }
+     return ack({kind:'paper',...updated,...tuple(updated),creators:updated.authors});
+    }
+   }
+   fail('NO_ROUTE',404);
+  }catch(error){send(error.status??(error.code==='STALE_REVISION'?412:503),{error:{code:error.code??'PERSISTENCE_FAILED'}});}
+ });
+ origin='http://127.0.0.1:'+listener.address.port;
+ return {address:()=>listener.address,close:listener.close,control:{tokenFor:()=>credentials},origin};
+}

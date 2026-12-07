@@ -98,3 +98,6 @@ summary::-webkit-details-marker { display: none; }
   .note-toolbar > .secondary-tool { display: none; }
   .note-more { display: block; }
 }
+.local-banner { grid-column: 1 / -1; margin-block: 0 1rem; overflow-wrap: anywhere; }
+.local-banner button { margin: .25rem; }
+#local-paper-authors { width: 100%; }

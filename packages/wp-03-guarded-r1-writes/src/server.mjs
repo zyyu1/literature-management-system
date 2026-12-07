@@ -33,6 +33,7 @@ const ALLOWED_REQUEST_HEADERS = ['content-type', 'x-csrf-token', 'if-match', 'if
 const ALLOWED_METHODS = ['GET', 'POST', 'PATCH', 'DELETE'];
 
 export function createGuardedR1Server(options = {}) {
+  if (options.localAdapter !== undefined) return options.localAdapter();
   const {
     wp01Raw, wp02Raw, ui04Raw, ui05Raw, host = LOOPBACK_BIND, port = 0,
     requestBudget = LIMITS.maxRequestsPerRun,
