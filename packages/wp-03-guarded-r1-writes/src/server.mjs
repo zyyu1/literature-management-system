@@ -34,7 +34,7 @@ const ALLOWED_METHODS = ['GET', 'POST', 'PATCH', 'DELETE'];
 
 export function createGuardedR1Server(options = {}) {
   const {
-    wp01Raw, wp02Raw, ui04Raw, host = LOOPBACK_BIND, port = 0,
+    wp01Raw, wp02Raw, ui04Raw, ui05Raw, host = LOOPBACK_BIND, port = 0,
     requestBudget = LIMITS.maxRequestsPerRun,
     responseBudgetBytes = LIMITS.maxResponseBodyBytes,
     requireFetchMetadata = true,
@@ -55,6 +55,7 @@ export function createGuardedR1Server(options = {}) {
   const { wp01, wp02, ui04, verified } = parseFrozenFixtures({ wp01Raw, wp02Raw, ui04Raw });
   const sessions = createStore(wp01);
   const model = createGuardedModel({ wp01Fixture: wp01, wp02Fixture: wp02, ui04Fixture: ui04,
+    ui05Raw,
     nowIso: sessions.control.nowIso });
   const origins = new Set([wp01.environment.frontendOrigin]);
 

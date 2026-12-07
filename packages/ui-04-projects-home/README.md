@@ -13,7 +13,13 @@ node scripts/dev-home.mjs
 
 The command prints one `http://127.0.0.1:<ephemeral>/` URL. The gateway reconstructs the synthetic
 session internally, accepts only exact loopback Host/Origin/Fetch Metadata, serves a strict CSP with
-`no-store`, and forwards only the allowlisted Project list/create/update routes.
+`no-store`, and forwards only the approved Project and Literature routes.
+
+Open a project to reach its literature at `/projects/{id}`. The app uses the synthetic UI-5 overlay
+`docs/handoffs/UI-5/fixtures/ui05.v1.json` (1,986 bytes, SHA-256
+`80504eb2ec4bd8a53173341d169599111f07582f861504a47dd8543694c81b35`).
+Search and reading status filters are shared by the two tabs. Each tab keeps its own sort.
+Star and status writes use the same guarded loopback server and are reflected after confirmation.
 
 ## Frozen synthetic overlay
 
@@ -30,7 +36,7 @@ audits. The scope audit runs only on a clean committed candidate.
 ```sh
 node --test --test-concurrency=1
 node scripts/mutation-check.mjs
-node scripts/verify-candidate-scope.mjs
+node scripts/verify-ui5-scope.mjs
 ```
 
 The page provides card/list views, NFC search, the three approved sorts, archived filtering,

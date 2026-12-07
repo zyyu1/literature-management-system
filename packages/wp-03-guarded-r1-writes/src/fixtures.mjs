@@ -13,6 +13,14 @@ export const WP02_FIXTURE_SCHEMA = 'WP02-SYNTHETIC-v1.0.0';
 export const UI04_FIXTURE_BYTES = 729;
 export const UI04_FIXTURE_SHA256 = '553bda7db28cc21f177085d272c940dbbf18c05285461cf4e134b445801b0484';
 export const UI04_FIXTURE_SCHEMA = 'UI04-SYNTHETIC-v1.0.0';
+export const UI05_FIXTURE_SHA256 = '80504eb2ec4bd8a53173341d169599111f07582f861504a47dd8543694c81b35';
+
+export function parseLiteratureOverlay(raw) {
+  guardedBytes('UI-5', raw, 1986, UI05_FIXTURE_SHA256);
+  const overlay = JSON.parse(raw.toString('utf8'));
+  if (overlay.schema !== 'UI05-SYNTHETIC-v1.0.0') throw new Error('UNSAFE_CONFIG: UI-5 overlay schema');
+  return overlay;
+}
 
 function guardedBytes(label, raw, size, sha) {
   if (!Buffer.isBuffer(raw)) {

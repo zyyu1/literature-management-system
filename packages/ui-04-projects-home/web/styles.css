@@ -53,3 +53,23 @@ dialog::backdrop { background: rgb(48 40 31 / 45%); }
   dialog { width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; border-radius: 0; }
 }
 @media (min-width: 43rem) { .project-grid.list .project { grid-template-columns: minmax(12rem, 1fr) 2fr 1fr auto; align-items: center; } }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
+.literature-tabs { display: flex; flex-wrap: wrap; gap: .5rem; margin-block: 0 1rem; }
+.count-pill { display: inline-block; border-radius: 1rem; background: #e7e3dd; padding-inline: .5em; }
+.literature-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.literature-table :is(td, th) { padding: .6rem; border-bottom: 1px solid #ded3c4; text-align: start; overflow-wrap: anywhere; }
+.literature-table th:first-child { width: 34%; }
+.literature-table td small, .literature-table th small { display: block; font-weight: normal; }
+.literature-table mark { background: #f3e5bf; color: inherit; }
+.paper-controls > button, .paper-controls > details { display: inline-block; margin-inline-end: .25rem; }
+.paper-controls button[aria-disabled="true"] { opacity: .65; }
+.literature-menu { display: grid; gap: .3rem; padding: .3rem; }
+.literature-menu button { text-align: start; }
+@media (width < 720px) {
+  .literature-table, .literature-table tbody { display: block; }
+  .literature-table thead { position: absolute; clip-path: inset(50%); overflow: hidden; width: 1px; height: 1px; }
+  .literature-table tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; border: 1px solid #ded3c4; padding: .4rem; margin-bottom: .6rem; border-radius: .6rem; }
+  .literature-table :is(td, th) { border: 0; grid-column: 1; padding: .28rem; }
+  .literature-table th:first-child { width: auto; }
+  .literature-table .paper-controls { grid-column: 2; grid-row: 1 / span 4; width: min(32vw, 8rem); }
+}
