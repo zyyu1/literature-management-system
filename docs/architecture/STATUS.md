@@ -1,5 +1,7 @@
 # D007 — Architecture and Deployment Governance (D007-A33 / D007-A38 G4 partial)
 
+**D007-A188 UI-5 G5 CLOSED — 2026-12-07:** [A188](D007_A188_UI_5_G5_CLOSED.md): M21 `e926f71` regression 570/570 (run by Execution window per user, disclosed); 17 paths/blobs verified; Design cross-run 27/103/91/13/12 → P2 complete. Next UI-6.
+
 **D007 template v1 — 2026-12-07:** offline literature-note template issued to the user ([docs/templates/literature-note-v1](../templates/literature-note-v1/)); future import slice P-IMP added to BUILD_PLAN (DEC-117).
 
 **D007-A187 UI-5 G4 + G5 — 2026-12-07:** [A187](D007_A187_UI_5_UX_R5_G4_G5.md): Execution86 UX-R5 blocked (sudo for libnspr4); user accepted Design's walkthrough (DEC-116=A) → UX-R5 PASS, UI-5 G4 PASS_LOCAL at `2f3520d`; merge #21 + regression (17 non-bus paths, counted).

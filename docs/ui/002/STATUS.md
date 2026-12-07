@@ -15,6 +15,7 @@
 - **Build plan (2026-12-06, DEC-104/105, A172):** [BUILD_PLAN.md](BUILD_PLAN.md) — P1 Projects Home → P2 Literature List → P3 Detail + Notes → P4 batches/destructive → P5/P6 Zotero. UI-4 (P1) spec DRAFT; not authorized until approved.
 - **UI-4 P1 Projects Home AUTHORIZED (2026-12-06, DEC-106, A173):** only that slice and its WP-03-R1b backend additions. The rest of Module 002 stays NOT AUTHORIZED.
 - **UI-4 P1 complete on main (M20 `a7380a5`, A182).** **UI-5 P2 Project Literature List AUTHORIZED (2026-12-06, DEC-112, A182):** only that slice and WP-03-R1c. P3–P6 stay NOT AUTHORIZED.
+- **UI-5 P2 complete on main (M21 `e926f71`, A188).**
 
 ## Design decisions
 

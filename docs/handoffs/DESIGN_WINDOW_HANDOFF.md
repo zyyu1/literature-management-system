@@ -445,6 +445,7 @@ Canonical risk sources: [POST_G4_RISK_REGISTER](POC-001/POST_G4_RISK_REGISTER.md
 | 2026-12-06 | `BUS\|QA@54\|PR21\|2f3520d\|#7463428978` · [A185](../architecture/D007_A185_UI_5_G3_ACCEPTED.md) | UI-5 G3 PASS 570/570, QA 7/7. | **G3 ACCEPTED → UX-R5 (user)** |
 | 2026-12-06 | `USER_DIRECT\|DEC-115` · [A186](../architecture/D007_A186_UI_5_UX_R5_DELEGATED.md) | UX-R5 delegated to Execution with browser permissions; Design re-check before G4. | **UX-R5 DISPATCHED to Execution (Board136)** |
 | 2026-12-07 | `BUS\|EXEC@86\|PR21\|2f3520d\|#7463832226` + `USER_DIRECT\|DEC-116` · [A187](../architecture/D007_A187_UI_5_UX_R5_G4_G5.md) | UX-R5 via Design walkthrough (user-accepted) PASS; G4 PASS_LOCAL; merge #21. | **G5 DISPATCHED (Board137)** |
+| 2026-12-07 | `BUS\|QA@55\|PR21\|e926f71\|#7482197396` · [A188](../architecture/D007_A188_UI_5_G5_CLOSED.md) | M21 regression 570/570; Design cross-run. | **UI-5 G5 CLOSED** |
 
 Append future Management entries **beneath** the current table and update linked §3–5 statuses after actual GitHub evidence verification. Keep full source comment link and SHA; never silently replace old receipt content with the latest status. If the table grows, preserve history in a separately linked archival file via a new approved governance decision, not by dropping rows.
 
