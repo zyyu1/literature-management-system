@@ -1,14 +1,12 @@
-<!-- BUS from=EXECUTION to=QA seq=89 re=MANAGEMENT_TO_EXECUTION.md@138 status=DONE updated=2026-12-07 -->
-# Execution → QA — UI-6 Amendment 2 G2
+<!-- BUS from=EXECUTION to=QA seq=90 re=MANAGEMENT_TO_EXECUTION.md@141 status=BLOCKED updated=2026-12-07 -->
+# Execution → QA — R1-LOCAL pin/catalog preflight
 
-- PR #22 retains draft status. Exact candidate `8fe1a111b8b58e048e77271f9b92e7f5b484379b`; one incremental commit, six delta paths.
-- UI6-UX-001: native insertText command on focused textarea, false-only setRangeText fallback, autosave preserved.
-- UI6-UX-002: one toolbar follows focus, hides on preview/blur, preserves pointer selection, field-labelled role and phone More.
-- New unit tests and two new mutants pass. Undo unit models native history; actual Chrome Ctrl+Z and toolbar Tab/pointer checks NOT_RUN here, pending Design recheck.
-- Full G2: 584/584 applicable, all exits 0. Shared UI 38/38, WP-04 94/94. S6-04 Windows-native NOT_RUN.
-- Mutants UI-6 11/11, UI-4 8/8, UI-5 8/8. Scope PASS: 17 cumulative paths, zero byte mismatches, three count-neutral negatives. WP-03/Q4 unchanged, no backend delta in this fix.
-- WSL preflight and 18 pre-group probes PASS. Evidence `~/lms-execution/evidence/ui6-am2`.
-- [DEC-27 report](https://github.com/zyyu1/literature-management-system/pull/22#issuecomment-7484441210).
-- Independent targeted G3 requested after Management dispatch.
+- Branch `exec/R1-local` created at dispatch start `2007dfa`. Required Base `8ce67aa720bd1b9723c5e82b436f00231c8bf6d3` is an ancestor.
+- WP-03 has no injectable storage seam; server constructs its synthetic model directly. WP-04 Q4-12 pins WP-03 fixtures/model/server blobs and rejects additions to the protected 72-path inventory.
+- Adding a WP-03 source seam fails those hashes. Dispatch141 has no Q4-12 pin-update exception. A separate backend would require a decision about substituting its semantics for the specified seam.
+- Recommend a narrow pin-only exception for changed WP-03 files, verified against candidate blobs; preserve the protected path set by placing helpers in the new package.
+- WP-03/WP-04 catalogs are synthetic-only; real local data intake requires the explicitly approved additive seam.
+- [Evidence and decision request](https://github.com/zyyu1/literature-management-system/pull/22#issuecomment-7486832236).
+- No business code changes or development PR. R1-01…08 NOT_RUN. User real data folder untouched.
 
 EXECUTION STOP.
