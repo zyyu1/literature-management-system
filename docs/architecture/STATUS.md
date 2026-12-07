@@ -1,5 +1,7 @@
 # D007 — Architecture and Deployment Governance (D007-A33 / D007-A38 G4 partial)
 
+**D007-A190 UI-6 AMENDMENT 1 — 2026-12-07:** [A190](D007_A190_UI_6_AMENDMENT_1.md): Execution87 blocked (WP-04 rejects UI-5 overlay papers); DEC-119=A additive `extraPapers` option in WP-04, default identical. Board139.
+
 **D007-A189 UI-6 DISPATCHED — 2026-12-07:** [A189](D007_A189_UI_6_APPROVED_DISPATCH.md): user confirmed D1–D6 + D7 (math as source); P3a Detail + note editor authorized and dispatched (Board138).
 
 **D007-A188 UI-5 G5 CLOSED — 2026-12-07:** [A188](D007_A188_UI_5_G5_CLOSED.md): M21 `e926f71` regression 570/570 (run by Execution window per user, disclosed); 17 paths/blobs verified; Design cross-run 27/103/91/13/12 → P2 complete. Next UI-6.

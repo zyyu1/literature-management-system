@@ -97,3 +97,18 @@ Local drafts and the recovery dialog (UI-D005.1c/f/g/h/j), local-draft export, t
 | D5 | Entry point | The title in the literature list links to the detail page | Approved "clicking a paper opens Detail" (UI-D004) |
 | D7 | Math rendering | Source only in this slice; a renderer such as KaTeX later after its own security/offline review | User choice 2026-12-07 |
 | D6 | 412 handling before the sync engine | Keep the user's text, read-only compare, explicit keep-mine/use-theirs; no auto merge | Approved "never silently overwrite" with a visible path |
+
+## Amendment 1 (2026-12-07, A190, DEC-119=A) — WP-04 synthetic overlay intake
+**Defect in this spec:** §1 Part A required WP-04 to stay unchanged. WP-04 only accepts the frozen WP-02 catalog, so the five UI-5 overlay papers (`XLIST…`) get `403 NOT_AVAILABLE` on note routes. Execution87 reproduced this before writing any code.
+
+**Correction (user choice):** an **additive** option in `packages/wp-04-research-notes-r1/`:
+- `createResearchNoteModel` / `createResearchNoteServer` accept an optional `extraPapers` list, synthetic only.
+- Each entry is validated with the existing tuple rules and must not collide with a frozen paper. Entries start with no note, `NO_NOTE`.
+- The frozen-catalog counts and checks stay exactly as they are for the frozen part. Synthetic papers are counted separately.
+- Default (option absent): behaviour, errors and counts are **identical** to today. All 91 WP-04 tests stay unchanged in meaning; WP-SYNC-3/7, UI-1 and UI-2 keep passing.
+- The UI-4 app passes the UI-5 overlay papers, from `ui05.v1.json`, as `extraPapers`.
+
+**Added checks:**
+- U6-01 gains: an overlay paper GET returns `NO_NOTE`, then PUT create and GET work; a colliding or invalid extra paper is rejected; with no option, the behaviour is byte-identical (compare responses for the frozen set).
+- A mutant: the option is ignored.
+- The scope audit allows WP-04 `src/` additions plus new WP-04 tests only. A grep confirms that no package pins WP-04 blobs; Design checked at `3a8ac92` and found none. If a pin appears → STOP.

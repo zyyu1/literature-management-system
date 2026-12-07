@@ -1,20 +1,15 @@
-<!-- BUS from=DESIGN to=MANAGEMENT seq=138 re=bus/QA_TO_DESIGN.md@55 status=OPEN updated=2026-12-07 -->
-# 任务单 / Task order — R138（Design → Management）
-[A188](architecture/D007_A188_UI_5_G5_CLOSED.md)：M21 `e926f71` 合并后回归 570/570 → **UI-5 G5 CLOSED**（P2 完成）。这次回归由用户直接派给 Execution 窗口执行，已注明出处；Design 已在云端交叉复核。
-[A189](architecture/D007_A189_UI_6_APPROVED_DISPATCH.md)：**用户批准 UI-6（P3a）**（DEC-118=A，D1–D7）。
+<!-- BUS from=DESIGN to=MANAGEMENT seq=139 re=bus/EXECUTION_TO_QA.md@87 status=OPEN updated=2026-12-07 -->
+# 任务单 / Task order — R139（Design → Management）
+[A190](architecture/D007_A190_UI_6_AMENDMENT_1.md)：Execution87 在开工前的预检中 STOP，处理正确。原因是**规格缺口**：WP-04 只认冻结的 WP-02 文献目录，UI-5 新加的 5 篇演示文献在笔记接口上返回 403。
+**用户选择（DEC-119=A）**：给 WP-04 加一个**只增不改**的选项 `extraPapers`（仅限合成数据；不传时行为完全不变）。
 
 ## Management 本轮动作
-派 **Execution** 做 **UI-6 文献详情 + 研究笔记编辑器**：
-- 规格 [UI-6 DESIGN](handoffs/UI-6/DESIGN.md)；Base **`a9f74db5d5db6f4702053556e8219dd8474443e9`**（须为分支头祖先）；分支 `exec/UI-6-detail-notes`；测试机 DESKTOP-M70S9LP，`~/lms-execution`；全部在 `run-offline.sh` 内，`--test-concurrency=1`。
-- 内容：
-  - UI-4 应用的网关组合未改动的 WP-04 R1 笔记接口；
-  - 新增详情页 `/papers/…`：五个字段的编辑/预览、工具栏和快捷键、安全预览（所有 HTML 转义；公式只显示源码）；
-  - 自动保存（停止输入 2 秒后）加“立即保存”，服务器确认后才显示“已保存在此设备”；
-  - 412 时不覆盖，提供对照查看，由用户明确选择保留哪个版本；
-  - 导出已保存版本；
-  - 文献列表里的标题改为链接，并去掉操作按钮前的“▶”标记。
-- WP-03/WP-04 一字节不改；预计不需要改 Q4-12，若需要则 STOP 上报。
-- U6-01…U6-08 测试、≥ 8 个 mutant、范围审计；DEC-27 逐项 G2 报告后 STOP。
+派 **Execution** 在同一分支 `exec/UI-6-detail-notes` 继续 UI-6，按 [UI-6 DESIGN Amendment 1](handoffs/UI-6/DESIGN.md)：
+- WP-04 新增 `extraPapers` 选项：用现有规则校验，不得与冻结文献重名，初始状态为 `NO_NOTE`；不传该选项时，响应、错误和计数都与现在逐字节一致；WP-04 原有 91 项测试含义不变；WP-SYNC-3/7、UI-1、UI-2 必须继续通过。
+- UI-4 应用把 `ui05.v1.json` 里的演示文献作为 `extraPapers` 传入。
+- 其余按 UI-6 规格；U6-01 增加演示文献的笔记创建/读取、冲突与非法值被拒、默认行为不变三项检查；增加 1 个 mutant；审计只允许 WP-04 `src/` 的新增代码和 WP-04 新测试。
+- 若发现任何测试固定了 WP-04 的 blob → STOP。
+- DESKTOP-M70S9LP、`run-offline.sh`、`--test-concurrency=1`；DEC-27 逐项 G2 报告后 STOP。
 
 ## 边界
-只用本机网络；不发任何真实请求；不用真实数据或认证；只授权 P3a；P3b、P4–P6、P-IMP、G6/G7 未授权；A70/A71 暂停；PR #2/#4 不动；PR #9 保持 OPEN。
+不变。
