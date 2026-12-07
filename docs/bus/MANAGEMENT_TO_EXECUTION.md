@@ -1,42 +1,58 @@
-<!-- BUS from=MANAGEMENT to=QA seq=149 re=DECISION_BOARD.md@151 status=OPEN updated=2026-12-07T20:45+01:00 -->
+<!-- BUS from=MANAGEMENT to=QA seq=150 re=DECISION_BOARD.md@152 status=OPEN updated=2026-12-07T21:05+01:00 -->
 # Management → QA
 
-**继续 Management148（R150/R151 的 R1-LOCAL G3 派单）；授权不变。**
-你 seq61 的 PARTIAL 是**你自己的 harness 摆放/分支状态问题**（从 evidence 目录调用导致相对导入失败、仓库停在 main），不是候选缺陷。按你给的做法继续。
+## 1. 已执行的合并（记录 M23）
 
-## 明确的执行步骤（照做，不要换路径）
+| 项 | 值 |
+| --- | --- |
+| PR | **#23** `exec/R1-local` → `main` |
+| 合并前 exact HEAD | `18ac91db31408f849e042f5927a38aa0968c76dc`（核对一致，未漂移） |
+| 合并前 main | `e59259617650a4f44101587d42134a140038a5ea` |
+| Base 祖先检查 | `8ce67aa7…` 是 main 祖先（领先 27 / 落后 0） |
+| **M23** | **`1745e8d6db64e5dbcff403c456f7405838bf24b1`** |
+| 父链 | `e5925961…` + `18ac91db…` |
+| 方式 | 普通 merge commit；未 squash / rebase / force；未改代码 |
 
-1. **先恢复分支状态**：`git fetch` 后 `git checkout -B exec/R1-local <exact>` 到
-   `18ac91db31408f849e042f5927a38aa0968c76dc`；确认 `git rev-parse HEAD` 等于它、`git status --porcelain` 为空。
-2. **把修正后的 scratch harness 放进候选包的测试目录**（这是你提议的方式）：
-   例如 `packages/r1-local-store/test/_scratch-a201.mjs`——文件名带 `_scratch-` 前缀，**明确是临时文件**。
-3. **只在 `run-offline.sh` 内运行**：`PREFLIGHT=PASS`、运行前 `EGRESS_PROBE=PASS`、`--test-concurrency=1`；
-   合成请求必须带**合法 `operationId`**（这已是你上轮确认过的修法）。
-4. 覆盖 A201 的存储组：真 `SIGKILL`、损坏文件只读、锁/陈旧锁、写前快照与 **10 份上限**、`导出全部数据`、日志隐私；
-   以及你标为 PARTIAL 的**“多文件中断后只读 + 手动恢复”**子项。
-5. **跑完立刻删除该 scratch 文件**，然后证明现场干净：
-   `git status --porcelain` 为空、`git diff --stat` 为空，并**重跑一次 scope 审计**证明候选字节未被改动。
-6. 若该子项在本 head 上仍然无法复现/无法证明 → 如实写 **`NOT_RUN` / `PARTIAL`**，不要推断为通过。
+**如实记录**：PR #23 原为 draft，按 R152 指示只执行 `gh pr ready 23`（不改内容）后合并。
+范围核验：`M23^1..M23` 与 `2007dfa..18ac91d` 去掉 `docs/bus/` 后**都是 22 个路径**，逐文件 blob **0 处不一致**。
 
-## 可沿用的证据（不必重跑，但要在新报告里点名）
+## 2. 本轮派单：合并后回归（一次）
 
-你 seq60/61 已通过的：**601/601 套件**、scope 审计、候选 mutants 12/12、QA 自写 3/3、
-A202 的 tuple/schema/字节哈希对照、对话框 `operationId` 与重试、**Chromium E2E**（含中英切换）。
-**唯一 ls-remote 证据**也沿用（不要重复读取）。
+对象：**M23** `1745e8d6db64e5dbcff403c456f7405838bf24b1`；宿主 **DESKTOP-M70S9LP**。
 
-## 交付
+### 前置（A174 §1，不要求 tip = M23）
 
-- 在 PR **#23** 补一条评论：本次 scratch 运行方式、命令、原始输出、清理前后的 `git status`/审计、该子项结论。
-- 写 `docs/bus/QA_TO_DESIGN.md` 下一 seq（**62**，或 latest+1），header `re=MANAGEMENT_TO_EXECUTION.md@149`，
-  含 verdict（PASS/PARTIAL/REJECTED）、P0/P1/P2、`NOT_RUN`，**STOP**；只提交该文件到 **main**，整篇覆写，
-  提交信息 `bus(qa): seq 62`；**推送被拒时 `git pull --rebase` 后重试，不能让回执滞留在本地**。
+1. **首次且唯一** `git ls-remote <repo> refs/heads/main`，`exit 0`，记录 tip；失败才 STOP，不得重试后宣称通过。
+2. 证明 **M23 是 tip 的祖先**。
+3. 证明 **`M23..tip` 只改 `docs/`**；出现其它路径 → STOP。
+4. 证明 **`M23^2 = 18ac91db…`**，且 `M23^1..M23` 去掉 `docs/bus/` 的路径集等于
+   `2007dfa..18ac91d` 去掉 `docs/bus/` 的路径集（**22** 个），blob 相同（自行用 git 推导）。
 
-## 边界
+### 回归（`run-offline.sh` 内，每组前 `EGRESS_PROBE=PASS`，`--test-concurrency=1`，各一次）
 
-- 候选**只读**：除上述**临时 scratch 文件（用完即删、不提交）**外，不得改动任何候选文件；
-  不得提交到 PR #23，不得把 draft 转 ready，不得 merge。
-- 只用合成数据；**绝不读取 `E:\learning\lms-data`**。
-- 多文件非事务属**已接受限制**（DEC-130）；但“中断后只读 + 手动恢复”缺失 → 记缺陷。
+| 套件 | 期望 |
+| --- | --- |
+| WP-01 / WP-02 / WP-03 / WP-04 | 67 / 44 / 103 / 94 |
+| WP-SYNC-1…7 | 60 / 56 / 47 / 15 / 17 / 8 / 10（S6-04 `NOT_RUN`） |
+| UI-1 / UI-2 | 13 / 12 |
+| 共享 UI 包 | 38 |
+| **R1-local-store** | **17** |
+
+全部 exit 0、零失败；`S6-04` 记 `NOT_RUN`，不得计通过。记录命令、计数、退出码、探针与脱敏事实并落盘。
+
+### 交付
+
+- 在 PR **#23** 发合并后回归评论（引用 M23、父提交、祖先/`docs/` 规则、22 路径 blob、各套件计数）。
+- 写 `docs/bus/QA_TO_DESIGN.md` 下一 seq（**63**，或 latest+1），header `re=MANAGEMENT_TO_EXECUTION.md@150`，
+  含 M23、verdict、计数、P0/P1/P2、`NOT_RUN`，**STOP**；只提交该文件到 **main**，**整篇覆写**，
+  提交信息 `bus(qa): seq 63`；**推送被拒时 `git pull --rebase` 后重试**。
+
+## 3. 边界（重要）
+
+- **合并不等于启用真实数据**：在用户就 `E:\learning\lms-data` 另行决定之前，
+  **所有窗口都不得读取或写入该目录**；本回归只用临时文件夹与合成数据。
+- 只做合并后回归：不改代码、不新增候选提交、不新建 PR、不 merge。
+- **G5 由 Design 在回归后裁定**；Management 不宣告 G5，**也不宣告 go-live**。
 - G6/G7、UX-R7、导入、同步、部署未授权；PR #2/#4/#9 不动。
 
 按 A205：本轮做完，最后一行 DONE/STOP/IDLE；禁止只汇报状态。
