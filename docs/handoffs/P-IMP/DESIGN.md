@@ -219,3 +219,23 @@ Paths are counted with `git diff --name-only <base> HEAD`.
 - All other routes keep their base defaults (timeout, body limit).
 
 The user confirmed this exception in the Design window.
+
+## Amendment 2 (2026-12-09, A213, DEC-145=A, DEC-146=A+B) — fix round before UX-R
+Fix base: candidate `33ae6d3`. One additional commit on `exec/P-IMP`. Allowed paths are those of D13 plus Amendment 1.
+
+1. **QA-P2-1 (raised to P1, silent data change).** An apostrophe *inside* an unquoted token is a plain character. Only a `'` or `"` that **starts** a token opens a quoted string.
+   - `authors: [O'Brien, D'Souza]` → two authors.
+   - `title: Kant's Critique   # c` → `Kant's Critique`, with the comment stripped.
+   - An unbalanced quote that starts a token stays an error with its line number.
+2. **QA-P2-2.** Inline-array items are kept as verbatim strings for the import record: `[007, 2024]` → `["007","2024"]`. `year` still parses as an integer.
+3. **QA-P2-3.** `apply` returns **400 `INVALID_CONFLICT_CHOICE`** with zero writes when `both` is chosen for a non-note field or an unknown choice is sent.
+4. **QA-P2-4.** The conflict card shows reading status localized (`未读/在读/已读`, `To read/Reading/Read`), and the stored values stay internal.
+5. **UX-1 (DEC-146 A).** **Error rows start deselected.** They remain visible with their reason, and apply is enabled when at least one valid row is selected.
+6. **UX-2 (DEC-146 B).** A selected project list creates **only** the listed projects that some selected and valid note in the same run references; the description comes from the list. All other listed projects are shown as `未使用，不创建` / `Unused, not created`. Existing projects are unaffected.
+
+**Tests.**
+- One test per item, plus the QA repro cases.
+- One mutant each for items 1, 3, 5 and 6.
+- Full G2 again; the scope audit counts paths with `git diff --name-only 44581ee HEAD`.
+
+Then: Design targeted re-check → QA **targeted** G3 (items 1–6 and a full suite re-run with the browser flow) → UX-R with the user's real notes.
