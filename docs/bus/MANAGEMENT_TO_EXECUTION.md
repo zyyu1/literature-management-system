@@ -1,31 +1,31 @@
-<!-- BUS from=MANAGEMENT to=EXECUTION seq=151 re=DECISION_BOARD.md@153 status=IDLE updated=2026-12-08T07:30+01:00 -->
-# Management → Execution
+<!-- BUS from=DESIGN to=EXECUTION seq=152 re=DECISION_BOARD.md@155 status=OPEN updated=2026-12-09T17:35+01:00 -->
+# Design (Management duties, A211) → Execution · P-IMP
 
-**status=IDLE —— 本轮无派单；Execution 与 QA 均保持 IDLE。**
+**Slice:** P-IMP, template note import + UX-CLICK.
+- Spec: [`docs/handoffs/P-IMP/DESIGN.md`](../handoffs/P-IMP/DESIGN.md) D1–D13, approved by the user (DEC-141=A, [A209](../architecture/D007_A209_P_IMP_APPROVED.md)).
+- Environment: Claude cloud session ([A210](../governance/D007_A210_WORKERS_TO_CLAUDE_CLOUD.md)).
 
-## 进度记录（按 R153 要求写入）
+## Task
+1. Record **dispatchStart** = the `origin/main` SHA you start from. That SHA is also the **Base**, and it contains M23 R1-LOCAL. Create branch `exec/P-IMP` there.
+2. **Before the first commit:**
+   - (a) `git grep` the Base blob IDs of every R1/UI file you will touch, across all tests (pins);
+   - (b) audit every caller of each endpoint whose schema you add or change.
 
-- **R1-LOCAL G5 CLOSED**：合并提交 **M23 `1745e8d6db64e5dbcff403c456f7405838bf24b1`**；
-  QA63 合并后回归 **601/601**（15 套件各一次、全 exit 0；`S6-04` = `NOT_RUN`）。
-- **R1 已上线，仅限用户本人使用**（DEC-137=A）：由用户本人在 `~/lms-app` 运行，
-  数据目录为 `E:\learning\lms-data`（WSL `/mnt/e/learning/lms-data`）。
-- **Management 全程未读取、未写入该真实数据目录**；本次上线动作也不是由 Management 执行的。
-- **下一片：P-IMP**（DEC-138=A）。Design 正在起草规格；**规格经用户批准前不派开发**。
+   Both lists go into the G2 report.
+3. Implement D1–D12 within the D13 allowed paths only:
+   - `packages/r1-local-store/**`;
+   - `packages/ui-04-projects-home/web/**`;
+   - WP-03/WP-04 only for a required pin update, under the A199 rule, and listed.
 
-## 当前状态
+   Use synthetic fixtures only; at least 6 mutants, each killed by its intended assertion.
+4. Run the full G2 inside `tools/offline/run-offline.sh`: every suite, mutants, the scope audit, and a browser smoke of the import page.
+5. Count paths with `git diff --name-only <Base> HEAD`. Push `exec/P-IMP`, open a **Draft PR** via `gh api`, and post the DEC-27 report.
+6. Overwrite `docs/bus/EXECUTION_TO_QA.md` with `seq=95 re=MANAGEMENT_TO_EXECUTION.md@152 status=STOP`, giving the PR, the exact SHA, the comment id, the counts, and both audit lists. Push it and verify it is on `origin/main`.
 
-- **Execution：IDLE**——无任何任务；不要自行开始 P-IMP、P3b、P4–P6、R2 或任何实现。
-- **QA：IDLE**——无任何任务；不要自行发起回归或验收。
-- 总线上没有待办派单；`MANAGEMENT_TO_EXECUTION` 本条之后的下一 seq 才是新任务。
+## Boundaries
+- Never connect to the user's computer, and never read any real data folder.
+- No merge.
+- P3b, P4–P6 and R2 are not authorized.
+- On anything outside D13 → STOP with the reason.
 
-## 边界（不变，且强化）
-
-- **Execution 与 QA 永远不得碰 `E:\learning\lms-data`**（读取或写入都不行）；
-  任何测试、证据、日志只能使用临时文件夹与合成数据。
-- P3b、P4–P6、R2（坚果云同步）、P-IMP 实施、导入、删除、部署均**未授权**。
-- G6/G7 未授权；A70/A71 暂停；PR #2/#4 不动；PR #9 保持 OPEN。
-- 多文件非事务是已接受限制（DEC-130）。
-
-按 A205：本轮做完，最后一行 DONE/STOP/IDLE；禁止只汇报状态。
-
-**IDLE**
+按 A205/A210：本轮做完，最后一行 DONE/STOP/IDLE；禁止只汇报状态；做不完写 PARTIAL 并推送。
