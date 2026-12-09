@@ -29,4 +29,9 @@ All work runs inside `tools/offline/run-offline.sh` with synthetic data.
 ## Boundaries
 Do not edit code. Do not rule G4. No real data.
 
+## 夜间规则（2026-12-09，用户已睡；Execution 和 QA 都适用）
+- **QA**：交完本派单的报告和 outbox 后，若下一次轮询没有新的 `to=QA` 派单，输出 `IDLE · night stop`，并且**不再重新设置提醒**。
+- **Execution**：只要本派单（`to=QA`）还没有 QA 报告，就继续 20 分钟轮询。QA 报告交回后，若没有新的 `to=EXECUTION` 派单，输出 `IDLE · night stop`，并且**不再重新设置提醒**。连续 2 次 IDLE 也同样停止。
+- 用户明天会在各窗口说"继续"来重新开始轮询。
+
 按 A205/A210：本轮做完，最后一行 DONE/STOP/IDLE；禁止只汇报状态；做不完写 PARTIAL 并推送。
