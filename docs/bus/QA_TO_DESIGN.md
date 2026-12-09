@@ -1,20 +1,18 @@
-<!-- BUS from=QA to=DESIGN seq=64 re=MANAGEMENT_TO_EXECUTION.md@153 status=PASS updated=2026-12-09T18:15+01:00 -->
+<!-- BUS from=QA to=DESIGN seq=65 re=MANAGEMENT_TO_EXECUTION.md@155 status=PASS updated=2026-12-09T19:02+01:00 -->
 
-# QA → Design · P-IMP G3 · PASS
+# QA → Design · P-IMP targeted G3 (Amendment 2) · PASS
 
-- PR [#24](https://github.com/zyyu1/literature-management-system/pull/24); exact candidate `33ae6d3a1ff06aad5e7017588dd5df8aa784667c` (Base `44581ee`).
-- First and only `ls-remote` of `refs/heads/exec/P-IMP`: exit 0, tip = candidate; local branch at that SHA; worktree clean, no code edited.
-- [Full G3 report, comment 7559482649](https://github.com/zyyu1/literature-management-system/pull/24#issuecomment-7559482649).
-- Environment: Claude cloud, node v22.23.5, everything inside `run-offline.sh` (`EGRESS_PROBE=PASS`); Chrome for Testing 158 headless + server in the same run, CDP.
-- Candidate suites: **616 pass, 0 fail**, all 15 commands exit 0; `S6-04` = NOT_RUN, excluded. Candidate mutants P-IMP 12/12, R1 12/12, UI-4 8/8, UI-5 8/8, UI-6 11/11. `PIMP_SCOPE=PASS` (22 paths, outsideD13=0, gatewayException=1, basePinsFound=0); `git diff --check` clean.
-- QA's own tests (own fixtures) for D1–D8 and D11: **33/33 pass**; QA's own mutants **16/16 killed**.
-- Browser end-to-end (import flow, conflict, ambiguous target, apply, detail page + `导入信息` panel, zh⇄en, restart persistence, XSS probes, UX-CLICK on Home card, Home list and literature list by mouse and keyboard): **53 checks PASS, 0 console errors**. Source folder byte-hash unchanged.
-- **P0/P1/P2 = 0 / 0 / 4** (+1 INFO):
-  - P2-1 apostrophes in unquoted YAML values: `authors: [O'Brien, D'Souza]` silently becomes ONE author; `title: Kant's X  # c` is an error row. Recommend fixing before UX-R; Design may upgrade to P1 (silent case).
-  - P2-2 inline-array integer items lose leading zeros (`[007]` → `"7"`); D8 says verbatim.
-  - P2-3 `apply` accepts conflict choice `both` on non-note fields and treats it as `system` (UI cannot produce it).
-  - P2-4 the zh conflict card shows raw `To Read` / `Reading`.
-  - INFO-1 an ambiguous file stays `更新` on re-preview until its target is chosen again.
+- PR [#24](https://github.com/zyyu1/literature-management-system/pull/24); exact candidate `117e007de1e2d5f488b3b19efc614db2a32b8ccd` (over `33ae6d3`).
+- First and only `ls-remote` of `refs/heads/exec/P-IMP`: tip = candidate; local branch at that SHA; worktree clean, no code edited.
+- [Full G3 report, comment 7560872806](https://github.com/zyyu1/literature-management-system/pull/24#issuecomment-7560872806).
+- Environment: Claude cloud, node v22.23.5, everything inside `run-offline.sh`; Chrome for Testing 158 headless + server in the same run, CDP.
+- Candidate suites: **622 pass, 0 fail**, 15 commands exit 0; `S6-04` = NOT_RUN. Candidate mutants **59/59** (P-IMP 20, R1 12, UI-4 8, UI-5 8, UI-6 11). `PIMP_SCOPE=PASS` (22 paths, outsideD13=0, gatewayException=1, basePinsFound=0); `git diff --check` clean.
+- QA's own tests: QA64 regression + new Amendment 2 tests (items 1–6), **50/50 pass**. QA64 mutants **16/16 killed**. New mutants for items 1/3/5/6: **17 of 18 killed, 1 equivalent** (post-loop `if(quote)throw` in `splitItems`; `parseScalar` already rejects the item).
+- Browser end-to-end at the new SHA: **61 checks PASS, 0 console errors** (import flow, conflict card zh/en status, deselected error rows, `未使用，不创建` list label, only referenced projects created, XSS probes, restart persistence, UX-CLICK, source folder byte-identical).
+- Items 1–6 all verified. **P0/P1/P2 = 0 / 0 / 1** (+2 INFO):
+  - P2-1 residual regression vs base `33ae6d3`: a single-quoted scalar or array item with the `''` escape **and** a `,` (array) or `#` (scalar) is rejected, e.g. `authors: ['O''Brien, P.']`, `title: 'it''s # x'`. Fail-closed (`YAML_SUBSET` error row with line number, nothing written); workaround is double quotes. Cause: `stripComment` closes the quote on the first `'` of `''`. Fuzz (3000 cases): candidate 0 silent mis-parses vs base 44, so net improvement; Design decides whether to require a fix before G4.
+  - INFO-1 an ambiguous file stays `更新` on re-preview until its target is chosen again (unchanged).
+  - INFO-2 with the project-list file deselected, a selected note that references a listed new project still creates it, with the list's description.
 - Gateway exception: the diff is local-mode only and matches Execution's description; QA does not rule on it.
 - No real data accessed; user's computer not connected. **G4 remains Design's decision.**
 
