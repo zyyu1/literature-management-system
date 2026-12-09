@@ -1,5 +1,7 @@
 # D007 — Architecture and Deployment Governance (D007-A33 / D007-A38 G4 partial)
 
+**D007-A216 P-IMP MERGED — 2026-12-09:** [A216](D007_A216_P_IMP_UXR_G4_MERGED.md): UX-R with real notes passed (P09 updated, quotes/record OK); G4 PASS_LOCAL; merged M24 `dcd2b75` (DEC-147=A); post-merge regression to QA (bus 156); UI-7 backlog (detail outline layout etc.).
+
 **D007-A215 P-IMP G3 ACCEPTED — 2026-12-09:** [A215](D007_A215_P_IMP_G3_ACCEPTED_UXR.md): QA65 PASS 0/0/1 at `117e007` (residual `''`-escape fail-closed accepted as limitation); UX-R with the user's real notes begins.
 
 **D007-A214 P-IMP AM2 G2 ACCEPTED — 2026-12-09:** [A214](D007_A214_P_IMP_AM2_G2_ACCEPT.md): `117e007` 9 incremental / 22 cumulative paths; R1 38/38, mutants 20/20, smoke 29/29; Design parse probes OK; targeted G3 dispatched (bus 155).
