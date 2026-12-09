@@ -1,0 +1,122 @@
+# UI-8 — Typora-style block live editing, full Markdown rendering, KaTeX math
+
+**Status: G1 DRAFT (A218), awaiting user approval.**
+
+**Order:** after UI-7 is merged. UI-8 builds on the UI-7 outline layout and its seven local note fields.
+
+**User choices (2026-12-09):**
+- **Typora-style block-by-block live rendering**: only the block being edited shows its source; every other block stays rendered;
+- **KaTeX vendored locally** (MIT, offline). This supersedes UI-6 D3/D7, "math shown as source".
+
+## D1 — Renderer (no raw HTML, deterministic)
+This extends `packages/ui-04-projects-home/src/note-preview.mjs`, or adds a new module next to it. There is no third-party Markdown library.
+
+**Supported syntax:**
+- headings `###`–`######` (`#` and `##` are reserved by the templates and render as `###`);
+- paragraphs and line breaks;
+- `**bold**`, `*italic*`, `` `code` ``;
+- links (`http`/`https`/`mailto` only; other schemes are shown as text);
+- bulleted and numbered lists, nested by indentation (2 or 4 spaces) up to 4 levels, and task lists `- [ ]`/`- [x]` (read-only checkboxes);
+- blockquotes, nested;
+- fenced code blocks;
+- horizontal rules;
+- **GFM tables**, with alignment and inline formatting inside cells;
+- **inline math** `$…$` and **display math** `$$…$$`, including multi-line.
+
+**Safety:**
+- All text is escaped. Raw HTML is shown as text. `<!-- -->` comments are hidden in render but kept in the source.
+- The U6-02 safety cases carry over, plus new ones: a table cell holding `<script>`; a link with `javascript:`; KaTeX `\href`, `\url` and `\htmlClass` must be inert (`trust:false`).
+- Output is deterministic.
+
+## D2 — KaTeX (vendored)
+**Files.** From `katex@0.16.47`, the copy present in the cloud container at `/opt/npm-tools/node_modules/katex`. Nothing is installed.
+- `dist/katex.min.js`, `dist/katex.min.css`, and `dist/fonts/*.woff2` only;
+- `LICENSE`.
+
+They go to `packages/ui-04-projects-home/web/vendor/katex-0.16.47/`.
+
+**Integrity.** `VENDOR.md` records the source, version, license and a **SHA-256 for every file**. A test recomputes the hashes.
+
+**Serving.**
+- The gateway serves the folder read-only, in local and demo mode, with a long cache.
+- Nothing is loaded from the network.
+- The CSS font URLs resolve to the vendored files.
+
+**Rendering options:** `throwOnError:false`, `trust:false`, `strict:'ignore'`, `output:'htmlAndMathml'`, `maxSize:50` and `maxExpand:1000`. A parse error shows the source in red, with a tooltip `公式有误`.
+
+## D3 — Block model
+A field's Markdown string stays the **single source of truth**. Storage, autosave, CAS/conflicts, export and import are unchanged.
+
+**Splitting into blocks** (pure and tested; round-trip `join(split(s)) === s` byte-for-byte):
+- A block is a run of lines separated by blank lines.
+- These are always one block each: a fenced code block, a `$$…$$` display-math block, a table (header, delimiter and rows), a contiguous list including its nested items, and a contiguous blockquote.
+
+## D4 — Editing (Typora-style)
+**Entering and leaving a block:**
+- **Click** a rendered block, or press **Enter** while it has focus: that block turns into an auto-height source textarea with the caret at the clicked position (best effort) or at the end. All other blocks stay rendered.
+- **Esc**, or a click outside: the block renders again.
+
+**Moving and splitting:**
+- **↑ at the first line / ↓ at the last line** moves to the previous or next block, opening it in source.
+- **Enter twice at the end** of a block, which leaves a blank line, starts a new empty block below.
+- **Backspace at the very start** of a block merges it into the previous one.
+
+**Empty field.** An empty field shows one empty source block with a placeholder.
+
+**Toolbar and shortcuts.** The UI-6 toolbar and its shortcuts act on the **active block's textarea**. The UI-6 rule of showing it only for the focused field still holds.
+
+**Undo / redo:**
+- **Ctrl+Z / Ctrl+Y** work at **field level**, across blocks.
+- Snapshots are taken at most every 500 ms of typing, and on every structural change (split, merge, toolbar action, leaving a block).
+- Undo restores the text and reopens the affected block.
+
+**Source mode.** A `源码模式` toggle per field switches to the whole-field textarea (the UI-6 editor) as a fallback. Switching back re-splits the text.
+
+**Rendering cadence.** Only the edited block re-renders, debounced at 150 ms. A field near the size limit must stay responsive.
+
+## D5 — Where it applies
+- the seven local note fields in UI-7's main area;
+- the read-only 引文 and 导入信息 text (rendered, not editable);
+- demo mode's five fields, with the same editor.
+
+The old per-field `预览` toggle is removed; it is superseded.
+
+## D6 — Tests and gates
+**Unit tests:**
+- renderer: every syntax construct, nesting, tables with inline math, all safety cases, determinism;
+- block split/join round-trip, run as a property test over at least 2000 generated strings plus real-template fixtures;
+- KaTeX: errors stay non-fatal; vendor hashes verified.
+
+**Browser end-to-end** (inside `run-offline.sh`):
+- render P09-like content, with tables, `$$` blocks and inline math showing as KaTeX;
+- click to edit one block while the others stay rendered;
+- arrow navigation, split and merge;
+- the toolbar on the active block;
+- undo and redo across blocks;
+- autosave, then reload to check persistence;
+- the source-mode fallback;
+- the conflict flow still works;
+- XSS probes;
+- no network requests (all assets from loopback);
+- zh⇄en.
+
+**Mutants** (at least 8, each killed by its intended assertion):
+- raw HTML passes through;
+- `trust:true`;
+- split/join is lossy;
+- a table splits across blocks;
+- undo is per block only;
+- Esc does not re-render;
+- a vendor hash is not checked;
+- math in table cells is not rendered.
+
+**Gates:** G2 → Design re-check → G3 → **UX-R by the user on P09** → G4 → G5.
+
+## D7 — Scope
+**Allowed paths:**
+- `packages/ui-04-projects-home/web/**`, including `vendor/`;
+- `packages/ui-04-projects-home/src/note-preview.mjs`, plus a new `src/note-blocks.mjs`;
+- `packages/ui-04-projects-home/src/gateway.mjs` (serving the vendor folder);
+- `packages/r1-local-store/**`, only if a test or smoke script needs it.
+
+WP-*, SYNC-* and UI-01 stay untouched. **Pins & caller audit** before the first commit (A199/A203).

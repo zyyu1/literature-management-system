@@ -142,3 +142,8 @@ WP-01…04, SYNC-* and UI-01 stay untouched. A pin there means STOP.
 **Out of scope:** sync, Zotero, P3b drafts, P4 batch/delete, and any change to WP-04 or demo-mode note fields.
 
 **Real data:** Execution and QA never read the user's folders.
+
+## Note (2026-12-09, A218)
+The user also asked for Typora-style rendering with math. That is split into **UI-8** ([spec](../UI-8/DESIGN.md)), which follows UI-7. UI-7 keeps the UI-6 editor inside the new outline layout.
+
+The field interpretation is confirmed: the existing five fields, plus 核心英文原文 and 其他.
