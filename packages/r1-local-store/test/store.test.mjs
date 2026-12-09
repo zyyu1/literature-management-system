@@ -315,5 +315,5 @@ test('R1-04 CLI check is non-mutating and CLI export contains every entity kind'
  const before=snapshot();const cli=fileURLToPath(new URL('../bin/lms.mjs',import.meta.url));
  const checked=spawnSync(process.execPath,[cli,'check','--data',dir],{encoding:'utf8'});assert.equal(checked.status,0,checked.stderr);assert.equal(snapshot(),before);
  const exported=spawnSync(process.execPath,[cli,'export','--data',dir],{encoding:'utf8'});assert.equal(exported.status,0,exported.stderr);
- const bundle=JSON.parse(fs.readFileSync(path.join(dir,'export',JSON.parse(exported.stdout).file)));assert.deepEqual(Object.keys(bundle).sort(),['manifest','notes','papers','projects','schemaVersion']);
+ const bundle=JSON.parse(fs.readFileSync(path.join(dir,'export',JSON.parse(exported.stdout).file)));assert.deepEqual(Object.keys(bundle).sort(),['imports','manifest','notes','papers','projects','schemaVersion']);
 });

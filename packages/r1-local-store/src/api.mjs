@@ -6,6 +6,7 @@ import {NOTE_KEYS} from '../../wp-04-research-notes-r1/src/fixtures.mjs';
 import {parseStrictJson} from '../../wp-03-guarded-r1-writes/src/strict-json.mjs';
 import {isUtf8} from 'node:buffer';
 import {checkProjectName,normalizeProjectDescription,parseIfMatch,ROUTE_FIELDS} from '../../wp-03-guarded-r1-writes/src/contract.mjs';
+import {applyImport,importInfo,previewImport,NOTE_FIELDS as IMPORT_NOTE_FIELDS} from './import.mjs';
 
 const id=()=>randomUUID().replaceAll('-','');
 const fail=(code,status=422)=>{throw Object.assign(new Error(code),{status,code});};
@@ -19,7 +20,24 @@ const schemas={
  note:['operationId','modelRunId','scope','fields'],
  reading:ROUTE_FIELDS.readingStatus,
  important:ROUTE_FIELDS.important,
+ importPreview:['operationId','modelRunId','folder'],
+ importApply:['operationId','modelRunId','folder','files'],
 };
+const IMPORT_BODY_LIMIT=1024*1024;
+const CONFLICT_FIELD_RE=new RegExp('^(?:'+[...IMPORT_NOTE_FIELDS,'readingStatus','authors','year','doi','publication','url'].join('|')+'|record\\.[A-Za-z_][A-Za-z0-9_]*)$');
+function importSelections(files){
+ if(!Array.isArray(files)||files.length>500)fail('INVALID_FILES',400);
+ for(const entry of files){
+  if(!entry||typeof entry!=='object'||Array.isArray(entry)||Object.keys(entry).some((key)=>!['fileName','sha256','paper','conflicts'].includes(key)))fail('UNKNOWN_FIELD',400);
+  if(typeof entry.fileName!=='string'||!entry.fileName||entry.fileName.length>1024||typeof entry.sha256!=='string'||!/^[0-9a-f]{64}$/.test(entry.sha256))fail('INVALID_FILES',400);
+  if(entry.paper!==undefined&&entry.paper!=='new'&&!LOCAL_KEY_RE.test(entry.paper))fail('INVALID_FILES',400);
+  if(entry.conflicts!==undefined){
+   if(!entry.conflicts||typeof entry.conflicts!=='object'||Array.isArray(entry.conflicts))fail('INVALID_FILES',400);
+   for(const field of Object.keys(entry.conflicts))if(!CONFLICT_FIELD_RE.test(field))fail('INVALID_FILES',400);
+  }
+ }
+ return files;
+}
 function closedIntent(body,allowed){
  if(typeof body.operationId!=='string'||!OP_ID_RE.test(body.operationId))fail('INVALID_OPERATION_ID',400);
  if(Object.keys(body).some((key)=>!allowed.includes(key)))fail('UNKNOWN_FIELD',400);
@@ -39,7 +57,7 @@ export function localKey(){
  const chars='ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
  return 'L'+[...randomBytes(7)].map((byte)=>chars[byte%32]).join('');
 }
-export async function createLocalApi(store){
+export async function createLocalApi(store,{log=()=>{}}={}){
  const runId='run_'+id();const credentials={cookieValue:id(),csrfToken:id()};
  const tuple=(paper)=>({libraryType:'local',libraryId:'local',itemKey:paper.id});
  const projectView=(project)=>{
@@ -69,15 +87,28 @@ export async function createLocalApi(store){
    const write=request.method!=='GET';
    if(write&&(request.headers['x-csrf-token']!==credentials.csrfToken||request.headers['sec-fetch-site']!=='same-origin'))fail('NOT_AVAILABLE',403);
    let body;
+   const importRoute=parts[0]==='local-import'&&parts.length===2;
    if(write){
-    if(store.readOnly)fail('READ_ONLY',503);
-    const raw=await readBytes(request,65536);if(raw===null)fail('BODY_TOO_LARGE',413);
+    if(store.readOnly&&!(importRoute&&parts[1]==='preview'))fail('READ_ONLY',503);
+    const raw=await readBytes(request,importRoute?IMPORT_BODY_LIMIT:65536);if(raw===null)fail('BODY_TOO_LARGE',413);
     try{if(!isUtf8(raw))throw new Error();body=parseStrictJson(raw.toString('utf8'));if(!body||Array.isArray(body)||typeof body!=='object')throw new Error();}catch{fail('INVALID_JSON',400);}
     if(body.modelRunId!==runId)fail('STALE_MODEL_RUN',409);
    }
    const ack=(resource,status=200)=>send(status,{outcome:'CONFIRMED',durable:true,saved:true,runId,resource,revision:resource.revision,note:resource});
    if(parts[0]==='local-info'&&request.method==='GET')return send(200,{local:true,path:store.directory,readOnly:store.readOnly,reasons:store.issues,ignoredTemporaryCount:store.ignored.length});
    if(parts[0]==='local-export'&&request.method==='POST')return send(200,{file:store.export()});
+   if(importRoute&&request.method==='POST'&&['preview','apply'].includes(parts[1])){
+    closedIntent(body,parts[1]==='apply'?schemas.importApply:schemas.importPreview);
+    if(typeof body.folder!=='string')fail('PATH_INVALID');
+    if(parts[1]==='preview'){
+     const result=previewImport(store,body.folder,{validatePaper});
+     log({event:'import-preview',files:result.files.length,...result.counts});
+     return send(200,{runId,...result});
+    }
+    const result=applyImport(store,body.folder,importSelections(body.files),{validatePaper});
+    log({event:'import-apply',done:result.done.length,changed:result.changed.length,failed:result.failed?1:0,notDone:result.notDone.length});
+    return send(result.failed?.write?503:200,{runId,outcome:result.failed?'STOPPED':'CONFIRMED',readOnly:store.readOnly,...result});
+   }
    if(parts[0]==='projects'&&parts.length===1){
     if(request.method==='GET'){
      const state=url.searchParams.get('state')??'active';
@@ -137,6 +168,7 @@ export async function createLocalApi(store){
    if(parts[0]==='papers'&&parts.length>=4){
     requireLocalTuple(parts);
     const paper=store.get('papers',parts[3]);if(!paper)fail('NOT_AVAILABLE',403);
+    if(parts[4]==='import-info'&&parts.length===5&&request.method==='GET')return send(200,{runId,...importInfo(store,paper.id)});
     if(parts[4]==='research-note'){
      const note=store.get('notes',paper.id);
      if(parts[5]==='export'&&request.method==='GET'){if(!note)fail('NO_SAVED_NOTE',409);return send(200,buildResearchNoteMarkdown({title:paper.title,creators:paper.authors,year:paper.year,doi:paper.doi,fields:note.fields}),'text/markdown; charset=utf-8');}

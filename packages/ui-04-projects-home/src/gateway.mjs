@@ -23,7 +23,19 @@ const assets = new Map([
   ['/local-strings.mjs', ['local-strings.mjs', 'text/javascript']],
   ['/note-model.mjs', ['../src/note-model.mjs', 'text/javascript']],
   ['/note-preview.mjs', ['../src/note-preview.mjs', 'text/javascript']],
+  ['/click-open.mjs', ['click-open.mjs', 'text/javascript']],
 ]);
+// P-IMP (D1/D9, local mode only): import page, its modules and the import endpoints.
+const localAssets = new Map([
+  ['/import', ['import.html', 'text/html']],
+  ['/import.mjs', ['import.mjs', 'text/javascript']],
+  ['/import-model.mjs', ['import-model.mjs', 'text/javascript']],
+  ['/import-strings.mjs', ['import-strings.mjs', 'text/javascript']],
+  ['/import-panel.mjs', ['import-panel.mjs', 'text/javascript']],
+]);
+const LOCAL_IMPORT = /^\/api\/v1\/local-import\/(preview|apply)$/;
+const IMPORT_INFO = /^\/api\/v1\/papers\/local\/local\/L[A-Z2-7]{7}\/import-info$/;
+const IMPORT_BODY_BYTES = 1024 * 1024;
 const staticRoot = new URL('../web/', import.meta.url);
 const headers = Object.freeze({
   'Content-Security-Policy': "default-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
@@ -45,6 +57,8 @@ function apiRoute(method, url, localMode) {
   if(localMode&&url.search===''){
     if(method==='GET'&&url.pathname==='/api/v1/local-info')return url.pathname;
     if(method==='POST'&&url.pathname==='/api/v1/local-export')return url.pathname;
+    if(method==='POST'&&LOCAL_IMPORT.test(url.pathname))return url.pathname;
+    if(method==='GET'&&IMPORT_INFO.test(url.pathname))return url.pathname;
     if(method==='POST'&&PROJECT_PAPERS.test(url.pathname))return url.pathname;
     if(method==='PATCH'&&/^\/api\/v1\/papers\/local\/local\/L[A-Z2-7]{7}$/.test(url.pathname))return url.pathname;
     if(/^\/api\/v1\/papers\/local\/local\/L[A-Z2-7]{7}\/research-note(\/export)?$/.test(url.pathname)&&
@@ -103,8 +117,9 @@ export async function createProjectsGateway({ projectServer, noteServer, appOrig
         if (typeof requestHeaders[name] === 'string') outgoing[name] = requestHeaders[name];
       }
     }
+    const timeout = localMode && LOCAL_IMPORT.test(path) ? 600_000 : 10_000;
     const response = await fetch(destination + path, { method, headers: outgoing,
-      body: body?.length ? body : undefined, redirect: 'error', signal: AbortSignal.timeout(10_000) });
+      body: body?.length ? body : undefined, redirect: 'error', signal: AbortSignal.timeout(timeout) });
     return { status: response.status, bytes: Buffer.from(await response.arrayBuffer()),
       type: response.headers.get('content-type') ?? 'application/json; charset=utf-8' };
   }
@@ -130,9 +145,12 @@ export async function createProjectsGateway({ projectServer, noteServer, appOrig
       else if (PROJECT_PAPERS.test(url.pathname)) template = '/api/v1/projects/{id}/papers';
       else if (IMPORTANT.test(url.pathname)) template = '/api/v1/projects/{id}/papers/{tuple}/important';
       else if (READING.test(url.pathname)) template = '/api/v1/papers/{tuple}/reading-status';
+      else if (localMode && LOCAL_IMPORT.test(url.pathname)) template = '/api/v1/local-import/{action}';
+      else if (localMode && IMPORT_INFO.test(url.pathname)) template = '/api/v1/papers/{tuple}/import-info';
       else template = request.method === 'PATCH' ? '/api/v1/projects/{id}' : '/api/v1/projects';
       try {
-        const body = request.method === 'GET' ? undefined : await readBytes(request, LIMITS.maxRequestBodyBytes);
+        const limit = localMode && LOCAL_IMPORT.test(url.pathname) ? IMPORT_BODY_BYTES : LIMITS.maxRequestBodyBytes;
+        const body = request.method === 'GET' ? undefined : await readBytes(request, limit);
         if (body === null) return send(413, { error: 'BODY_TOO_LARGE' });
         const result = await forward(request.method, route, body, request.headers);
         return send(result.status, result.bytes, result.type);
@@ -146,6 +164,11 @@ export async function createProjectsGateway({ projectServer, noteServer, appOrig
         url.searchParams.getAll('from').length === 1 && /^[A-Za-z0-9_-]{1,128}$/.test(url.searchParams.get('from'))) {
       template = '/papers/{tuple}';
       return send(200, await readFile(new URL('note.html', roots.web)), 'text/html; charset=utf-8');
+    }
+    if (localMode && request.method === 'GET' && url.search === '' && localAssets.has(url.pathname)) {
+      template = url.pathname;
+      const [file, type] = localAssets.get(url.pathname);
+      return send(200, await readFile(new URL(file, roots.web)), type + '; charset=utf-8');
     }
     if (request.method === 'GET' && url.search === '' && (projectPage || assets.has(url.pathname))) {
       template = projectPage ? '/projects/{id}' : url.pathname;

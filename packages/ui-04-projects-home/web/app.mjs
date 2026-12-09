@@ -1,5 +1,6 @@
 import { chooseProjectFocus, confirmedResource, projectProgress, projectResult } from './project-model.mjs';
 import { languages, pickLanguage, rememberLanguage } from './page-strings.mjs';
+import { makeOpenable } from './click-open.mjs';
 
 const $ = (selector) => document.querySelector(selector);
 const boundFetch = window.fetch.bind(window);
@@ -99,12 +100,10 @@ function renderProject(project) {
   archive.textContent = project.archived ? s.restore : s.archive;
   archive.disabled = pending;
   archive.addEventListener('click', () => void changeArchived(project));
-  const open = document.createElement('a');
-  open.href = '/projects/' + encodeURIComponent(project.id);
-  open.textContent = s.openProject;
-  actions.append(open, edit, archive);
+  actions.append(edit, archive);
   article.append(header, description, metrics, progressBox, actions);
-  return article;
+  // UX-CLICK (D10): the whole card or list row opens the project; Edit/Archive/Restore keep their own action.
+  return makeOpenable(article, { href: '/projects/' + encodeURIComponent(project.id), name: project.name });
 }
 
 function render() {

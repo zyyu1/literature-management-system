@@ -7,7 +7,7 @@ export async function startLocal(directory,options={}) {
  const store=openStore(directory,options);
  let api,gateway;
  try{
-  api=await createLocalApi(store);
+  api=await createLocalApi(store,{log:options.log});
   const projects=createGuardedR1Server({localAdapter:()=>api});
   const notes=createResearchNoteServer({localAdapter:()=>api});
   gateway=await createProjectsGateway({projectServer:projects,noteServer:notes,localMode:true,appOrigin:'http://local.invalid'});

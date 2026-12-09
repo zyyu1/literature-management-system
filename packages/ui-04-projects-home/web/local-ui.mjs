@@ -35,6 +35,11 @@ if(info?.local){
   }catch{feedback.textContent=strings().failed;}
  });banner.append(exportButton);
  document.querySelector('main').prepend(banner);
+ // P-IMP D1: Home header link to the import page (local mode only).
+ const importLink=location.pathname==='/'?el('a',strings().importLink):null;
+ if(importLink){importLink.href='/import';importLink.id='import-link';importLink.className='import-link';document.querySelector('.topbar > div')?.append(importLink);}
+ // P-IMP D9: read-only import panel on local paper detail pages.
+ if(location.pathname.startsWith('/papers/local/local/'))import('/import-panel.mjs').catch(()=>{});
  let pending=false;
  const dialog=el('dialog');dialog.setAttribute('aria-labelledby','local-form-title');const form=el('form');dialog.append(form);document.body.append(dialog);
  const heading=el('h2');heading.id='local-form-title';form.append(heading);
@@ -86,6 +91,7 @@ if(info?.local){
  });
  function decorate(){
   const subtitle=document.querySelector('#subtitle');if(subtitle)subtitle.textContent=strings().subtitle;
+  if(importLink&&importLink.textContent!==strings().importLink)importLink.textContent=strings().importLink;
   path.textContent=strings().path+info.path;reason.textContent=strings().readOnly+info.reasons.join(', ');
   exportButton.textContent=strings().export;exportButton.disabled=info.readOnly;
   save.textContent=strings().save;cancel.textContent=strings().cancel;heading.textContent=key?strings().edit:strings().add;

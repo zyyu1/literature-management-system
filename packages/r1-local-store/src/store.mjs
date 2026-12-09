@@ -24,8 +24,25 @@ export function atomicWrite(file,value,step=()=>{}) {
   step('directory-fsync');
 }
 const kinds=['projects','papers','notes'];
+// P-IMP D8: additive kind; a missing imports/ directory is valid.
+const optionalKinds=['imports'];
+const allKinds=[...kinds,...optionalKinds];
+const text=(value)=>typeof value==='string';
+const closedKeys=(value,required,optional=[])=>value&&typeof value==='object'&&!Array.isArray(value)&&
+  required.every((key)=>key in value)&&Object.keys(value).every((key)=>required.includes(key)||optional.includes(key));
+function validImport(record){
+  return closedKeys(record,['id','paperId','sources','record','quotes'],['revision'])&&record.paperId===record.id&&
+    Array.isArray(record.sources)&&record.sources.length>0&&record.sources.every((source)=>closedKeys(source,['fileName','sha256','profile','importedAt'])&&
+      text(source.fileName)&&/^[0-9a-f]{64}$/.test(source.sha256)&&['v1','v1-jcas'].includes(source.profile)&&text(source.importedAt))&&
+    record.record&&typeof record.record==='object'&&!Array.isArray(record.record)&&
+    Object.entries(record.record).every(([key,value])=>/^[A-Za-z_][A-Za-z0-9_]*$/.test(key)&&(text(value)||Array.isArray(value)&&value.every(text)))&&
+    Array.isArray(record.quotes)&&record.quotes.every((quote)=>closedKeys(quote,['text','source','matched'],['explanation','argument','location'])&&
+      text(quote.text)&&['v1','v1-jcas'].includes(quote.source)&&quote.matched===false&&
+      ['explanation','argument','location'].every((key)=>quote[key]===undefined||text(quote[key])));
+}
 const identifier=/^[A-Za-z0-9_-]{1,128}$/;
 function validRecord(kind,record){
+  if(kind==='imports')return validImport(record);
   if(kind==='projects')return typeof record.name==='string'&&record.name.trim()&&typeof record.description==='string'&&
     typeof record.archived==='boolean'&&typeof record.createdAt==='string'&&typeof record.updatedAt==='string'&&
     record.associations&&typeof record.associations==='object'&&!Array.isArray(record.associations)&&
@@ -56,16 +73,16 @@ function readObject(file) {
 export function inspectData(input) {
   const directory=checkDataDir(input);
   const issues=[];const ignored=[];
-  const data={projects:{},papers:{},notes:{}};
+  const data={projects:{},papers:{},notes:{},imports:{}};
   if(!fs.existsSync(directory))return {directory,data,issues:['MISSING_DATA_DIRECTORY'],ignored,manifest:null};
   let manifest=null;
   try { manifest=readObject(path.join(directory,'manifest.json'));if(manifest.schemaVersion!==1||
     typeof manifest.createdAt!=='string'||!Number.isFinite(Date.parse(manifest.createdAt))||typeof manifest.appVersion!=='string')throw new Error(); }
   catch {issues.push('INVALID_MANIFEST');}
   for(const name of fs.readdirSync(directory))if(name.endsWith('.tmp'))ignored.push(name);
-  for(const kind of kinds) {
+  for(const kind of allKinds) {
     const folder=path.join(directory,kind);
-    if(!fs.existsSync(folder)){issues.push('MISSING_'+kind.toUpperCase());continue;}
+    if(!fs.existsSync(folder)){if(kinds.includes(kind))issues.push('MISSING_'+kind.toUpperCase());continue;}
     if(!fs.lstatSync(folder).isDirectory()||fs.lstatSync(folder).isSymbolicLink()){issues.push('INVALID_'+kind.toUpperCase());continue;}
     for(const name of fs.readdirSync(folder).sort()){
       if(name.endsWith('.tmp')){ignored.push(kind+'/'+name);continue;}
@@ -81,6 +98,7 @@ export function inspectData(input) {
     if(!data.papers[key])issues.push('MISSING_LINKED_PAPER');
   }
   for(const key of Object.keys(data.notes))if(!data.papers[key])issues.push('MISSING_NOTE_PAPER');
+  for(const key of Object.keys(data.imports))if(!data.papers[key])issues.push('MISSING_IMPORT_PAPER');
   for(const key of Object.keys(data.papers))if(!Object.values(data.projects).some((project)=>project.associations[key]))issues.push('UNLINKED_PAPER_RECOVERY_REQUIRED');
   return {directory,data,manifest,issues,ignored};
 }
@@ -108,7 +126,7 @@ export function openStore(input,{takeover=()=>false,step=()=>{},log=()=>{}}={}) 
   try{
     const fresh=!fs.existsSync(path.join(directory,'manifest.json'))&&
       fs.readdirSync(directory).every((name)=>name==='instance.lock');
-    let report=fresh?{directory,data:{projects:{},papers:{},notes:{}},manifest:null,issues:[],ignored:[]}:inspectData(directory);
+    let report=fresh?{directory,data:{projects:{},papers:{},notes:{},imports:{}},manifest:null,issues:[],ignored:[]}:inspectData(directory);
     for(const name of ['backups','export']){
       const location=path.join(directory,name);
       if(fs.existsSync(location)&&(!fs.lstatSync(location).isDirectory()||fs.lstatSync(location).isSymbolicLink()))throw new StoreError('INVALID_SUPPORT_DIRECTORY');
@@ -139,11 +157,12 @@ export function openStore(input,{takeover=()=>false,step=()=>{},log=()=>{}}={}) 
     let readOnly=report.issues.length>0;
     function commit(kind,record,expected) {
       if(readOnly)throw new StoreError('READ_ONLY');
-      if(!kinds.includes(kind)||!identifier.test(record.id)||!validRecord(kind,record))throw new StoreError('INVALID_ENTITY');
+      if(!allKinds.includes(kind)||!identifier.test(record.id)||!validRecord(kind,record))throw new StoreError('INVALID_ENTITY');
+      if(kind==='imports'&&!report.data.papers[record.id])throw new StoreError('INVALID_ENTITY');
       const prior=report.data[kind][record.id];
       if((prior?.revision??null)!==expected)throw new StoreError('STALE_REVISION');
       const next={...structuredClone(record),revision:'rev_'+randomUUID().replaceAll('-','')};
-      try {atomicWrite(path.join(directory,kind,record.id+'.json'),next,step);}
+      try {if(optionalKinds.includes(kind))fs.mkdirSync(path.join(directory,kind),{recursive:true});atomicWrite(path.join(directory,kind,record.id+'.json'),next,step);}
       catch(error){readOnly=true;report.issues.push('WRITE_FAILED');throw error;}
       report.data[kind][next.id]=next;
       log({id:next.id,count:Object.keys(report.data[kind]).length});

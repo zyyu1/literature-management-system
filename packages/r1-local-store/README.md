@@ -72,3 +72,28 @@ G2 uses synthetic temp directories in offline loopback-only namespaces. Browser
 rendering and native Windows/E: filesystem tests are not implied by Node tests.
 UX-R7, G3/G4/G5 and go-live approvals are outstanding. R2, imports and deletion
 remain outside scope. No data migration is silently attempted on unknown schemas.
+
+## P-IMP: template note import (G2 candidate)
+
+`/import` (linked from the Home header in local mode) reads the top-level `*.md` files of
+one folder (Windows `X:\…` maps to `/mnt/x/…`; relative paths, `..` and paths inside the
+data folder are rejected). Files are opened read-only with `O_NOFOLLOW`; symlinks, files over
+1 MiB and files beyond the first 500 are listed as skipped. Profiles `v1` and `v1-jcas` are
+parsed with a strict YAML subset; nothing is written by **preview**. **Apply** re-reads each
+selected file, aborts a file whose SHA-256 changed, takes one backup snapshot before the first
+write and writes entity by entity through `commit` (same atomic/read-only rules as above).
+Conflicts default to the system value. Import only adds project membership and Important.
+
+Additive kind `imports/<paperId>.json` (`paperId`, `sources[]`, `record`, `quotes[]`); the
+manifest stays `schemaVersion: 1`, a missing `imports/` is valid, validation is strict and an
+import whose paper is missing starts read-only. `check`, backups and exports include it.
+Logs carry counts and ids only. Note fields keep the R1 limits (16 KiB per field, 48 KiB per
+note); a file over them is an error row. Scripts: `scripts/mutation-check-pimp.mjs`,
+`scripts/verify-pimp-scope.mjs`, `scripts/browser-smoke-pimp.mjs` (headless Chrome via CDP).
+
+Fix round (Amendment 2): an apostrophe inside an unquoted token is a plain character (only a
+quote that starts a token quotes); inline-array items stay verbatim strings (`007`); `apply`
+answers `400 INVALID_CONFLICT_CHOICE` with no writes for `both` on a non-note field or an
+unknown choice; the conflict card shows the reading status localized; error rows start
+deselected; a project list creates only the listed projects that a selected, valid note of
+the same run references (the others read `未使用，不创建` / `Unused, not created`).
