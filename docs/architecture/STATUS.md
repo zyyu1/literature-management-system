@@ -1,5 +1,7 @@
 # D007 — Architecture and Deployment Governance (D007-A33 / D007-A38 G4 partial)
 
+**D007-A219 UI-7/UI-8 APPROVED — 2026-12-09:** [A219](D007_A219_UI7_UI8_APPROVED.md): user approved both (DEC-148=A); UI-7 dispatched after QA answers bus 156; UI-8 after UI-7 G5.
+
 **D007-A218 UI-8 G1 DRAFT — 2026-12-09:** [A218](D007_A218_UI8_G1_DRAFT.md): Typora-style block live editing + full Markdown (tables) + vendored KaTeX 0.16.47; split from UI-7 (UI-7 first); fields confirmed (5 + 核心英文原文 + 其他).
 
 **D007-A217 UI-7 G1 DRAFT — 2026-12-09:** [A217](D007_A217_UI7_G1_DRAFT.md): detail outline (one section at a time), local chrome in top bar, links body-colored without underline, new note fields 核心英文原文/其他 (local), import mapping v2 + re-import, input quote stripping; draft awaiting user approval.

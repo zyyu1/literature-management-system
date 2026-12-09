@@ -1,6 +1,6 @@
 # UI-7 — Detail page outline layout, two new note fields, link style, input clean-up
 
-**Status: G1 DRAFT (A217), awaiting user approval.**
+**Status: APPROVED by the user 2026-12-09 (DEC-148=A, A219). Dispatch after the M24 regression (single bus inbox).**
 
 **Source:** the user's first real use of R1/P-IMP on 2026-12-09 ([A216](../../architecture/D007_A216_P_IMP_UXR_G4_MERGED.md) backlog items 1–6).
 

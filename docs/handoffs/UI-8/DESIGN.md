@@ -1,6 +1,6 @@
 # UI-8 — Typora-style block live editing, full Markdown rendering, KaTeX math
 
-**Status: G1 DRAFT (A218), awaiting user approval.**
+**Status: APPROVED by the user 2026-12-09 (DEC-148=A, A219). Dispatched automatically after UI-7 G5 (the merge itself still needs the user).**
 
 **Order:** after UI-7 is merged. UI-8 builds on the UI-7 outline layout and its seven local note fields.
 
