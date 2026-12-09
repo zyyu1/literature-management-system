@@ -1,5 +1,7 @@
 # D007 — Architecture and Deployment Governance (D007-A33 / D007-A38 G4 partial)
 
+**D007-A217 UI-7 G1 DRAFT — 2026-12-09:** [A217](D007_A217_UI7_G1_DRAFT.md): detail outline (one section at a time), local chrome in top bar, links body-colored without underline, new note fields 核心英文原文/其他 (local), import mapping v2 + re-import, input quote stripping; draft awaiting user approval.
+
 **D007-A216 P-IMP MERGED — 2026-12-09:** [A216](D007_A216_P_IMP_UXR_G4_MERGED.md): UX-R with real notes passed (P09 updated, quotes/record OK); G4 PASS_LOCAL; merged M24 `dcd2b75` (DEC-147=A); post-merge regression to QA (bus 156); UI-7 backlog (detail outline layout etc.).
 
 **D007-A215 P-IMP G3 ACCEPTED — 2026-12-09:** [A215](D007_A215_P_IMP_G3_ACCEPTED_UXR.md): QA65 PASS 0/0/1 at `117e007` (residual `''`-escape fail-closed accepted as limitation); UX-R with the user's real notes begins.
