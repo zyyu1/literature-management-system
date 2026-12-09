@@ -1,5 +1,7 @@
 # D007 — Architecture and Deployment Governance (D007-A33 / D007-A38 G4 partial)
 
+**D007-A212 P-IMP G2 ACCEPTED — 2026-12-09:** [A212](D007_A212_P_IMP_G2_ACCEPT_G3.md): `33ae6d3` 22 paths, R1 32/32, mutants 12/12, browser smoke 23/23; gateway exception confirmed (DEC-144=A); two preview UX items deferred to UX-R; full G3 dispatched (bus 153).
+
 **D007-A211 DESIGN ABSORBS MANAGEMENT — 2026-12-09:** [A211](../governance/D007_A211_DESIGN_ABSORBS_MANAGEMENT.md): Management window retired (DEC-143=A); Design writes `MANAGEMENT_TO_EXECUTION.md` from seq 152, merges only on user DEC with exact SHA; DECISION_BOARD frozen at R155. Seq 152 dispatches P-IMP to Execution.
 
 **D007-A210 WORKERS → CLAUDE CLOUD — 2026-12-09:** [A210](../governance/D007_A210_WORKERS_TO_CLAUDE_CLOUD.md): Execution/QA move from Codex (DESKTOP-M70S9LP) to Claude cloud sessions in the claude.ai Project (DEC-142=A); cloud env verified (Node v22.23.5, run-offline, Chrome in namespace); start prompts updated. Board155 re-dispatches P-IMP.

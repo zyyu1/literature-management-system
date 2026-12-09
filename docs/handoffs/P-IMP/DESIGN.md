@@ -212,3 +212,10 @@ Paths are counted with `git diff --name-only <base> HEAD`.
 - any edit of the source templates.
 
 **Real data:** Execution and QA **never** read `E:\learning\lms-data` or `E:\learning\literature notes`.
+
+## Amendment 1 (2026-12-09, A212, DEC-144=A) — gateway exception accepted
+`packages/ui-04-projects-home/src/gateway.mjs` is added to the D13 allowed paths, for local-mode import routes and the `/click-open.mjs` shared asset only.
+- Demo mode returns 404 for `/import*`.
+- All other routes keep their base defaults (timeout, body limit).
+
+The user confirmed this exception in the Design window.

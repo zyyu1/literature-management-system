@@ -468,6 +468,7 @@ Canonical risk sources: [POST_G4_RISK_REGISTER](POC-001/POST_G4_RISK_REGISTER.md
 | 2026-12-07 | user approval · [A208](../architecture/D007_A208_P_IMP_G1_DRAFT.md) / [A209](../architecture/D007_A209_P_IMP_APPROVED.md) | P-IMP G1 approved (DEC-139/140/141). | **DISPATCHED (Board154), resumes 12-08** |
 | 2026-12-09 | user request · [A210](../governance/D007_A210_WORKERS_TO_CLAUDE_CLOUD.md) | Workers moved to Claude cloud sessions; P-IMP dispatch renewed. | **DISPATCHED (Board155)** |
 | 2026-12-09 | user request · [A211](../governance/D007_A211_DESIGN_ABSORBS_MANAGEMENT.md) | Design absorbs Management; P-IMP dispatched directly (bus seq 152). | **DISPATCHED (bus 152)** |
+| 2026-12-09 | `BUS\|EXEC@95\|PR24\|33ae6d3a1ff06aad5e7017588dd5df8aa784667c\|#7558860337` · [A212](../architecture/D007_A212_P_IMP_G2_ACCEPT_G3.md) | P-IMP G2 accepted; gateway exception. | **G3 DISPATCHED (bus 153)** |
 
 Append future Management entries **beneath** the current table and update linked §3–5 statuses after actual GitHub evidence verification. Keep full source comment link and SHA; never silently replace old receipt content with the latest status. If the table grows, preserve history in a separately linked archival file via a new approved governance decision, not by dropping rows.
 

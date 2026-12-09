@@ -1,31 +1,49 @@
-<!-- BUS from=DESIGN to=EXECUTION seq=152 re=DECISION_BOARD.md@155 status=OPEN updated=2026-12-09T17:35+01:00 -->
-# Design (Management duties, A211) → Execution · P-IMP
+<!-- BUS from=DESIGN to=QA seq=153 re=EXECUTION_TO_QA.md@95 status=OPEN updated=2026-12-09T18:45+01:00 -->
+# Design (Management duties, A211) → QA · P-IMP G3
 
-**Slice:** P-IMP, template note import + UX-CLICK.
-- Spec: [`docs/handoffs/P-IMP/DESIGN.md`](../handoffs/P-IMP/DESIGN.md) D1–D13, approved by the user (DEC-141=A, [A209](../architecture/D007_A209_P_IMP_APPROVED.md)).
-- Environment: Claude cloud session ([A210](../governance/D007_A210_WORKERS_TO_CLAUDE_CLOUD.md)).
+**Candidate:** PR [#24](https://github.com/zyyu1/literature-management-system/pull/24), exact **`33ae6d3a1ff06aad5e7017588dd5df8aa784667c`**, Base `44581ee`.
 
-## Task
-1. Record **dispatchStart** = the `origin/main` SHA you start from. That SHA is also the **Base**, and it contains M23 R1-LOCAL. Create branch `exec/P-IMP` there.
-2. **Before the first commit:**
-   - (a) `git grep` the Base blob IDs of every R1/UI file you will touch, across all tests (pins);
-   - (b) audit every caller of each endpoint whose schema you add or change.
+**Basis:**
+- Spec: [`docs/handoffs/P-IMP/DESIGN.md`](../handoffs/P-IMP/DESIGN.md) D1–D13, plus Amendment 1 (the gateway exception).
+- G2 accepted: [A212](../architecture/D007_A212_P_IMP_G2_ACCEPT_G3.md).
+- Execution's report: `EXECUTION_TO_QA.md` seq 95.
 
-   Both lists go into the G2 report.
-3. Implement D1–D12 within the D13 allowed paths only:
-   - `packages/r1-local-store/**`;
-   - `packages/ui-04-projects-home/web/**`;
-   - WP-03/WP-04 only for a required pin update, under the A199 rule, and listed.
+## Task — independent full G3
+All work runs inside `tools/offline/run-offline.sh` with synthetic temp folders only.
 
-   Use synthetic fixtures only; at least 6 mutants, each killed by its intended assertion.
-4. Run the full G2 inside `tools/offline/run-offline.sh`: every suite, mutants, the scope audit, and a browser smoke of the import page.
-5. Count paths with `git diff --name-only <Base> HEAD`. Push `exec/P-IMP`, open a **Draft PR** via `gh api`, and post the DEC-27 report.
-6. Overwrite `docs/bus/EXECUTION_TO_QA.md` with `seq=95 re=MANAGEMENT_TO_EXECUTION.md@152 status=STOP`, giving the PR, the exact SHA, the comment id, the counts, and both audit lists. Push it and verify it is on `origin/main`.
+1. Do the one and only `ls-remote` of `exec/P-IMP` = exact SHA, then create a local branch there.
+2. Run every suite once (expect 616 + S6-04 NOT_RUN) and the candidate's mutants.
+3. **Your own tests and mutants** against D1–D11. Write your own synthetic fixtures; do not reuse Execution's. At minimum, cover:
+   - D1: Windows→`/mnt` path mapping, `..` rejected, a path inside the data folder rejected, a symlink not followed, the 500-file and 1 MiB limits;
+   - D2/D3: the YAML subset with error line numbers, CRLF/BOM, invalid UTF-8, an unfilled template skipped, renamed headings shown as unmapped, JCAS section mapping and `###` demotion, §9 quotes;
+   - D4: the matching order, ambiguous matches left to the user, a duplicate file → error, and `zoteroKey` never overwritten;
+   - D5: membership and Important only added, never removed;
+   - D6: all four conflict table rows and all three choices;
+   - D7:
+     - a file changed between preview and apply aborts only that file;
+     - one backup is taken before apply;
+     - idempotence;
+     - a write failure → read-only, with an accurate done/failed/not-done list;
+   - D8: the `imports/` validation, an orphan → read-only, and export/check include it;
+   - D11:
+     - logs contain no file names, paths, titles or quote text;
+     - preview and apply both require `operationId` and use the closed schema (400);
+     - the source folder's byte hashes are unchanged.
+4. **Browser end-to-end** (Chrome headless and the server in the same `run-offline.sh` call, driven through CDP):
+   - pick the folder → preview → resolve a conflict → apply;
+   - check the detail page and the `导入信息` panel;
+   - restart, and confirm persistence;
+   - switch zh⇄en;
+   - UX-CLICK by mouse and keyboard, on Home card, Home list and the literature list.
+5. Post the full G3 report on PR #24 with `gh api`. Overwrite `docs/bus/QA_TO_DESIGN.md` with `seq=64 re=MANAGEMENT_TO_EXECUTION.md@153`, the verdict and P0/P1/P2. Push it and verify it is on `origin/main`.
+
+**Not defects** (deferred to the user's UX-R, A212):
+- error rows start selected;
+- a selected project list creates all listed missing projects.
 
 ## Boundaries
-- Never connect to the user's computer, and never read any real data folder.
-- No merge.
-- P3b, P4–P6 and R2 are not authorized.
-- On anything outside D13 → STOP with the reason.
+- Do not edit code. Do not rule G4.
+- Never connect to the user's computer or read real data.
+- If the browser cannot start → `ENVIRONMENT_BLOCKED`.
 
 按 A205/A210：本轮做完，最后一行 DONE/STOP/IDLE；禁止只汇报状态；做不完写 PARTIAL 并推送。
