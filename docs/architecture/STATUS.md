@@ -1,5 +1,7 @@
 # D007 — Architecture and Deployment Governance (D007-A33 / D007-A38 G4 partial)
 
+**D007-A221 UI-7 G2 ACCEPTED — 2026-12-09:** [A221](D007_A221_UI7_G2_ACCEPT_G3.md): `71cf474` 20 paths, R1 45/45, mutants 9/9, browser 35/35; six Execution points accepted; full G3 dispatched (bus 158).
+
 **DELEGATION ENDED — 2026-12-09 20:18:** the user is back; decisions return to the user. Done under delegation: A220 (P-IMP G5 closed after QA66; UI-7 dispatched, bus 157). No other delegated decisions were taken. Pending: Design re-check of UI-7 G2 (Execution97, PR #25, `71cf474`).
 
 **D007-A220 P-IMP G5 CLOSED — 2026-12-09:** [A220](D007_A220_P_IMP_G5_CLOSED_UI7_DISPATCH.md): QA66 M24 regression 622/622; G5 closed; UI-7 dispatched to Execution (bus 157).

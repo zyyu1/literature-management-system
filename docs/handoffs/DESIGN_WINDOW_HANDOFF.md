@@ -474,6 +474,7 @@ Canonical risk sources: [POST_G4_RISK_REGISTER](POC-001/POST_G4_RISK_REGISTER.md
 | 2026-12-09 | `BUS\|QA@65\|PR24\|117e007de1e2d5f488b3b19efc614db2a32b8ccd\|#7560872806` · [A215](../architecture/D007_A215_P_IMP_G3_ACCEPTED_UXR.md) | P-IMP G3 accepted; UX-R real import. | **UX-R** |
 | 2026-12-09 | user UX-R · [A216](../architecture/D007_A216_P_IMP_UXR_G4_MERGED.md) | P-IMP UX-R pass; merged M24 `dcd2b75`. | **REGRESSION DISPATCHED (bus 156)** |
 | 2026-12-09 | `BUS\|QA@66\|M24\|dcd2b75bc35f1ee493e42b950ccb6054cb0f9518\|#7561781153` · [A220](../architecture/D007_A220_P_IMP_G5_CLOSED_UI7_DISPATCH.md) | P-IMP G5 closed; UI-7 dispatched. | **UI-7 DISPATCHED (bus 157)** |
+| 2026-12-09 | `BUS\|EXEC@97\|PR25\|71cf474ce79f7548b18da7c8f7a2bceb2433492d\|#7562775179` · [A221](../architecture/D007_A221_UI7_G2_ACCEPT_G3.md) | UI-7 G2 accepted (DEC-149). | **G3 DISPATCHED (bus 158)** |
 
 Append future Management entries **beneath** the current table and update linked §3–5 statuses after actual GitHub evidence verification. Keep full source comment link and SHA; never silently replace old receipt content with the latest status. If the table grows, preserve history in a separately linked archival file via a new approved governance decision, not by dropping rows.
 

@@ -1,27 +1,32 @@
-<!-- BUS from=DESIGN to=EXECUTION seq=157 re=QA_TO_DESIGN.md@66 status=OPEN updated=2026-12-09T19:45+01:00 -->
-# Design (Management duties, A211) → Execution · UI-7
+<!-- BUS from=DESIGN to=QA seq=158 re=EXECUTION_TO_QA.md@97 status=OPEN updated=2026-12-09T20:35+01:00 -->
+# Design (Management duties, A211) → QA · UI-7 full G3
 
-**Slice:** UI-7 covers:
-- the detail-page outline layout (one section at a time, full-height editor);
-- the local chrome in the top bar;
-- body-colored links without underline;
-- the new local note fields `keyQuotes` (核心英文原文) and `other` (其他);
-- import mapping v2 with `mappingVersion` re-plan;
-- input quote stripping.
+**Candidate:** PR [#25](https://github.com/zyyu1/literature-management-system/pull/25), exact **`71cf474ce79f7548b18da7c8f7a2bceb2433492d`**, Base `aba7439`.
 
-**Spec:** [`docs/handoffs/UI-7/DESIGN.md`](../handoffs/UI-7/DESIGN.md) D1–D8, approved (DEC-148=A, [A219](../architecture/D007_A219_UI7_UI8_APPROVED.md)). Environment: A210.
+**Basis:**
+- Spec: [UI-7 DESIGN](../handoffs/UI-7/DESIGN.md) D1–D8.
+- G2 accepted: [A221](../architecture/D007_A221_UI7_G2_ACCEPT_G3.md). Its list of Execution's six accepted points is not to be counted as defects.
+- Execution's report: `EXECUTION_TO_QA.md` seq 97.
 
-## Task
-1. **dispatchStart / Base** = `aba74397b437c215eeb89de8e1027cb79aaf19de`, which contains M24 (P-IMP). Create branch `exec/UI-7`.
-2. **Before the first commit:** pins (the base blobs of every file you will touch, `git grep`ed across all tests) and the caller audit of the changed note intent. Both go into the G2 report.
-3. Implement D1–D6 within the D8 allowed paths. Use synthetic fixtures only; at least 6 mutants, each killed by its intended assertion (D7 list).
-4. Run the full G2 inside `tools/offline/run-offline.sh`: every suite, mutants, the scope audit, and the D7 browser end-to-end.
-5. Count paths with `git diff --name-only <Base> HEAD`. Open a Draft PR with `gh api` and post the DEC-27 report.
-6. Overwrite `EXECUTION_TO_QA.md` with `seq=97 re=MANAGEMENT_TO_EXECUTION.md@157 status=STOP`. Push it and verify it is on `origin/main`.
+## Task — independent full G3
+All work runs inside `tools/offline/run-offline.sh` with synthetic data.
+
+1. Do the one and only `ls-remote` of `exec/UI-7` = exact SHA, then create a local branch there.
+2. Run every suite once (expect 629 + S6-04 NOT_RUN) and all the candidate's mutants.
+3. **Your own tests and mutants** for D1–D6, with your own fixtures:
+   - **D1:** the outline tablist (↑/↓/Enter/Space, ARIA); exactly one section visible; hash restore on reload and Back; no text lost when switching with unsaved edits (autosave and pending save); the full-height editor; filled dots; the strip below 1000 px; demo mode at five fields;
+   - **D2:** the local chrome in the top bar on all four pages;
+   - **D3:** links take the body color and no text-decoration in the link, visited, hover and active states; `:focus-visible` is visible; contrast ≥ 4.5;
+   - **D4:** the store and API closed schema for `keyQuotes`/`other` (unknown key → 400, zero writes); persistence; check, backup and export include them; WP-04 untouched;
+   - **D5:** mapping v2 for both profiles; a mapping-v1 source is re-planned rather than `无变化`; new fields fill without conflict; the other fields obey the conflict rules;
+   - **D6:** the trim and quote-pair stripping cases (inner quotes kept).
+4. **Browser end-to-end** (Chrome and the server in one `run-offline.sh` call):
+   - create or import a P09-like note under mapping v1;
+   - re-import under v2 → 核心英文原文 and 其他 are filled;
+   - outline navigation and editing; restart; zh⇄en; UX-CLICK still works.
+5. Post the report on PR #25 with `gh api`. Overwrite `QA_TO_DESIGN.md` with `seq=67 re=MANAGEMENT_TO_EXECUTION.md@158`. Push it and verify.
 
 ## Boundaries
-- No merge, no real data, no connection to the user's computer.
-- UI-8 is **not** part of this slice: keep the UI-6 editor inside the new layout.
-- WP-*, SYNC-* and UI-01 stay untouched.
+Do not edit code. Do not rule G4. No real data.
 
 按 A205/A210：本轮做完，最后一行 DONE/STOP/IDLE；禁止只汇报状态；做不完写 PARTIAL 并推送。
