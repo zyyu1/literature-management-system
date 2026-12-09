@@ -1,5 +1,7 @@
 # D007 — Architecture and Deployment Governance (D007-A33 / D007-A38 G4 partial)
 
+**D007-A215 P-IMP G3 ACCEPTED — 2026-12-09:** [A215](D007_A215_P_IMP_G3_ACCEPTED_UXR.md): QA65 PASS 0/0/1 at `117e007` (residual `''`-escape fail-closed accepted as limitation); UX-R with the user's real notes begins.
+
 **D007-A214 P-IMP AM2 G2 ACCEPTED — 2026-12-09:** [A214](D007_A214_P_IMP_AM2_G2_ACCEPT.md): `117e007` 9 incremental / 22 cumulative paths; R1 38/38, mutants 20/20, smoke 29/29; Design parse probes OK; targeted G3 dispatched (bus 155).
 
 **D007-A213 P-IMP G3 PASS + FIX ROUND — 2026-12-09:** [A213](D007_A213_P_IMP_G3_PASS_FIX_ROUND.md): QA64 PASS 0/0/4 (P2-1 raised to P1: apostrophes merge authors); user: fix all + error rows deselected + project list creates only used projects (DEC-145/146); Amendment 2 dispatched (bus 154).
