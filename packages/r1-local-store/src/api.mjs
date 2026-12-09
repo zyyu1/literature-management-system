@@ -33,7 +33,7 @@ function importSelections(files){
   if(entry.paper!==undefined&&entry.paper!=='new'&&!LOCAL_KEY_RE.test(entry.paper))fail('INVALID_FILES',400);
   if(entry.conflicts!==undefined){
    if(!entry.conflicts||typeof entry.conflicts!=='object'||Array.isArray(entry.conflicts))fail('INVALID_FILES',400);
-   for(const [field,choice]of Object.entries(entry.conflicts))if(!CONFLICT_FIELD_RE.test(field)||!['system','file','both'].includes(choice))fail('INVALID_FILES',400);
+   for(const field of Object.keys(entry.conflicts))if(!CONFLICT_FIELD_RE.test(field))fail('INVALID_FILES',400);
   }
  }
  return files;

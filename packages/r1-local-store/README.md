@@ -90,3 +90,10 @@ import whose paper is missing starts read-only. `check`, backups and exports inc
 Logs carry counts and ids only. Note fields keep the R1 limits (16 KiB per field, 48 KiB per
 note); a file over them is an error row. Scripts: `scripts/mutation-check-pimp.mjs`,
 `scripts/verify-pimp-scope.mjs`, `scripts/browser-smoke-pimp.mjs` (headless Chrome via CDP).
+
+Fix round (Amendment 2): an apostrophe inside an unquoted token is a plain character (only a
+quote that starts a token quotes); inline-array items stay verbatim strings (`007`); `apply`
+answers `400 INVALID_CONFLICT_CHOICE` with no writes for `both` on a non-note field or an
+unknown choice; the conflict card shows the reading status localized; error rows start
+deselected; a project list creates only the listed projects that a selected, valid note of
+the same run references (the others read `未使用，不创建` / `Unused, not created`).

@@ -1,11 +1,11 @@
 // P-IMP D1/D7 import page. Everything from files is rendered as text (no HTML execution).
 import {pickLanguage,rememberLanguage} from './page-strings.mjs';
 import {importStrings} from './import-strings.mjs';
-import {STATUS_KEYS,applyFiles,applyState,displayValue,fieldLabel,initialSelection} from './import-model.mjs';
+import {STATUS_KEYS,applyFiles,applyState,displayValue,fieldLabel,initialSelection,unusedProjectNames} from './import-model.mjs';
 
 const $=(selector)=>document.querySelector(selector);
 let language=pickLanguage(()=>localStorage.getItem('lms.ui.lang'));
-let preview=null;let selection=new Map();let result=null;let busy=false;let runId=null;let folder='';let readOnly=false;
+let projectTexts=[];let preview=null;let selection=new Map();let result=null;let busy=false;let runId=null;let folder='';let readOnly=false;
 const s=()=>importStrings[language];
 const el=(tag,text,className)=>{const node=document.createElement(tag);if(text!==undefined)node.textContent=text;if(className)node.className=className;return node;};
 const opId=()=>'op_imp_'+crypto.randomUUID().replaceAll('-','');
@@ -27,7 +27,7 @@ function renderConflicts(file,entry){
   const group=el('fieldset');group.append(el('legend',fieldLabel(s(),conflict.field)));
   const values=el('div',undefined,'import-compare');
   for(const [label,value]of [[s().systemValue,conflict.system],[s().fileValue,conflict.file]]){
-   const column=el('div');column.append(el('strong',label),el('pre',displayValue(s(),value)));values.append(column);
+   const column=el('div');column.append(el('strong',label),el('pre',displayValue(s(),value,conflict.field)));values.append(column);
   }
   group.append(values);
   for(const option of conflict.options){
@@ -68,7 +68,7 @@ function renderRow(file){
   if(file.quoteCount)sources.append(el('li',s().quoteCount(file.quoteCount)));
   if(sources.children.length)add(s().fields,sources);
  }
- if(file.kind==='projects')add(s().projectList,document.createTextNode(file.projects.map((p)=>p.name+(p.isNew?' ['+s().newProject+']':'')).join('、')));
+ if(file.kind==='projects'){const text=document.createTextNode('');projectTexts.push({file,text});add(s().projectList,text);}
  if(file.unmapped?.length){
   const list=el('div');
   for(const item of file.unmapped){
@@ -85,7 +85,12 @@ function renderRow(file){
  if(details.children.length)row.append(details);
  return row;
 }
+function projectListText(file,unused){
+ return file.projects.map((p)=>p.name+(p.isNew?' ['+(unused.has(p.name)?s().unusedProject:s().newProject)+']':'')).join('、');
+}
 function renderActions(){
+ const unused=preview?unusedProjectNames(preview.files,selection):new Set();
+ for(const {file,text}of projectTexts)text.data=projectListText(file,unused);
  const state=preview?applyState(preview.files,selection,readOnly):{allowed:false,reason:null};
  $('#import-apply').disabled=busy||!state.allowed;
  $('#import-apply').textContent=busy&&preview?s().applying:s().apply;
@@ -108,6 +113,7 @@ function renderResult(){
  if(list.children.length)box.append(el('h3',s().resultDone),list);
 }
 function render(){
+ projectTexts=[];
  $('#import-rows').replaceChildren(...(preview?.files??[]).map(renderRow));
  $('#import-summary').textContent=busy&&!preview?s().previewing:preview?(preview.files.length?s().summary(preview.counts):s().nothing):'';
  renderActions();renderResult();

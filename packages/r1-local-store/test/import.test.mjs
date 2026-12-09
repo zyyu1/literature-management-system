@@ -11,7 +11,7 @@ import {openStore,inspectData} from '../src/store.mjs';
 import {startLocal} from '../src/start.mjs';
 import {mapWindowsPath,resolveSourceFolder,parseFile,MAX_FILE_BYTES} from '../src/import.mjs';
 import {importStrings} from '../../ui-04-projects-home/web/import-strings.mjs';
-import {initialSelection,applyState,applyFiles} from '../../ui-04-projects-home/web/import-model.mjs';
+import {initialSelection,applyState,applyFiles,displayValue,unusedProjectNames} from '../../ui-04-projects-home/web/import-model.mjs';
 import {panelModel} from '../../ui-04-projects-home/web/import-panel.mjs';
 import {INNER_CONTROLS,isInnerControl,makeOpenable} from '../../ui-04-projects-home/web/click-open.mjs';
 import {localStrings} from '../../ui-04-projects-home/web/local-strings.mjs';
@@ -258,14 +258,14 @@ test('PIMP-07 projects: created with listed description, archived matched, Impor
   'n.md':v1({title:'New Membership',projects:['Synthetic Project','Archived Synth'],important:['Archived Synth','Not Listed']}),
   's.md':v1({title:'Keep Important',projects:['Synthetic Project','Kept Project'],important:[],extra:'note_extra: "x"'})});
  const plan=(await preview(source)).body;
- assert.deepEqual(byName(plan,'项目清单.md').projects,[{name:'Synthetic Project',isNew:true},{name:'Extra Listed',isNew:true}]);
+ assert.deepEqual(byName(plan,'项目清单.md').projects,[{name:'Synthetic Project',isNew:true,unused:false},{name:'Extra Listed',isNew:true,unused:true}]);
  const n=byName(plan,'n.md');
  assert.deepEqual(n.projects.map((p)=>[p.name,p.isNew,p.archived]),[['Synthetic Project',true,false],['Archived Synth',false,true]]);
  assert.deepEqual(n.warnings.map((w)=>w.code).sort(),['ARCHIVED_PROJECT','IMPORTANT_NOT_IN_PROJECTS']);
  const result=(await apply(source,all(plan))).body;assert.equal(result.failed,null);
  const listed=store.all('projects').filter((p)=>p.name==='Synthetic Project');
  assert.equal(listed.length,1,'created once');assert.equal(listed[0].description,'Listed description');
- assert.ok(store.all('projects').some((p)=>p.name==='Extra Listed'&&p.description==='Second'));
+ assert.equal(store.all('projects').some((p)=>p.name==='Extra Listed'),false,'listed but unreferenced: not created (Amendment 2 item 6)');
  const paperId=result.done.find((d)=>d.fileName==='n.md').paperId;
  const archived=store.get('projects',archivedId);
  assert.equal(archived.archived,true);assert.equal(archived.associations[paperId].important,true);
@@ -437,9 +437,12 @@ test('PIMP-14 page model: defaults, apply blocking and request body',()=>{
  assert.deepEqual(selection.get('u.md').conflicts,{researchQuestion:'system','record.relevance':'system'});
  assert.equal(selection.has('s.md'),false);assert.equal(selection.has('x.md'),false);
  assert.equal(applyState(files,selection,true).reason,'blockedReadOnly');
- assert.equal(applyState(files,selection,false).reason,'blockedErrors');
- selection.get('e.md').selected=false;assert.equal(applyState(files,selection,false).reason,'blockedChoice');
- selection.get('c.md').paper='new';assert.equal(applyState(files,selection,false).allowed,true);
+ assert.equal(selection.get('e.md').selected,false,'error rows start deselected');
+ assert.equal(selection.get('n.md').selected,true);
+ assert.equal(applyState(files,selection,false).reason,'blockedChoice');
+ selection.get('c.md').paper='new';assert.equal(applyState(files,selection,false).allowed,true,'a valid selected row enables apply');
+ selection.get('e.md').selected=true;assert.equal(applyState(files,selection,false).reason,'blockedErrors');
+ selection.get('e.md').selected=false;
  selection.get('u.md').conflicts.researchQuestion='both';
  assert.deepEqual(applyFiles(files,selection),[
   {fileName:'n.md',sha256:'1'.repeat(64)},
@@ -447,4 +450,119 @@ test('PIMP-14 page model: defaults, apply blocking and request body',()=>{
   {fileName:'c.md',sha256:'3'.repeat(64),paper:'new'}]);
  for(const file of files)if(selection.has(file.fileName))selection.get(file.fileName).selected=false;
  assert.equal(applyState(files,selection,false).reason,'blockedNothing');
+});
+
+// ---------- Amendment 2 (A213) fix round ----------
+const fm=(lines)=>['---','lms_template: v1',...lines,'---',''].join('\n');
+test('PIMP-15 item 1: an apostrophe inside an unquoted token is a plain character',()=>{
+ const parse=(lines)=>parseFile('a.md',Buffer.from(fm(lines)));
+ const authors=parse(['title: "T"',"authors: [O'Brien, D'Souza]"]).meta.authors;
+ assert.deepEqual(authors,["O'Brien","D'Souza"],'two authors, not one merged author (QA repro)');
+ assert.deepEqual(parse(['title: "T"',"authors: [O'Brien]"]).meta.authors,["O'Brien"],'odd number of apostrophes is fine too');
+ assert.equal(parse(["title: Kant's Critique   # my comment",'authors: []']).meta.title,"Kant's Critique",'comment stripped, apostrophe kept (QA repro)');
+ assert.equal(parse(["title: Kant's Critique",'authors: []']).meta.title,"Kant's Critique");
+ assert.deepEqual(parse(['title: "T"','authors: ["Quoted, Name", \'Single, Name\', Plain\'s]']).meta.authors,['Quoted, Name','Single, Name',"Plain's"],'quotes that start an item still quote');
+ assert.equal(parse(["title: 'It''s quoted' # c",'authors: []']).meta.title,"It's quoted",'a quote that starts the value still quotes');
+ for(const [line,bad]of [[3,"title: 'unbalanced"],[3,'title: "unbalanced # c'],[4,'authors: ["open, other]']]){
+  const lines=line===3?[bad,'authors: []']:['title: "T"',bad];
+  const result=parse(lines);
+  assert.equal(result.outcome,'error',bad);assert.equal(result.reason,'YAML_SUBSET',bad);assert.equal(result.line,line,'error keeps its line number: '+bad);
+ }
+});
+
+test('PIMP-16 item 2: inline-array items are kept verbatim, year still parses as an integer',()=>{
+ const parsed=parseFile('a.md',Buffer.from(fm(['title: "T"','year: 2024','keywords: [007, 2024, -5, "08", x1]'])));
+ assert.equal(parsed.meta.year,2024);
+ assert.equal(typeof parsed.meta.year,'number');
+ assert.deepEqual(parsed.record.keywords,['007','2024','-5','08','x1']);
+ assert.equal(parseFile('a.md',Buffer.from(fm(['title: "T"','pages: 007']))).record.pages,'007','scalar behaviour unchanged');
+});
+
+test('PIMP-17 item 3: both on a non-note field or an unknown choice is 400 with zero writes',async(t)=>{
+ const {preview,apply,all,store,data}=await app(t);
+ const seed=folder(t,{'p.md':v1({title:'Choice Synth',status:'已读'})});
+ await apply(seed,all((await preview(seed)).body));
+ const next=folder(t,{'p.md':v1({title:'Choice Synth',status:'在读',authors:['B. Other'],sections:{'研究问题':'FILE RQ'}})});
+ const plan=(await preview(next)).body;const [file]=all(plan);
+ const snapshot=()=>createHash('sha256').update(JSON.stringify([store.all('papers'),store.all('notes'),store.all('projects'),store.all('imports')])).digest('hex');
+ const backups=()=>fs.readdirSync(path.join(data,'backups')).length;
+ const before=snapshot();const backupCount=backups();
+ for(const conflicts of [{authors:'both'},{readingStatus:'both'},{year:'both'},{doi:'both'},{'record.relevance':'both'},{researchQuestion:'maybe'},{researchQuestion:'BOTH'},{authors:7},{researchQuestion:null}]){
+  const response=await apply(next,[{...file,conflicts}]);
+  assert.equal(response.status,400,JSON.stringify(conflicts));
+  assert.equal(response.body.error.code,'INVALID_CONFLICT_CHOICE',JSON.stringify(conflicts));
+  assert.equal(snapshot(),before,'zero writes: '+JSON.stringify(conflicts));assert.equal(backups(),backupCount,'no snapshot either');
+ }
+ assert.equal((await apply(next,[{...file,conflicts:{nonsenseField:'file'}}])).status,400,'unknown field is still 400');
+ assert.equal(snapshot(),before);
+ const good=await apply(next,[{...file,conflicts:{researchQuestion:'both',authors:'file'}}]);
+ assert.equal(good.status,200);assert.equal(good.body.failed,null,'both stays valid for note fields');
+});
+
+test('PIMP-18 item 4: the conflict card shows the reading status localized',()=>{
+ const zh=importStrings['zh-CN'];const en=importStrings.en;
+ assert.deepEqual(zh.readingStatusNames,{'To Read':'未读',Reading:'在读',Read:'已读'});
+ assert.deepEqual(en.readingStatusNames,{'To Read':'To read',Reading:'Reading',Read:'Read'});
+ for(const value of ['To Read','Reading','Read']){
+  assert.equal(displayValue(zh,value,'readingStatus'),zh.readingStatusNames[value]);
+  assert.equal(displayValue(en,value,'readingStatus'),en.readingStatusNames[value]);
+  assert.notEqual(displayValue(zh,value,'readingStatus'),value,'the internal value is not shown in zh: '+value);
+ }
+ assert.equal(displayValue(zh,'To Read','researchQuestion'),'To Read','other fields are not translated');
+ assert.equal(displayValue(zh,'Reading'),'Reading','no field, no translation');
+ assert.equal(displayValue(zh,'','readingStatus'),zh.emptyValue);
+ assert.match(web('import.mjs'),/displayValue\(s\(\),value,conflict\.field\)/,'the page passes the field name');
+});
+
+test('PIMP-19 item 5: error rows start deselected, stay visible, apply needs a valid selected row',async(t)=>{
+ const {preview}=await app(t);
+ const source=folder(t,{'ok.md':v1({title:'Valid Synth'}),'bad.md':v1({title:'Bad Synth',status:'maybe'})});
+ const plan=(await preview(source)).body;
+ assert.equal(byName(plan,'bad.md').status,'error');assert.equal(byName(plan,'bad.md').reason,'INVALID_STATUS');
+ const selection=initialSelection(plan.files);
+ assert.equal(selection.get('bad.md').selected,false,'error row starts deselected');
+ assert.equal(selection.get('ok.md').selected,true);
+ assert.equal(applyState(plan.files,selection,false).allowed,true,'enabled with one valid row selected, the error row is still listed');
+ assert.deepEqual(applyFiles(plan.files,selection).map((f)=>f.fileName),['ok.md'],'the error row is never sent');
+ selection.get('ok.md').selected=false;
+ assert.equal(applyState(plan.files,selection,false).reason,'blockedNothing','only an error row exists: nothing to apply');
+ selection.get('bad.md').selected=true;
+ assert.equal(applyState(plan.files,selection,false).reason,'blockedErrors','selecting an error row still blocks');
+ assert.ok(plan.files.some((f)=>f.fileName==='bad.md'&&f.reason),'the row and its reason stay visible');
+});
+
+test('PIMP-20 item 6: the project list creates only projects referenced by selected valid notes',async(t)=>{
+ const {preview,apply,all,store}=await app(t);
+ const list='---\nlms_template: v1\n---\n\n## Used Project\n\nUsed description\n\n## Only Bad Note\n\nbad\n\n## Unselected Note\n\nu\n\n## Nobody Project\n\nn\n';
+ const source=folder(t,{'项目清单.md':list,
+  'ok.md':v1({title:'Ok Synth',projects:['Used Project']}),
+  'bad.md':v1({title:'Bad Synth',projects:['Only Bad Note'],status:'maybe'}),
+  'skipped.md':v1({title:'Unselected Synth',projects:['Unselected Note']})});
+ const plan=(await preview(source)).body;
+ const row=byName(plan,'项目清单.md');
+ assert.deepEqual(row.projects.map((p)=>[p.name,p.isNew,p.unused]),[['Used Project',true,false],['Only Bad Note',true,true],['Unselected Note',true,false],['Nobody Project',true,true]]);
+ const selection=initialSelection(plan.files);
+ selection.get('skipped.md').selected=false;
+ assert.deepEqual([...unusedProjectNames(plan.files,selection)].sort(),['Nobody Project','Only Bad Note','Unselected Note'],'the page recomputes from the current selection');
+ selection.get('skipped.md').selected=true;
+ assert.deepEqual([...unusedProjectNames(plan.files,selection)].sort(),['Nobody Project','Only Bad Note']);
+ selection.get('skipped.md').selected=false;
+ const files=applyFiles(plan.files,selection);
+ assert.deepEqual(files.map((f)=>f.fileName).sort(),['ok.md','项目清单.md']);
+ const result=(await apply(source,files)).body;assert.equal(result.failed,null);
+ assert.deepEqual(store.all('projects').map((p)=>p.name).sort(),['Used Project'],'only the referenced project exists');
+ assert.equal(store.all('projects')[0].description,'Used description','description comes from the list');
+ assert.equal(result.done.find((d)=>d.fileName==='项目清单.md').status,'new');
+ // A list whose projects nobody references creates nothing and counts as unchanged.
+ const lonely=folder(t,{'项目清单.md':list});
+ const lonelyPlan=(await preview(lonely)).body;assert.equal(byName(lonelyPlan,'项目清单.md').status,'unchanged');
+ const before=store.all('projects').length;
+ const lonelyResult=(await apply(lonely,[{fileName:'项目清单.md',sha256:byName(lonelyPlan,'项目清单.md').sha256}])).body;
+ assert.equal(lonelyResult.failed,null);assert.equal(store.all('projects').length,before);
+ // Existing projects are unaffected: listed + existing is not "new" and not "unused".
+ const again=(await preview(source)).body;
+ const usedRow=byName(again,'项目清单.md').projects.find((p)=>p.name==='Used Project');
+ assert.deepEqual([usedRow.isNew,usedRow.unused],[false,false]);
+ // The strings exist in both languages.
+ assert.equal(importStrings['zh-CN'].unusedProject,'未使用，不创建');assert.equal(importStrings.en.unusedProject,'Unused, not created');
 });

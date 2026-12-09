@@ -9,7 +9,7 @@ import {assertPlatformEgressPrecondition} from '../../wp-01-synthetic-auth-api/s
 assertPlatformEgressPrecondition();
 const root=fileURLToPath(new URL('../../../',import.meta.url));
 const imp='packages/r1-local-store/src/import.mjs';const api='packages/r1-local-store/src/api.mjs';const store='packages/r1-local-store/src/store.mjs';
-const click='packages/ui-04-projects-home/web/click-open.mjs';
+const click='packages/ui-04-projects-home/web/click-open.mjs';const model='packages/ui-04-projects-home/web/import-model.mjs';
 const cases=[
  ['source-is-written',imp,[["const bytes=fs.readFileSync(fd);","const bytes=fs.readFileSync(fd);fs.appendFileSync(full,' ');"]],'PIMP-10'],
  ['unmapped-content-dropped',imp,[["warnings:[...note.warnings],unmapped:note.unmapped,","warnings:[...note.warnings],unmapped:[],"]],'PIMP-03'],
@@ -25,6 +25,15 @@ const cases=[
  ['orphan-import-accepted',store,[["for(const key of Object.keys(data.imports))if(!data.papers[key])issues.push('MISSING_IMPORT_PAPER');",""]],'PIMP-09'],
  ['import-schema-open',api,[["closedIntent(body,parts[1]==='apply'?schemas.importApply:schemas.importPreview);",""]],'PIMP-11'],
  ['symlink-followed',imp,[["if(stat.isSymbolicLink()){files.push({...item,skip:'SYMLINK'});continue;}",""]],'PIMP-02'],
+ // Amendment 2 (A213) fix round
+ ['apostrophe-opens-quote',imp,[["const tokenStart=p<0||before==='['||(before===','&&flow)||(before===':'&&p<i-1);","const tokenStart=true;"],["if((c==='\"'||c===\"'\")&&!inner.slice(start,i).trim())quote=c;","if(c==='\"'||c===\"'\")quote=c;"]],'PIMP-15'],
+ ['array-int-stringified',imp,[["return parsed.kind==='int'?parsed.raw:String(parsed.value);","return String(parsed.value);"]],'PIMP-16'],
+ ['both-accepted-for-any-field',imp,[["||choice==='both'&&!NOTE_FIELDS.includes(field)",""]],'PIMP-17'],
+ ['conflict-choice-unchecked',imp,[[" validateConflictChoices(requested);\n","\n"]],'PIMP-17'],
+ ['reading-status-not-localized',model,[["if(field==='readingStatus'&&strings.readingStatusNames?.[value])return strings.readingStatusNames[value];",""]],'PIMP-18'],
+ ['error-rows-start-selected',model,[["selected:file.status!=='error',paper","selected:true,paper"]],'PIMP-19'],
+ ['unused-projects-created',imp,[["const create=rows.filter((row)=>row.isNew&&!row.unused);","const create=rows.filter((row)=>row.isNew);"]],'PIMP-20'],
+ ['unselected-notes-counted',imp,[["WRITES.includes(plan.status)&&(!selections||selections.has(plan.fileName)))for(const project of plan.projects)","WRITES.includes(plan.status))for(const project of plan.projects)"]],'PIMP-20'],
 ];
 const scratch=fs.mkdtempSync(path.join(os.tmpdir(),'pimp-mut-'));
 try{

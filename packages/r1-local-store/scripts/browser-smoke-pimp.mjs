@@ -17,11 +17,12 @@ fs.mkdirSync(evidence,{recursive:true});
 const work=fs.mkdtempSync(path.join(os.tmpdir(),'pimp-smoke-'));
 const data=path.join(work,'data');const seed=path.join(work,'seed notes');const source=path.join(work,'synthetic notes folder');
 fs.mkdirSync(seed);fs.mkdirSync(source);
-const v1=(title,rq,projects='["Smoke Project"]')=>`---\nlms_template: v1\ntitle: "${title}"\nauthors: ["S. Smoke"]\nyear: 2030\ndoi: ""\nzotero_key: ""\nprojects: ${projects}\nimportant_in: []\nreading_status: "未读"\n---\n\n## 研究问题\n\n${rq}\n\n## 论点与内容\n\nAC\n`;
+const v1=(title,rq,projects='["Smoke Project"]',status='未读')=>`---\nlms_template: v1\ntitle: "${title}"\nauthors: ["S. Smoke"]\nyear: 2030\ndoi: ""\nzotero_key: ""\nprojects: ${projects}\nimportant_in: []\nreading_status: "${status}"\n---\n\n## 研究问题\n\n${rq}\n\n## 论点与内容\n\nAC\n`;
 fs.writeFileSync(path.join(seed,'p.md'),v1('Smoke Conflict','SYSTEM RQ'));
-fs.writeFileSync(path.join(source,'p.md'),v1('Smoke Conflict','FILE RQ'));
+fs.writeFileSync(path.join(source,'p.md'),v1('Smoke Conflict','FILE RQ','["Smoke Project"]','已读'));
+fs.writeFileSync(path.join(source,'bad.md'),v1('Smoke Bad','x','["Smoke Project"]','maybe'));
 fs.writeFileSync(path.join(source,'使用说明.md'),'# 使用说明\n');
-fs.writeFileSync(path.join(source,'项目清单.md'),'---\nlms_template: v1\n---\n\n## Smoke Project\n\nSmoke description\n');
+fs.writeFileSync(path.join(source,'项目清单.md'),'---\nlms_template: v1\n---\n\n## Smoke Project\n\nSmoke description\n\n## Unused Smoke\n\nNobody uses this\n');
 fs.writeFileSync(path.join(source,'j.md'),['---','lms_template: v1-jcas','projects: ["Smoke Project"]','important_in: ["Smoke Project"]','note_id: P01','citation_key: "Smoke2030"',
  'title: "Smoke JCAS"','authors: ["J. Smoke"]','year: 2031','reading_status: "Verified"','keywords: [JCAS, ISAC]','---','','# P01 — Smoke JCAS','','> **一句话定位**：smoke positioning','',
  '## 2. Research Problem & Research Gap — 研究问题及研究空白','','gap','','## 9. Key Original Quotations — 核心英文原文','',
@@ -116,11 +117,16 @@ try{
  await waitFor(`document.querySelector('#import-preview')?.textContent==='预览'`,'import page');
  await evaluate(`(()=>{const i=document.querySelector('#import-folder');i.value=${JSON.stringify(source)};i.dispatchEvent(new Event('input'));})()`);
  await clickAt('#import-preview');
- await waitFor(`document.querySelectorAll('.import-row').length===4`,'preview rows');
+ await waitFor(`document.querySelectorAll('.import-row').length===5`,'preview rows');
  const summary=await evaluate(`document.querySelector('#import-summary').textContent`);
- check('preview summary counts '+summary,summary==='新建 1 · 更新 1 · 无变化 1 · 跳过 1 · 错误 0'||summary==='新建 2 · 更新 1 · 无变化 0 · 跳过 1 · 错误 0');
+ check('preview summary counts '+summary,summary==='新建 1 · 更新 1 · 无变化 1 · 跳过 1 · 错误 1'||summary==='新建 2 · 更新 1 · 无变化 0 · 跳过 1 · 错误 1');
  check('skipped 使用说明 shows 不是模板笔记',await evaluate(`document.querySelector('[data-file="使用说明.md"]').textContent.includes('不是模板笔记')`));
  check('conflict defaults to 保留系统',await evaluate(`document.querySelector('[data-file="p.md"] input[type=radio][value="system"]').checked`));
+ check('error row stays visible with its reason',await evaluate(`document.querySelector('[data-file="bad.md"]').textContent.includes('阅读状态无效')`));
+ check('error row starts deselected',await evaluate(`!document.querySelector('[data-file="bad.md"] input[type=checkbox]').checked`));
+ check('apply enabled with the error row listed',await evaluate(`!document.querySelector('#import-apply').disabled`));
+ check('unreferenced listed project shows 未使用，不创建',await evaluate(`document.querySelector('[data-file="项目清单.md"]').textContent.includes('Unused Smoke [未使用，不创建]')`));
+ check('reading status in the conflict card is localized',await evaluate(`(()=>{const t=document.querySelector('[data-file="p.md"] .import-conflicts').textContent;return t.includes('未读')&&t.includes('已读')&&!t.includes('To Read')&&!t.includes('Read')})()`));
  await shot('02-import-preview');
  await clickAt('[data-file="p.md"] input[type=radio][value="file"]');
  check('apply enabled',await evaluate(`!document.querySelector('#import-apply').disabled`));
@@ -128,6 +134,7 @@ try{
  await waitFor(`!document.querySelector('#import-result').hidden`,'result');
  const links=await evaluate(`[...document.querySelectorAll('#import-result a')].map((a)=>[a.textContent,a.getAttribute('href')])`);
  check('result links to created/updated papers',links.length===2);
+ check('unreferenced listed project was not created',!(await api('GET','/api/v1/projects?state=all')).projects.some((project)=>project.name==='Unused Smoke'));
  await shot('03-import-result');
  check('zh→en on import page',(await (async()=>{await evaluate(`(()=>{const s=document.querySelector('#import-language');s.value='en';s.dispatchEvent(new Event('change'));})()`);return evaluate(`document.querySelector('#import-title').textContent`);})())==='Import notes');
  await evaluate(`(()=>{const s=document.querySelector('#import-language');s.value='zh-CN';s.dispatchEvent(new Event('change'));})()`);

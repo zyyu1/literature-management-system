@@ -73,12 +73,18 @@ export function readSourceFolder(folder){
 
 // ---------- D3 YAML subset ----------
 class LineError extends Error{constructor(line){super('YAML_SUBSET');this.line=line;}}
+// A quote only opens a quoted string when it STARTS a token: at the start of the line, after "key:" (with a space),
+// or at the start of a flow-array item. A quote inside an unquoted token (O'Brien, Kant's) is a plain character.
 function stripComment(text){
- let quote=null;
+ let quote=null;let flow=false;
  for(let i=0;i<text.length;i++){
   const c=text[i];
   if(quote){if(c==='\\'&&quote==='"'){i++;continue;}if(c===quote)quote=null;continue;}
-  if(c==='"'||c==="'")quote=c;
+  let p=i-1;while(p>=0&&/\s/.test(text[p]))p--;
+  const before=p<0?'':text[p];
+  const tokenStart=p<0||before==='['||(before===','&&flow)||(before===':'&&p<i-1);
+  if(tokenStart&&(c==='"'||c==="'"))quote=c;
+  else if(tokenStart&&c==='[')flow=true;
   else if(c==='#'&&(i===0||/\s/.test(text[i-1])))return text.slice(0,i);
  }
  return text;
@@ -105,7 +111,8 @@ function splitItems(inner,line){
  for(let i=0;i<inner.length;i++){
   const c=inner[i];
   if(quote){if(c==='\\'&&quote==='"'){i++;continue;}if(c===quote)quote=null;continue;}
-  if(c==='"'||c==="'")quote=c;else if(c===','){items.push(inner.slice(start,i));start=i+1;}else if(c==='['||c===']')throw new LineError(line);
+  if((c==='"'||c==="'")&&!inner.slice(start,i).trim())quote=c;
+  else if(c===','){items.push(inner.slice(start,i));start=i+1;}else if(c==='['||c===']')throw new LineError(line);
  }
  if(quote)throw new LineError(line);
  items.push(inner.slice(start));
@@ -119,7 +126,7 @@ function parseScalar(raw,line,inArray=false){
   if(inArray||!value.endsWith(']'))throw new LineError(line);
   const inner=value.slice(1,-1);
   if(!inner.trim())return {kind:'array',value:[]};
-  return {kind:'array',value:splitItems(inner,line).map((item)=>String(parseScalar(item,line,true).value))};
+  return {kind:'array',value:splitItems(inner,line).map((item)=>{const parsed=parseScalar(item,line,true);return parsed.kind==='int'?parsed.raw:String(parsed.value);})};
  }
  if(/^-?\d+$/.test(value))return {kind:'int',value:Number(value),raw:value};
  if(/^[{}&*!|>%@`\]-]/.test(value)||/:(\s|$)/.test(value)||value.includes('#')&&/\s#/.test(value))throw new LineError(line);
@@ -410,28 +417,38 @@ export function planNote(store,note,{choice,choices,validatePaper,listed=new Map
   return plan;
  }catch(error){if(error instanceof ImportError){plan.status='error';plan.reason=error.code;return plan;}throw error;}
 }
-export function planProjects(store,parsed){
+// Amendment 2 item 6: a project list creates only the projects that a selected, valid note of the same run references.
+// `referenced` is the set of those names; every other new listed project is `unused` and is not created.
+export function planProjects(store,parsed,{referenced=new Set()}={}){
  const projects=store.all('projects');
  const rows=parsed.projectList.map((entry)=>{
   const valid=checkProjectName(entry.name).ok;const matches=projects.filter((project)=>project.name===entry.name);
-  return {...entry,valid,isNew:matches.length===0,ambiguous:matches.length>1};
+  const isNew=matches.length===0;
+  return {...entry,valid,isNew,ambiguous:matches.length>1,unused:isNew&&!referenced.has(entry.name)};
  });
  const plan={fileName:parsed.fileName,sha256:parsed.sha256,kind:'projects',profile:parsed.profile,warnings:[...parsed.warnings],unmapped:parsed.unmapped,
-  projects:rows.map(({name,isNew})=>({name,isNew}))};
+  projects:rows.map(({name,isNew,unused})=>({name,isNew,unused}))};
  if(rows.some((row)=>!row.valid))return {...plan,status:'error',reason:'PROJECT_NAME_INVALID'};
  if(rows.some((row)=>row.ambiguous))return {...plan,status:'error',reason:'PROJECT_AMBIGUOUS'};
  if(new Set(rows.map((row)=>row.name)).size!==rows.length)return {...plan,status:'error',reason:'PROJECT_DUPLICATE'};
- return {...plan,status:rows.some((row)=>row.isNew)?'new':'unchanged',create:rows.filter((row)=>row.isNew)};
+ const create=rows.filter((row)=>row.isNew&&!row.unused);
+ return {...plan,status:create.length?'new':'unchanged',create};
+}
+const WRITES=['new','update'];
+function referencedProjects(plans,selections){
+ const names=new Set();
+ for(const plan of plans)if(plan.kind==='note'&&WRITES.includes(plan.status)&&(!selections||selections.has(plan.fileName)))for(const project of plan.projects)names.add(project.name);
+ return names;
 }
 function planAll(store,files,selections,validatePaper){
  const parsed=files.map((file)=>file.skip?{fileName:file.fileName,outcome:'skip',reason:file.skip,warnings:[],unmapped:[]}:parseFile(file.fileName,file.bytes));
  const listed=new Map();
  for(const item of parsed)if(item.outcome==='ok'&&item.kind==='projects')for(const entry of item.projectList)if(!listed.has(entry.name))listed.set(entry.name,entry.description);
  const seen=new Map();
- return parsed.map((item)=>{
+ const plans=parsed.map((item)=>{
   if(item.outcome!=='ok')return {fileName:item.fileName,sha256:item.sha256??null,status:item.outcome==='skip'?'skip':'error',reason:item.reason,
    ...(item.line&&{line:item.line}),warnings:item.warnings,unmapped:item.unmapped,profile:item.profile??null};
-  if(item.kind==='projects')return {...planProjects(store,item),parsed:item};
+  if(item.kind==='projects')return {fileName:item.fileName,kind:'projects',pending:true,parsed:item};
   const selection=selections?.get(item.fileName);
   const plan=planNote(store,item,{choice:selection?.paper,choices:selection?.conflicts,validatePaper,listed});
   plan.parsed=item;
@@ -442,6 +459,8 @@ function planAll(store,files,selections,validatePaper){
   }
   return plan;
  });
+ const referenced=referencedProjects(plans,selections);
+ return plans.map((plan)=>plan.pending?{...planProjects(store,plan.parsed,{referenced}),parsed:plan.parsed}:plan);
 }
 const publicPlan=({parsed,changes,...plan})=>plan;
 export function summarize(plans){
@@ -457,8 +476,15 @@ export function previewImport(store,folderInput,{validatePaper}){
 
 // ---------- D7/D8 apply ----------
 const ident=()=>randomUUID().replaceAll('-','');
+// Amendment 2 item 3: "both" exists for note fields only; any other choice value is invalid. Checked before anything is read or written.
+export function validateConflictChoices(requested){
+ for(const entry of requested)for(const [field,choice]of Object.entries(entry.conflicts??{})){
+  if(!['system','file','both'].includes(choice)||choice==='both'&&!NOTE_FIELDS.includes(field))fail('INVALID_CONFLICT_CHOICE',400);
+ }
+}
 export function applyImport(store,folderInput,requested,{validatePaper,now=()=>new Date().toISOString()}){
  if(store.readOnly)fail('READ_ONLY',503);
+ validateConflictChoices(requested);
  const folder=resolveSourceFolder(folderInput,store.directory);
  const selections=new Map(requested.map((entry)=>[entry.fileName,entry]));
  if(selections.size!==requested.length)fail('DUPLICATE_SELECTION',400);
@@ -466,6 +492,7 @@ export function applyImport(store,folderInput,requested,{validatePaper,now=()=>n
  const plans=planAll(store,files,selections,validatePaper);
  const byName=new Map(plans.map((plan)=>[plan.fileName,plan]));
  const changed=[];const work=[];
+ const referenced=referencedProjects(plans,selections);
  for(const entry of requested){
   const plan=byName.get(entry.fileName);
   if(!plan||plan.sha256!==entry.sha256){changed.push(entry.fileName);continue;}
@@ -489,7 +516,7 @@ export function applyImport(store,folderInput,requested,{validatePaper,now=()=>n
     current=planNote(store,current.parsed,{choice:entry.paper,choices:entry.conflicts,validatePaper,listed});
     if(current.status==='error')throw new ImportError(current.reason);
     if(current.paperId&&touched.has(current.paperId))throw new ImportError('DUPLICATE_PAPER');
-   }else current=planProjects(store,current.parsed);
+   }else current=planProjects(store,current.parsed,{referenced});
    if(current.status==='error')throw new ImportError(current.reason);
   }catch(error){
    if(!(error instanceof ImportError))throw error;
