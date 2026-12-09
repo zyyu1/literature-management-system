@@ -1,4 +1,5 @@
 import { languages, literatureStrings, pickLanguage, rememberLanguage } from './page-strings.mjs';
+import { makeOpenable } from './click-open.mjs';
 import { createLiteratureView, createPaperWrites, identity, literatureResult, selectLiteratureTab, sortKeys, statuses, tabs } from './literature-model.mjs';
 
 const $ = (selector) => document.querySelector(selector);
@@ -194,7 +195,8 @@ function renderRow(row, ranges, s) {
   controls.append(star, details, feedback);
   tr.append(title, authors, year, status, controls);
   focusTargets.set(key, { star, menu, feedback });
-  return tr;
+  // UX-CLICK (D10): the whole row opens the paper detail; Important and the status menu keep their own action.
+  return makeOpenable(tr, { href: link.href, name: row.title });
 }
 
 function render() {
