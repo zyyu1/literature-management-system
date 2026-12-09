@@ -1,5 +1,7 @@
 # D007 — Architecture and Deployment Governance (D007-A33 / D007-A38 G4 partial)
 
+**DELEGATION ENDED — 2026-12-09 20:18:** the user is back; decisions return to the user. Done under delegation: A220 (P-IMP G5 closed after QA66; UI-7 dispatched, bus 157). No other delegated decisions were taken. Pending: Design re-check of UI-7 G2 (Execution97, PR #25, `71cf474`).
+
 **D007-A220 P-IMP G5 CLOSED — 2026-12-09:** [A220](D007_A220_P_IMP_G5_CLOSED_UI7_DISPATCH.md): QA66 M24 regression 622/622; G5 closed; UI-7 dispatched to Execution (bus 157).
 
 **DELEGATION — 2026-12-09 19:35:** the user delegated all decisions to Design ("全权代理，无需征询我的同意") until they write "我回来了". Delegated decisions are marked `DEC-…=D` and reported on return. Boundaries unchanged: no real data, no live requests, no G6/G7.
