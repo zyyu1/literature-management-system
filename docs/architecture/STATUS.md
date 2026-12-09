@@ -1,5 +1,7 @@
 # D007 — Architecture and Deployment Governance (D007-A33 / D007-A38 G4 partial)
 
+**D007-A210 WORKERS → CLAUDE CLOUD — 2026-12-09:** [A210](../governance/D007_A210_WORKERS_TO_CLAUDE_CLOUD.md): Execution/QA move from Codex (DESKTOP-M70S9LP) to Claude cloud sessions in the claude.ai Project (DEC-142=A); cloud env verified (Node v22.23.5, run-offline, Chrome in namespace); start prompts updated. Board155 re-dispatches P-IMP.
+
 **D007-A209 P-IMP APPROVED — 2026-12-07:** [A209](D007_A209_P_IMP_APPROVED.md): user approved P-IMP D1–D13 (DEC-141=A); Board154 dispatch, executed when windows resume 2026-12-08.
 
 **D007-A208 P-IMP G1 DRAFT — 2026-12-07:** [A208](D007_A208_P_IMP_G1_DRAFT.md): web import page with preview/per-field conflicts (DEC-139=A), JCAS quotes/extra fields stored + read-only panel (DEC-140=A), UX-CLICK; draft awaiting user approval; other windows paused tonight.
