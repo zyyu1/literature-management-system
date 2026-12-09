@@ -1,4 +1,5 @@
-import {noteKeys, tools, applyTool, shortcut, savedFilename, createNoteEditor, createToolbarFocus} from './note-model.mjs';
+import {noteKeysFor, tools, applyTool, shortcut, savedFilename, createNoteEditor, createToolbarFocus} from './note-model.mjs';
+import {outlineItems, hashFor, itemFromHash, moveFocus, isFilled, itemLabel, visibility} from './note-outline.mjs';
 import {renderNote} from './note-preview.mjs';
 import {noteStrings} from './note-strings.mjs';
 import {metadataSource} from './local-strings.mjs';
@@ -10,6 +11,16 @@ const endpoint='/api/v1/papers/'+tuple+'/research-note';
 let language=pickLanguage(()=>localStorage.getItem('lms.ui.lang'));
 let paper;
 let comparisonVisible=false;
+// UI-7: local mode has two more note fields and the import sections; demo mode keeps the five fields.
+const localInfo=await fetch('/api/v1/local-info',{redirect:'error'}).then((r)=>r.ok?r.json():null).catch(()=>null);
+const local=Boolean(localInfo?.local)&&tuple.startsWith('local/local/');
+const noteKeys=noteKeysFor(local);
+let importModule=null;let importInfo=null;
+if(local){
+  importModule=await import('/import-panel.mjs').catch(()=>null);
+  importInfo=importModule?await importModule.loadImportInfo(tuple.split('/').at(-1)):null;
+}
+let selectedId=null;
 const fields=new Map();
 const toolbarFocus=createToolbarFocus();
 const s=()=>noteStrings[language];
@@ -34,6 +45,7 @@ const editor=createNoteEditor({
     return {code:response.status,body:await response.json().catch(()=>null)};
   },
   changed:update,
+  keys:noteKeys,
 });
 function readFields(){return Object.fromEntries([...fields].map(([key,entry])=>[key,entry.text.value]));}
 function runTool(entry,action){
@@ -81,14 +93,16 @@ document.addEventListener('focusout',()=>{
       ![...fields.values()].some((entry)=>entry.text===document.activeElement))hideToolbar();
   });
 });
+const fieldLabel=(key)=>itemLabel(s(),{kind:'field',key});
 function buildFields(){
   hideToolbar();
   toolbar.remove();
   buildToolbar();
   $('#note-fields').replaceChildren();fields.clear();
-  noteKeys.forEach((key,index)=>{
-    const section=node('section');section.className='note-field';
-    const label=node('label',s().fields[index]);label.htmlFor='field-'+key;
+  noteKeys.forEach((key)=>{
+    const section=node('section');section.className='note-field note-panel';section.id='panel-field-'+key;
+    section.setAttribute('role','tabpanel');section.setAttribute('aria-labelledby','tab-field-'+key);
+    const label=node('label',fieldLabel(key));label.htmlFor='field-'+key;
     const text=node('textarea');text.id='field-'+key;text.value=editor.state.fields[key];
     text.disabled=['loading','unavailable'].includes(editor.state.phase);
     const preview=node('div');preview.className='note-preview';preview.hidden=true;
@@ -99,8 +113,8 @@ function buildFields(){
       toggle.textContent=preview.hidden?s().preview:s().edit;
       if(!preview.hidden)preview.innerHTML=renderNote(text.value);
     });
-    toggle.setAttribute('aria-label',s().fields[index]+' '+s().edit+' / '+s().preview);
-    text.addEventListener('focus',()=>showToolbar(entry,s().fields[index]));
+    toggle.setAttribute('aria-label',fieldLabel(key)+' '+s().edit+' / '+s().preview);
+    text.addEventListener('focus',()=>showToolbar(entry,fieldLabel(key)));
     text.addEventListener('input',()=>editor.edit(readFields()));
     text.addEventListener('keydown',(event)=>{
       const action=shortcut(event,text);
@@ -109,35 +123,113 @@ function buildFields(){
     section.append(label,toggle,text,preview);$('#note-fields').append(section);
   });
 }
+// ---- UI-7 D1 outline: a tablist on the left, one panel at a time ----
+const items=()=>outlineItems({keys:noteKeys,local,hasImports:Boolean(importInfo?.exists)});
+function panelFor(item){return document.getElementById('panel-'+item.id.replace(':','-'));}
+function updateDots(){
+  for(const item of items()){
+    if(item.kind!=='field')continue;
+    const tab=document.getElementById('tab-field-'+item.key);
+    if(tab)tab.dataset.filled=String(isFilled(editor.state.fields,item.key));
+  }
+}
+function select(item,{focus=false,writeHash=true}={}){
+  selectedId=item.id;
+  const shown=visibility(items(),item.id);
+  for(const other of items()){
+    const tab=document.getElementById('tab-'+other.id.replace(':','-'));const panel=panelFor(other);
+    const active=shown.get(other.id);
+    if(tab){tab.setAttribute('aria-selected',String(active));tab.tabIndex=active?0:-1;}
+    if(panel)panel.hidden=!active;
+  }
+  if(writeHash&&location.hash!==hashFor(item))history.replaceState(null,'',location.pathname+location.search+hashFor(item));
+  if(item.kind==='field'){
+    const entry=fields.get(item.key);
+    if(entry&&focus){
+      if(entry.text.hidden)entry.preview.focus?.();else entry.text.focus();
+    }
+  }else if(focus)panelFor(item)?.focus();
+}
+function buildOutline(){
+  const nav=$('#note-outline');nav.replaceChildren();
+  nav.setAttribute('aria-label',s().outline);
+  const list=items();
+  for(const item of list){
+    const tab=node('button');tab.type='button';tab.className='note-tab';tab.id='tab-'+item.id.replace(':','-');
+    tab.setAttribute('role','tab');tab.setAttribute('aria-controls','panel-'+item.id.replace(':','-'));
+    tab.append(node('span',itemLabel(s(),item)));
+    if(item.kind==='field'){
+      const dot=node('span');dot.className='note-dot';dot.setAttribute('aria-hidden','true');tab.append(dot);
+      const hint=node('span',s().filled);hint.className='sr-only';tab.append(hint);
+      tab.dataset.filled=String(isFilled(editor.state.fields,item.key));
+    }
+    tab.addEventListener('click',()=>select(item,{focus:true}));
+    tab.addEventListener('keydown',(event)=>{
+      if(!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;
+      event.preventDefault();
+      const next=moveFocus(list.length,list.findIndex((entry)=>entry.id===item.id),event.key);
+      document.getElementById('tab-'+list[next].id.replace(':','-'))?.focus();
+    });
+    nav.append(tab);
+  }
+}
+function buildSections(){
+  const host=$('#note-sections');host.replaceChildren();
+  const make=(item,title)=>{
+    const panel=node('section');panel.className='note-panel note-section';panel.id='panel-section-'+item.key;panel.tabIndex=-1;
+    panel.setAttribute('role','tabpanel');panel.setAttribute('aria-labelledby','tab-section-'+item.key);
+    panel.append(node('h2',title));host.append(panel);return panel;
+  };
+  const model=importModule?.panelModel(importInfo);
+  const strings=importModule?.panelStrings(language);
+  if(model&&local){
+    importModule.renderQuotes(make({key:'quotes'},itemLabel(s(),{kind:'section',key:'quotes'})),model,strings);
+    importModule.renderRecord(make({key:'import'},itemLabel(s(),{kind:'section',key:'import'})),model,strings);
+  }
+  const info=make({key:'info'},itemLabel(s(),{kind:'section',key:'info'}));
+  const meta=node('div');meta.id='note-metadata';info.append(meta);
+}
+function applySelection(){
+  const list=items();
+  const wanted=selectedId?list.find((item)=>item.id===selectedId)??list[0]:itemFromHash(location.hash,list);
+  select(wanted,{writeHash:false});
+}
 function update(state){
   $('#note-status').textContent=s()[state.phase];
+  updateDots();
   $('#note-save').disabled=state.busy||Boolean(state.conflict)||!state.dirty;
   $('#note-retry').hidden=!['failed','unknown'].includes(state.phase);
   $('#note-conflict').hidden=!state.conflict;
   $('#note-export-status').textContent=state.dirty?s().unsavedExport:'';
   $('#note-comparison').replaceChildren();
   if(state.conflict&&comparisonVisible){
-    noteKeys.forEach((key,index)=>{
+    noteKeys.forEach((key)=>{
       const row=node('section');row.className='note-comparison-row';
       for(const [label,value] of [[s().myVersion,state.fields[key]],[s().theirVersion,state.conflict.fields[key]]]){
-        const col=node('div');col.append(node('h3',s().fields[index]+' — '+label),node('pre',value));row.append(col);
+        const col=node('div');col.append(node('h3',fieldLabel(key)+' — '+label),node('pre',value));row.append(col);
       }
       $('#note-comparison').append(row);
     });
   }
 }
 function metadata(){
-  const target=$('#note-metadata');target.replaceChildren(node('p',metadataSource(paper?.libraryType,language,s().source)));
+  const target=$('#note-metadata');if(!target)return;
+  const trigger=target.querySelector('button');
+  target.replaceChildren(node('p',metadataSource(paper?.libraryType,language,s().source)));
   if(!paper)return;
-  target.append(node('h1',paper.title),node('p',paper.creators.join('、')),node('p',String(paper.year??s().unknownYear)),node('p',paper.doi??''));
+  target.append(node('p',paper.title),node('p',paper.creators.join('、')),node('p',String(paper.year??s().unknownYear)),node('p',paper.doi??''));
+  if(paper.readingStatus)target.append(node('p',s().readingStatusLabel+'：'+(s().statusNames[paper.readingStatus]??paper.readingStatus)));
+  if(trigger)target.append(trigger);
 }
 function localize(){
   document.documentElement.lang=language;
   document.title=paper?.title??s().loading;
   for(const [id,key] of [['note-back','back'],['note-language-label','language'],['note-save','save'],['note-retry','retry'],['note-export','export'],['note-conflict-label','conflict'],['note-compare','compare'],['note-mine','mine'],['note-theirs','theirs']])$('#'+id).textContent=s()[key];
-  $('#note-language').value=language;metadata();buildFields();update(editor.state);
+  $('#note-title').textContent=paper?.title??s().titleLoading;$('#note-title').title=paper?.title??'';
+  $('#note-language').value=language;buildFields();buildSections();buildOutline();metadata();applySelection();update(editor.state);
 }
 $('#note-back').href='/projects/'+encodeURIComponent(from);
+window.addEventListener('hashchange',()=>{const list=items();select(itemFromHash(location.hash,list),{writeHash:false});});
 $('#note-back').addEventListener('click',(event)=>{if(editor.state.dirty&&!confirm(s().leave))event.preventDefault();});
 window.addEventListener('beforeunload',(event)=>{if(editor.state.dirty){event.preventDefault();event.returnValue='';}});
 $('#note-save').addEventListener('click',()=>void editor.save());

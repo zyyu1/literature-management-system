@@ -142,18 +142,22 @@ test('PIMP-02 recognition: encodings, comments, LaTeX, skipped and over-limit fi
  assert.equal(byName(counted,'n500.md').reason,'TOO_MANY_FILES');assert.equal(byName(counted,'n499.md').reason,'NOT_TEMPLATE');
 });
 
-test('PIMP-03 unmapped content is listed in the preview, never silently dropped',async(t)=>{
+test('PIMP-03 unmapped content is kept in 其他 (UI-7 D5), listed in the preview, never silently dropped',async(t)=>{
  const source=folder(t,{
   'renamed.md':v1({title:'Renamed',sections:{'研究问题':'RQ','研究背景X':'UNMAPPED_MARKER_TEXT','局限':'L','论点与内容':'OUT_OF_ORDER_TEXT'}}),
   'jcas.md':jcas({skip:[11]}),
  });
- const {preview}=await app(t);const plan=(await preview(source)).body;
+ const {preview,apply,all,store}=await app(t);const plan=(await preview(source)).body;
  const renamed=byName(plan,'renamed.md');
- assert.ok(renamed.unmapped.some((item)=>item.section==='研究背景X'&&item.text==='UNMAPPED_MARKER_TEXT'));
- assert.ok(renamed.unmapped.some((item)=>item.text==='OUT_OF_ORDER_TEXT'));
+ assert.deepEqual(renamed.sources.other,['研究背景X','论点与内容'],'the preview lists what goes to 其他');
+ assert.deepEqual(renamed.unmapped,[],'nothing is left unmapped for a note');
  assert.deepEqual(renamed.warnings.map((w)=>w.code).sort(),['HEADING_ORDER','HEADING_UNKNOWN']);
  const jc=byName(plan,'jcas.md');
- assert.ok(jc.unmapped.some((item)=>item.section==='§11'&&item.missing));
+ assert.ok(jc.unmapped.some((item)=>item.section==='§11'&&item.missing),'a missing JCAS section is still listed (nothing to store)');
+ assert.deepEqual(jc.sources.other??[],[],'a file with no leftover text has no 其他 line');
+ assert.equal((await apply(source,all(plan))).body.failed,null);
+ const note=store.all('notes').find((entry)=>entry.fields.other.includes('UNMAPPED_MARKER_TEXT'));
+ assert.equal(note.fields.other,'### 研究背景X\n\nUNMAPPED_MARKER_TEXT\n\n### 论点与内容\n\nOUT_OF_ORDER_TEXT','each part under its original heading demoted to ###, in file order');
 });
 
 test('PIMP-04 v1-jcas mapping keeps sections, quotes, evidence tags and record verbatim',async(t)=>{
@@ -391,7 +395,7 @@ test('PIMP-12 strings parity, text-only rendering and the 导入信息 panel mod
  assert.equal(localStrings['zh-CN'].importLink,'导入笔记');assert.equal(localStrings.en.importLink,'Import notes');
  for(const name of ['import.mjs','import-panel.mjs','import-model.mjs','click-open.mjs'])assert.doesNotMatch(web(name),/innerHTML|insertAdjacentHTML|outerHTML|document\.write/,name);
  assert.doesNotMatch(web('import-panel.mjs'),/<input|<textarea|createElement\('(?:input|textarea|button)'\)/,'no edit controls');
- assert.match(web('local-ui.mjs'),/import\('\/import-panel\.mjs'\)/);assert.match(web('local-ui.mjs'),/importLink\.href='\/import'/);
+ assert.match(web('note-editor.mjs'),/import\('\/import-panel\.mjs'\)/,'UI-7: the import sections are outline items rendered by the detail page');assert.match(web('local-ui.mjs'),/importLink\.href='\/import'/);
  assert.equal(panelModel({exists:false}),null);
  assert.deepEqual(panelModel({exists:true,record:{keywords:['A','B'],note_id:'P1'},quotes:[{text:'<b>q</b>',location:'p. 2'}],sources:[{fileName:'f.md',importedAt:'t'}]}),
   {record:[['keywords','A, B'],['note_id','P1']],quotes:[{text:'<b>q</b>',explanation:'',argument:'',location:'p. 2'}],sources:[{fileName:'f.md',importedAt:'t'}]});

@@ -17,29 +17,39 @@ export function createLocalIntentIds(makeId = newOperationId) {
 export function buildLocalPaperRequest({endpoint, method, payload, operationId}) {
  return {endpoint, method, body: {...payload, operationId}};
 }
+// UI-7 D6: trim, then strip ONE pair of wrapping quotes ("…", '…' or “…”). Inner quotes and everything else stay.
+const QUOTE_PAIRS = [['"', '"'], ["'", "'"], ['\u201c', '\u201d']];
+export function cleanInputValue(value) {
+  const text = String(value ?? '').trim();
+  if (text.length >= 2) for (const [open, close] of QUOTE_PAIRS) if (text.startsWith(open) && text.endsWith(close)) return text.slice(1, -1).trim();
+  return text;
+}
 if (typeof document !== 'undefined') {
 const strings=()=>localStrings[pickLanguage(()=>document.documentElement.lang)];
 const el=(tag,text)=>{const node=document.createElement(tag);if(text!==undefined)node.textContent=text;return node;};
 const button=(text,handler)=>{const node=el('button',text);node.type='button';node.addEventListener('click',handler);return node;};
 const info=await fetch('/api/v1/local-info').then((r)=>r.ok?r.json():null).catch(()=>null);
 if(info?.local){
+ // UI-7 D2: the local data path and 导出全部数据 live in the top bar (right-aligned, before the language switch), never below the content.
  const banner=el('aside');banner.className='local-banner';
- const path=button(strings().path+info.path,()=>navigator.clipboard?.writeText(info.path).catch(()=>{}));banner.append(path);
- const reason=el('p');if(info.readOnly)banner.append(reason);
- const feedback=el('p');feedback.setAttribute('role','status');feedback.setAttribute('aria-live','polite');banner.append(feedback);
+ const chrome=el('div');chrome.className='local-chrome';
+ const path=button(strings().path+info.path,()=>navigator.clipboard?.writeText(info.path).catch(()=>{}));path.className='local-path';chrome.append(path);
+ const reason=el('span');reason.className='local-reason';if(info.readOnly)chrome.append(reason);
+ const feedback=el('span');feedback.className='local-feedback';feedback.setAttribute('role','status');feedback.setAttribute('aria-live','polite');chrome.append(feedback);
  const exportButton=button(strings().export,async()=>{
   try{
    const state=await fetch('/api/v1/projects?state=all').then(r=>r.json());
    const result=await fetch('/api/v1/local-export',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({modelRunId:state.runId})});
    feedback.textContent=result.ok?strings().exported:strings().failed;
   }catch{feedback.textContent=strings().failed;}
- });banner.append(exportButton);
- document.querySelector('main').prepend(banner);
+ });chrome.append(exportButton);
+ const topbar=document.querySelector('.topbar');
+ if(topbar)topbar.insertBefore(chrome,topbar.querySelector('label.language')??null);
+ else document.querySelector('main').prepend(chrome);
  // P-IMP D1: Home header link to the import page (local mode only).
  const importLink=location.pathname==='/'?el('a',strings().importLink):null;
  if(importLink){importLink.href='/import';importLink.id='import-link';importLink.className='import-link';document.querySelector('.topbar > div')?.append(importLink);}
- // P-IMP D9: read-only import panel on local paper detail pages.
- if(location.pathname.startsWith('/papers/local/local/'))import('/import-panel.mjs').catch(()=>{});
+ // UI-7: the import sections (引文, 导入信息) are outline items rendered by note-editor.mjs from /import-panel.mjs.
  let pending=false;
  const dialog=el('dialog');dialog.setAttribute('aria-labelledby','local-form-title');const form=el('form');dialog.append(form);document.body.append(dialog);
  const heading=el('h2');heading.id='local-form-title';form.append(heading);
@@ -66,11 +76,14 @@ if(info?.local){
  let trigger;
  if(project&&(location.pathname.startsWith('/projects/')||key)){
   trigger=button(key?strings().edit:strings().add,()=>void open().catch(()=>{feedback.textContent=strings().failed;}));
-  trigger.disabled=info.readOnly;banner.append(trigger);
+  trigger.disabled=info.readOnly;
+  if(!key)banner.append(trigger);
  }
+ if(!key&&trigger)document.querySelector('main').prepend(banner);
  form.addEventListener('submit',async(event)=>{
   event.preventDefault();if(pending)return;
-  const values=Object.fromEntries([...inputs].map(([name,input])=>[name,input.value.trim()]));
+  const values=Object.fromEntries([...inputs].map(([name,input])=>[name,name==='authors'?input.value.trim():name==='year'?input.value.trim():cleanInputValue(input.value)]));
+  const authors=values.authors.split('\n').map(cleanInputValue).filter(Boolean);
   const year=values.year===''?null:Number(values.year);
   if(!values.title||year!==null&&(!Number.isInteger(year)||year<1||year>9999)){error.textContent=strings().invalid;return;}
   if(values.url){try{if(!['http:','https:'].includes(new URL(values.url).protocol))throw new Error();}catch{error.textContent=strings().invalid;return;}}
@@ -78,7 +91,7 @@ if(info?.local){
   try{
    const endpoint=key?'/api/v1/papers/local/local/'+key:'/api/v1/projects/'+encodeURIComponent(project)+'/papers';
    const method=key?'PATCH':'POST';
-   const payload={...values,authors:values.authors.split('\n').filter(Boolean),year,modelRunId:runId,action:key?'SET_PAPER_DETAILS':'CREATE_PAPER'};
+   const payload={...values,authors,year,modelRunId:runId,action:key?'SET_PAPER_DETAILS':'CREATE_PAPER'};
    const operationId=operationIds.forIntent({endpoint,method,payload});
    const request=buildLocalPaperRequest({endpoint,method,payload,operationId});
    const response=await fetch(request.endpoint,{method:request.method,headers:{'Content-Type':'application/json',...(key&&{'If-Match':'"'+paper.readingStatusRevision+'"'})},
@@ -103,8 +116,8 @@ if(info?.local){
   }
   const empty=document.querySelector('#projects .empty');
   if(empty&&empty.textContent!==strings().empty)empty.textContent=strings().empty;
-  if(info.readOnly)for(const node of document.querySelectorAll('main input, main textarea, main button:not(.local-banner button), dialog input, dialog textarea, dialog button[type="submit"]')){
-   if(!banner.contains(node))node.disabled=true;
+  if(info.readOnly)for(const node of document.querySelectorAll('main input, main textarea, main button:not(.local-banner button):not([role="tab"]), dialog input, dialog textarea, dialog button[type="submit"]')){
+   if(!banner.contains(node)&&!chrome.contains(node))node.disabled=true;
   }
  }
  // Updating textContent also emits childList records. Disconnect while decorating to avoid an observer loop.

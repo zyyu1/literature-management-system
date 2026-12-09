@@ -1,6 +1,8 @@
 export const noteKeys = ['researchQuestion', 'argumentsAndContent', 'theoriesAndMethods', 'contributionsAndInnovations', 'limitations'];
-export const blankNote = () => Object.fromEntries(noteKeys.map((key) => [key, '']));
-const equal = (a, b) => JSON.stringify(noteKeys.map((key) => a[key])) === JSON.stringify(noteKeys.map((key) => b[key]));
+// UI-7 D1/D4: local mode adds two optional fields; demo/sandbox stays at the five WP-04 fields.
+export const localNoteKeys = [...noteKeys, 'keyQuotes', 'other'];
+export const noteKeysFor = (local) => (local ? localNoteKeys : noteKeys);
+export const blankNote = (keys = noteKeys) => Object.fromEntries(keys.map((key) => [key, '']));
 const tick = String.fromCharCode(96);
 export const tools = {
   heading: ['## ', ''], bold: ['**', '**'], italic: ['*', '*'], list: ['- ', ''],
@@ -38,8 +40,11 @@ export function savedFilename(title, key) {
   const safe = String(title).replace(/[\u0000-\u001f\u007f<>:"/\\|?*]/g, '_').replace(/^\.+|[. ]+$/g, '').slice(0, 100) || 'research-note';
   return safe + '_' + key + '_SAVED.md';
 }
-export function createNoteEditor({ read, put, changed = () => {}, schedule = setTimeout, cancel = clearTimeout }) {
-  const state = { fields: blankNote(), saved: blankNote(), revision: null, runId: null,
+export function createNoteEditor({ read, put, changed = () => {}, schedule = setTimeout, cancel = clearTimeout, keys = noteKeys }) {
+  const equal = (a, b) => JSON.stringify(keys.map((key) => a[key])) === JSON.stringify(keys.map((key) => b[key]));
+  // An absent key means empty; keys outside this editor's list are not carried.
+  const fill = (fields) => Object.fromEntries(keys.map((key) => [key, typeof fields?.[key] === 'string' ? fields[key] : '']));
+  const state = { fields: blankNote(keys), saved: blankNote(keys), revision: null, runId: null,
     phase: 'loading', busy: false, conflict: null, dirty: false };
   let timer;
   let delay = 2000;
@@ -51,7 +56,7 @@ export function createNoteEditor({ read, put, changed = () => {}, schedule = set
       const current = await read();
       state.runId = current.runId;
       state.revision = current.revision ?? null;
-      state.fields = current.fields ?? blankNote();
+      state.fields = fill(current.fields);
       state.saved = structuredClone(state.fields);
       state.phase = 'ready';
     } catch { state.phase = 'unavailable'; }
@@ -66,7 +71,7 @@ export function createNoteEditor({ read, put, changed = () => {}, schedule = set
     try {
       const current = await read();
       state.runId = current.runId;
-      const fields = current.fields ?? blankNote();
+      const fields = fill(current.fields);
       if (!conflict && equal(fields, sent)) {
         state.saved = structuredClone(fields);
         state.revision = current.revision ?? null;

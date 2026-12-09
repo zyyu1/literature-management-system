@@ -22,6 +22,7 @@ const assets = new Map([
   ['/local-ui.mjs', ['local-ui.mjs', 'text/javascript']],
   ['/local-strings.mjs', ['local-strings.mjs', 'text/javascript']],
   ['/note-model.mjs', ['../src/note-model.mjs', 'text/javascript']],
+  ['/note-outline.mjs', ['note-outline.mjs', 'text/javascript']],
   ['/note-preview.mjs', ['../src/note-preview.mjs', 'text/javascript']],
   ['/click-open.mjs', ['click-open.mjs', 'text/javascript']],
 ]);

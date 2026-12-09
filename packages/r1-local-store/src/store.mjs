@@ -31,9 +31,11 @@ const text=(value)=>typeof value==='string';
 const closedKeys=(value,required,optional=[])=>value&&typeof value==='object'&&!Array.isArray(value)&&
   required.every((key)=>key in value)&&Object.keys(value).every((key)=>required.includes(key)||optional.includes(key));
 function validImport(record){
+  // UI-7 D5: a source may record the mapping version it was imported with (absent = 1).
   return closedKeys(record,['id','paperId','sources','record','quotes'],['revision'])&&record.paperId===record.id&&
-    Array.isArray(record.sources)&&record.sources.length>0&&record.sources.every((source)=>closedKeys(source,['fileName','sha256','profile','importedAt'])&&
-      text(source.fileName)&&/^[0-9a-f]{64}$/.test(source.sha256)&&['v1','v1-jcas'].includes(source.profile)&&text(source.importedAt))&&
+    Array.isArray(record.sources)&&record.sources.length>0&&record.sources.every((source)=>closedKeys(source,['fileName','sha256','profile','importedAt'],['mappingVersion'])&&
+      text(source.fileName)&&/^[0-9a-f]{64}$/.test(source.sha256)&&['v1','v1-jcas'].includes(source.profile)&&text(source.importedAt)&&
+      (source.mappingVersion===undefined||Number.isInteger(source.mappingVersion)&&source.mappingVersion>=1&&source.mappingVersion<=1000))&&
     record.record&&typeof record.record==='object'&&!Array.isArray(record.record)&&
     Object.entries(record.record).every(([key,value])=>/^[A-Za-z_][A-Za-z0-9_]*$/.test(key)&&(text(value)||Array.isArray(value)&&value.every(text)))&&
     Array.isArray(record.quotes)&&record.quotes.every((quote)=>closedKeys(quote,['text','source','matched'],['explanation','argument','location'])&&
@@ -52,8 +54,11 @@ function validRecord(kind,record){
     Array.isArray(record.authors)&&record.authors.every((name)=>typeof name==='string')&&
     ['To Read','Reading','Read'].includes(record.readingStatus)&&['doi','url','publication'].every((key)=>typeof record[key]==='string')&&
     (record.year===null||Number.isInteger(record.year)&&record.year>0&&record.year<10000);
+  // UI-7 D4: five required keys plus the optional keyQuotes and other; an absent optional key means empty; nothing else is valid.
   const keys=['researchQuestion','argumentsAndContent','theoriesAndMethods','contributionsAndInnovations','limitations'];
-  return record.fields&&Object.keys(record.fields).length===5&&keys.every((key)=>typeof record.fields[key]==='string');
+  const optional=['keyQuotes','other'];
+  return record.fields&&typeof record.fields==='object'&&!Array.isArray(record.fields)&&keys.every((key)=>typeof record.fields[key]==='string')&&
+    Object.keys(record.fields).every((key)=>keys.includes(key)||optional.includes(key))&&optional.every((key)=>record.fields[key]===undefined||typeof record.fields[key]==='string');
 }
 export function checkDataDir(input) {
   const absolute=path.resolve(input);

@@ -15,7 +15,7 @@ const zh={
  resultChanged:(n)=>`${n} 个文件已变化，请重新预览`,resultFailed:(file)=>`写入失败，已停止：${file}`,resultNotDone:(n)=>`未完成 ${n} 个文件`,
  resultDone:'已完成的文件',failed:'操作未能完成',
  fieldNames:{researchQuestion:'研究问题',argumentsAndContent:'论点与内容',theoriesAndMethods:'理论与方法',contributionsAndInnovations:'贡献与创新',limitations:'局限',
-  readingStatus:'阅读状态',authors:'作者',year:'年份',doi:'DOI',publication:'出版物',url:'URL'},
+  readingStatus:'阅读状态',authors:'作者',year:'年份',doi:'DOI',publication:'出版物',url:'URL',keyQuotes:'核心英文原文',other:'其他'},
  readingStatusNames:{'To Read':'未读',Reading:'在读',Read:'已读'},
  recordField:(key)=>`导入记录：${key}`,
  reasons:{NOT_TEMPLATE:'不是模板笔记',TEMPLATE_UNFILLED:'模板未填写',DUPLICATE_PAPER:'同一文献重复',FILE_CHANGED:'文件已变化，请重新预览',
@@ -29,7 +29,7 @@ const zh={
  line:(n)=>`（第 ${n} 行）`,
  warningText:{HEADING_UNKNOWN:'未识别的标题',HEADING_ORDER:'标题顺序错误或重复',ARCHIVED_PROJECT:'项目已归档，仍会加入',IMPORTANT_NOT_IN_PROJECTS:'“重要”项目不在 projects 中，已忽略',
   IDENTITY_MISMATCH:'§1 中的标题与文件头不一致',DESCRIPTION_TRUNCATED:'项目描述过长，已截断'},
- panelTitle:'导入信息',panelRecord:'记录字段',panelQuotes:'引文',panelSources:'来源文件',explanation:'中文解释',argument:'论点',location:'位置',importedAt:'导入时间',
+ panelTitle:'导入信息',panelRecord:'记录字段',panelQuotes:'引文',noQuotes:'没有导入的引文',panelSources:'来源文件',explanation:'中文解释',argument:'论点',location:'位置',importedAt:'导入时间',
 };
 const en={
  title:'Import notes',back:'Back to projects',language:'Language',
@@ -47,7 +47,7 @@ const en={
  resultChanged:(n)=>`${n} files changed. Preview again.`,resultFailed:(file)=>`Write failed, stopped at: ${file}`,resultNotDone:(n)=>`${n} files not imported`,
  resultDone:'Completed files',failed:'The operation could not be completed',
  fieldNames:{researchQuestion:'Research question',argumentsAndContent:'Arguments and content',theoriesAndMethods:'Theories and methods',contributionsAndInnovations:'Contributions and innovations',limitations:'Limitations',
-  readingStatus:'Reading status',authors:'Authors',year:'Year',doi:'DOI',publication:'Publication',url:'URL'},
+  readingStatus:'Reading status',authors:'Authors',year:'Year',doi:'DOI',publication:'Publication',url:'URL',keyQuotes:'Key original quotations',other:'Other'},
  readingStatusNames:{'To Read':'To read',Reading:'Reading',Read:'Read'},
  recordField:(key)=>`Import record: ${key}`,
  reasons:{NOT_TEMPLATE:'Not a template note',TEMPLATE_UNFILLED:'Template not filled in',DUPLICATE_PAPER:'Same paper twice',FILE_CHANGED:'File changed. Preview again.',
@@ -61,6 +61,6 @@ const en={
  line:(n)=>` (line ${n})`,
  warningText:{HEADING_UNKNOWN:'Unrecognized heading',HEADING_ORDER:'Heading out of order or repeated',ARCHIVED_PROJECT:'Project is archived; the paper is still added',IMPORTANT_NOT_IN_PROJECTS:'Important project not in projects; ignored',
   IDENTITY_MISMATCH:'§1 title differs from the front matter',DESCRIPTION_TRUNCATED:'Project description too long; truncated'},
- panelTitle:'Import info',panelRecord:'Record fields',panelQuotes:'Quotes',panelSources:'Source files',explanation:'Explanation',argument:'Argument',location:'Location',importedAt:'Imported at',
+ panelTitle:'Import info',panelRecord:'Record fields',panelQuotes:'Quotes',noQuotes:'No imported quotes',panelSources:'Source files',explanation:'Explanation',argument:'Argument',location:'Location',importedAt:'Imported at',
 };
 export const importStrings={'zh-CN':zh,en};

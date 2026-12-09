@@ -144,19 +144,19 @@ try{
  await waitFor(`document.querySelector('#field-researchQuestion')?.value==='FILE RQ'`,'conflict resolved to file value');
  check('chosen 使用文件 value is on the detail page',true);
  await navigate(app.origin+jcasLink);
- await waitFor(`document.querySelector('#import-info h2')?.textContent==='导入信息'`,'import panel');
- const panel=await evaluate(`document.querySelector('#import-info').textContent`);
+ await waitFor(`document.querySelector('#panel-section-import h2')?.textContent==='导入信息'`,'import panel (UI-7: outline section)');
+ const panel=await evaluate(`document.querySelector('#panel-section-quotes').textContent+document.querySelector('#panel-section-import').textContent`);
  check('panel shows record, quote and source',panel.includes('note_id')&&panel.includes('P01')&&panel.includes('“Smoke quote <b>bold</b>.”')&&panel.includes('j.md'));
- check('panel renders text only',await evaluate(`!document.querySelector('#import-info b')&&!document.querySelector('#import-info input,#import-info textarea,#import-info button')`));
+ check('panel renders text only',await evaluate(`!document.querySelector('#panel-section-quotes b, #panel-section-import b')&&!document.querySelector('#panel-section-quotes input,#panel-section-quotes textarea,#panel-section-quotes button,#panel-section-import input,#panel-section-import textarea,#panel-section-import button')`));
  check('JCAS fields on detail page',await evaluate(`document.querySelector('#field-researchQuestion').value.startsWith('> **一句话定位**')`));
  await shot('04-detail-panel');
  await evaluate(`(()=>{const s=document.querySelector('#note-language');s.value='en';s.dispatchEvent(new Event('change'));})()`);
- await waitFor(`document.querySelector('#import-info h2')?.textContent==='Import info'`,'panel en');
+ await waitFor(`document.querySelector('#panel-section-import h2')?.textContent==='Import info'`,'panel en');
  check('panel zh→en',true);
  // Restart persistence
  await app.close();app=await startLocal(data);
  await navigate(app.origin+jcasLink);
- await waitFor(`document.querySelector('#import-info')?.textContent.includes('P01')`,'panel after restart');
+ await waitFor(`document.querySelector('#panel-section-import')?.textContent.includes('P01')`,'panel after restart');
  check('import info persists across restart',true);
  check('source folder unchanged',hash(source)===sourceHash);
  const relevant=errors.filter((text)=>!/favicon/.test(text));
