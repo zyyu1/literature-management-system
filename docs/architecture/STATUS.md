@@ -1,5 +1,7 @@
 # D007 — Architecture and Deployment Governance (D007-A33 / D007-A38 G4 partial)
 
+**D007-A222 UI-7 G3 PASS — 2026-12-09:** [A222](D007_A222_UI7_G3_PASS.md): QA67 PASS 0/0/3 (short-window editor collapse, 16 KiB limit on new fields, positional quote stripping) + INFO (five-key PUT clears new fields); held for user; UX-R tomorrow; polling stopped.
+
 **D007-A221 UI-7 G2 ACCEPTED — 2026-12-09:** [A221](D007_A221_UI7_G2_ACCEPT_G3.md): `71cf474` 20 paths, R1 45/45, mutants 9/9, browser 35/35; six Execution points accepted; full G3 dispatched (bus 158).
 
 **DELEGATION ENDED — 2026-12-09 20:18:** the user is back; decisions return to the user. Done under delegation: A220 (P-IMP G5 closed after QA66; UI-7 dispatched, bus 157). No other delegated decisions were taken. Pending: Design re-check of UI-7 G2 (Execution97, PR #25, `71cf474`).
