@@ -13,6 +13,10 @@ export const noteStrings = {
     conflict:'笔记已在别处更改',compare:'查看对方版本',mine:'保留我的版本并保存',theirs:'使用对方版本',
     confirmTheirs:'确定使用对方版本替换当前笔记吗？',leave:'仍有未保存的更改，确定离开吗？',
     myVersion:'我的版本',theirVersion:'对方版本',unknownYear:'年份未知',exportFailed:'导出失败',
+    typography:{button:'排版',title:'排版',close:'关闭',presets:'预设',presetNames:{compact:'紧凑',standard:'标准',relaxed:'宽松',custom:'自定义'},reset:'恢复默认',full:'全宽',
+      labels:{fontSize:'正文字号',lineHeight:'行高',paragraphGap:'段落间距',headingAbove:'标题上方间距',headingBelow:'标题下方间距',listGap:'列表项间距',cellPaddingY:'表格单元格纵向内边距',cellPaddingX:'表格单元格横向内边距',mathMargin:'块公式上下边距',maxWidth:'内容最大宽度',cjkFont:'中文字体',latinFont:'西文字体'},
+      cjkNames:{system:'系统默认',serif:'宋体（衬线）',sans:'黑体（无衬线）'},latinNames:{sans:'无衬线',serif:'衬线'},
+      saving:'正在保存排版…',saved:'排版已保存',saveFailed:'排版保存失败',sessionOnly:'仅在本页面会话中保留'},
   },
   en: {
     back:'Back to project literature',language:'Language',source:'From Zotero',edit:'Edit',preview:'Preview',more:'More',toolbar:'Toolbar',
@@ -28,5 +32,9 @@ export const noteStrings = {
     conflict:'This note changed elsewhere',compare:'View their version',mine:'Keep my version and save',theirs:'Use their version',
     confirmTheirs:'Replace your note with their version?',leave:'You have unsaved changes. Leave anyway?',
     myVersion:'My version',theirVersion:'Their version',unknownYear:'Year unknown',exportFailed:'Export failed',
+    typography:{button:'Typography',title:'Typography',close:'Close',presets:'Preset',presetNames:{compact:'Compact',standard:'Standard',relaxed:'Relaxed',custom:'Custom'},reset:'Reset to default',full:'Full width',
+      labels:{fontSize:'Body font size',lineHeight:'Line height',paragraphGap:'Paragraph gap',headingAbove:'Heading gap above',headingBelow:'Heading gap below',listGap:'List item gap',cellPaddingY:'Table cell padding, vertical',cellPaddingX:'Table cell padding, horizontal',mathMargin:'Display-math margin',maxWidth:'Content max width',cjkFont:'Chinese font',latinFont:'Latin font'},
+      cjkNames:{system:'System default',serif:'Song (serif)',sans:'Hei (sans-serif)'},latinNames:{sans:'Sans-serif',serif:'Serif'},
+      saving:'Saving typography…',saved:'Typography saved',saveFailed:'Typography could not be saved',sessionOnly:'Kept for this page session only'},
   },
 };

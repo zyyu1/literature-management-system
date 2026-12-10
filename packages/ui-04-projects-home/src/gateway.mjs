@@ -27,6 +27,8 @@ const assets = new Map([
   ['/note-blocks.mjs', ['../src/note-blocks.mjs', 'text/javascript']],
   ['/note-block-editor.mjs', ['note-block-editor.mjs', 'text/javascript']],
   ['/note-math.mjs', ['note-math.mjs', 'text/javascript']],
+  ['/note-typography.mjs', ['note-typography.mjs', 'text/javascript']],
+  ['/note-typography-panel.mjs', ['note-typography-panel.mjs', 'text/javascript']],
   ['/click-open.mjs', ['click-open.mjs', 'text/javascript']],
 ]);
 // P-IMP (D1/D9, local mode only): import page, its modules and the import endpoints.
@@ -39,6 +41,7 @@ const localAssets = new Map([
 ]);
 const LOCAL_IMPORT = /^\/api\/v1\/local-import\/(preview|apply)$/;
 const IMPORT_INFO = /^\/api\/v1\/papers\/local\/local\/L[A-Z2-7]{7}\/import-info$/;
+const TYPOGRAPHY = /^\/api\/v1\/local-settings\/typography$/;
 const IMPORT_BODY_BYTES = 1024 * 1024;
 // UI-8 D2: the vendored KaTeX files, read-only, local and demo mode, long cache. Nothing is ever loaded from the network.
 const VENDOR = /^\/vendor\/katex-0\.16\.47\/(katex\.min\.js|katex\.min\.css|LICENSE|fonts\/KaTeX_[A-Za-z0-9_-]{1,40}\.woff2)$/;
@@ -64,6 +67,7 @@ function apiRoute(method, url, localMode) {
   if(localMode&&url.search===''){
     if(method==='GET'&&url.pathname==='/api/v1/local-info')return url.pathname;
     if(method==='POST'&&url.pathname==='/api/v1/local-export')return url.pathname;
+    if((method==='GET'||method==='PUT')&&TYPOGRAPHY.test(url.pathname))return url.pathname;
     if(method==='POST'&&LOCAL_IMPORT.test(url.pathname))return url.pathname;
     if(method==='GET'&&IMPORT_INFO.test(url.pathname))return url.pathname;
     if(method==='POST'&&PROJECT_PAPERS.test(url.pathname))return url.pathname;
@@ -152,6 +156,7 @@ export async function createProjectsGateway({ projectServer, noteServer, appOrig
       else if (PROJECT_PAPERS.test(url.pathname)) template = '/api/v1/projects/{id}/papers';
       else if (IMPORTANT.test(url.pathname)) template = '/api/v1/projects/{id}/papers/{tuple}/important';
       else if (READING.test(url.pathname)) template = '/api/v1/papers/{tuple}/reading-status';
+      else if (localMode && TYPOGRAPHY.test(url.pathname)) template = '/api/v1/local-settings/typography';
       else if (localMode && LOCAL_IMPORT.test(url.pathname)) template = '/api/v1/local-import/{action}';
       else if (localMode && IMPORT_INFO.test(url.pathname)) template = '/api/v1/papers/{tuple}/import-info';
       else template = request.method === 'PATCH' ? '/api/v1/projects/{id}' : '/api/v1/projects';

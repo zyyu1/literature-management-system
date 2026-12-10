@@ -3,6 +3,8 @@ import {outlineItems, hashFor, itemFromHash, moveFocus, isFilled, itemLabel, vis
 import {renderNote} from './note-preview.mjs';
 import {createMath,setRenderedHtml} from './note-math.mjs';
 import {createBlockField} from './note-block-editor.mjs';
+import {DEFAULT_TYPOGRAPHY,validTypography} from './note-typography.mjs';
+import {createTypographyPanel} from './note-typography-panel.mjs';
 import {noteStrings} from './note-strings.mjs';
 import {metadataSource} from './local-strings.mjs';
 import {pickLanguage,rememberLanguage} from './page-strings.mjs';
@@ -17,6 +19,18 @@ let comparisonVisible=false;
 const localInfo=await fetch('/api/v1/local-info',{redirect:'error'}).then((r)=>r.ok?r.json():null).catch(()=>null);
 const local=Boolean(localInfo?.local)&&tuple.startsWith('local/local/');
 const noteKeys=noteKeysFor(local);
+// Amendment 2: typography is a global setting; local mode reads and persists it through the local API, demo mode keeps it for the page session only.
+let typography={...DEFAULT_TYPOGRAPHY};let typographyRun=null;
+if(localInfo?.local){
+  const stored=await fetch('/api/v1/local-settings/typography',{redirect:'error',signal:AbortSignal.timeout(12000)}).then((r)=>r.ok?r.json():null).catch(()=>null);
+  if(stored&&typeof stored.runId==='string'&&validTypography(stored.settings)){typography=stored.settings;typographyRun=stored.runId;}
+}
+async function saveTypography(settings){
+  if(!typographyRun)return false;
+  const response=await fetch('/api/v1/local-settings/typography',{method:'PUT',redirect:'error',headers:{'Content-Type':'application/json'},signal:AbortSignal.timeout(12000),
+    body:JSON.stringify({operationId:'op_ui8_'+crypto.randomUUID().replaceAll('-',''),modelRunId:typographyRun,settings})});
+  return response.ok;
+}
 let importModule=null;let importInfo=null;
 if(local){
   importModule=await import('/import-panel.mjs').catch(()=>null);
@@ -237,8 +251,11 @@ function metadata(){
   if(paper.readingStatus)target.append(node('p',s().readingStatusLabel+'：'+(s().statusNames[paper.readingStatus]??paper.readingStatus)));
   if(trigger)target.append(trigger);
 }
+let typographyPanel=null;
 function localize(){
   document.documentElement.lang=language;
+  typographyPanel??=createTypographyPanel({button:$('#note-typography'),strings:()=>s().typography,initial:typography,save:localInfo?.local?saveTypography:null});
+  typographyPanel.relabel();
   document.title=paper?.title??s().loading;
   for(const [id,key] of [['note-back','back'],['note-language-label','language'],['note-save','save'],['note-retry','retry'],['note-export','export'],['note-conflict-label','conflict'],['note-compare','compare'],['note-mine','mine'],['note-theirs','theirs']])$('#'+id).textContent=s()[key];
   $('#note-title').textContent=paper?.title??s().titleLoading;$('#note-title').title=paper?.title??'';

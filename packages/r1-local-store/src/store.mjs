@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {randomUUID} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
+import {typographyProblem,DEFAULT_TYPOGRAPHY} from '../../ui-04-projects-home/web/note-typography.mjs';
 
 export class StoreError extends Error {
   constructor(code) { super(code); this.code=code; }
@@ -43,6 +44,9 @@ function validImport(record){
       ['explanation','argument','location'].every((key)=>quote[key]===undefined||text(quote[key])));
 }
 const identifier=/^[A-Za-z0-9_-]{1,128}$/;
+// UI-8 Amendment 2 T3: settings/typography.json = {schemaVersion:1, settings:{closed typography schema}}. Invalid or missing -> defaults, a note in `check`.
+export const TYPOGRAPHY_FILE='settings/typography.json';
+const validTypographyFile=(file)=>closedKeys(file,['schemaVersion','settings'])&&file.schemaVersion===1&&typographyProblem(file.settings)===null;
 function validRecord(kind,record){
   if(kind==='imports')return validImport(record);
   if(kind==='projects')return typeof record.name==='string'&&record.name.trim()&&typeof record.description==='string'&&
@@ -79,12 +83,28 @@ export function inspectData(input) {
   const directory=checkDataDir(input);
   const issues=[];const ignored=[];
   const data={projects:{},papers:{},notes:{},imports:{}};
-  if(!fs.existsSync(directory))return {directory,data,issues:['MISSING_DATA_DIRECTORY'],ignored,manifest:null};
+  const settings={typography:null};const softNotes=[];
+  if(!fs.existsSync(directory))return {directory,data,issues:['MISSING_DATA_DIRECTORY'],ignored,manifest:null,settings,softNotes};
   let manifest=null;
   try { manifest=readObject(path.join(directory,'manifest.json'));if(manifest.schemaVersion!==1||
     typeof manifest.createdAt!=='string'||!Number.isFinite(Date.parse(manifest.createdAt))||typeof manifest.appVersion!=='string')throw new Error(); }
   catch {issues.push('INVALID_MANIFEST');}
   for(const name of fs.readdirSync(directory))if(name.endsWith('.tmp'))ignored.push(name);
+  // T3: the typography file is optional; anything wrong with it is a non-fatal note (defaults are used), never an issue
+  const settingsFolder=path.join(directory,'settings');
+  if(fs.existsSync(settingsFolder)){
+    try{
+      const folderStat=fs.lstatSync(settingsFolder);
+      if(!folderStat.isDirectory()||folderStat.isSymbolicLink())throw new Error();
+      for(const name of fs.readdirSync(settingsFolder).sort())if(name.endsWith('.tmp'))ignored.push('settings/'+name);
+      const file=path.join(settingsFolder,'typography.json');
+      if(fs.existsSync(file)){
+        const parsed=readObject(file);
+        if(!validTypographyFile(parsed))throw new Error();
+        settings.typography=parsed.settings;
+      }
+    }catch{softNotes.push('INVALID_TYPOGRAPHY_SETTINGS');}
+  }
   for(const kind of allKinds) {
     const folder=path.join(directory,kind);
     if(!fs.existsSync(folder)){if(kinds.includes(kind))issues.push('MISSING_'+kind.toUpperCase());continue;}
@@ -105,7 +125,7 @@ export function inspectData(input) {
   for(const key of Object.keys(data.notes))if(!data.papers[key])issues.push('MISSING_NOTE_PAPER');
   for(const key of Object.keys(data.imports))if(!data.papers[key])issues.push('MISSING_IMPORT_PAPER');
   for(const key of Object.keys(data.papers))if(!Object.values(data.projects).some((project)=>project.associations[key]))issues.push('UNLINKED_PAPER_RECOVERY_REQUIRED');
-  return {directory,data,manifest,issues,ignored};
+  return {directory,data,manifest,issues,ignored,settings,softNotes};
 }
 export function openStore(input,{takeover=()=>false,step=()=>{},log=()=>{}}={}) {
   const directory=checkDataDir(input);
@@ -131,7 +151,7 @@ export function openStore(input,{takeover=()=>false,step=()=>{},log=()=>{}}={}) 
   try{
     const fresh=!fs.existsSync(path.join(directory,'manifest.json'))&&
       fs.readdirSync(directory).every((name)=>name==='instance.lock');
-    let report=fresh?{directory,data:{projects:{},papers:{},notes:{},imports:{}},manifest:null,issues:[],ignored:[]}:inspectData(directory);
+    let report=fresh?{directory,data:{projects:{},papers:{},notes:{},imports:{}},manifest:null,issues:[],ignored:[],settings:{typography:null},softNotes:[]}:inspectData(directory);
     for(const name of ['backups','export']){
       const location=path.join(directory,name);
       if(fs.existsSync(location)&&(!fs.lstatSync(location).isDirectory()||fs.lstatSync(location).isSymbolicLink()))throw new StoreError('INVALID_SUPPORT_DIRECTORY');
@@ -173,12 +193,26 @@ export function openStore(input,{takeover=()=>false,step=()=>{},log=()=>{}}={}) 
       log({id:next.id,count:Object.keys(report.data[kind]).length});
       return structuredClone(next);
     }
+    function setTypography(settings){
+      if(readOnly)throw new StoreError('READ_ONLY');
+      if(typographyProblem(settings)!==null)throw new StoreError('INVALID_SETTINGS');
+      try{
+        fs.mkdirSync(path.join(directory,'settings'),{recursive:true});
+        atomicWrite(path.join(directory,TYPOGRAPHY_FILE),{schemaVersion:1,settings:structuredClone(settings)},step);
+      }catch(error){readOnly=true;report.issues.push('WRITE_FAILED');throw error;}
+      report.settings.typography=structuredClone(settings);
+      report.softNotes=report.softNotes.filter((note)=>note!=='INVALID_TYPOGRAPHY_SETTINGS');
+      return structuredClone(settings);
+    }
     return {
       directory,issues:report.issues,ignored:report.ignored,get readOnly(){return readOnly;},
       all(kind){return structuredClone(Object.values(report.data[kind]));},
       get(kind,id){return structuredClone(report.data[kind][id]??null);},
-      commit,backup,
-      export(){if(readOnly)throw new StoreError('READ_ONLY');const bundle={schemaVersion:1,manifest:report.manifest,...structuredClone(report.data)};const name='bundle_'+randomUUID()+'.json';atomicWrite(path.join(directory,'export',name),bundle,step);return name;},
+      commit,backup,setTypography,
+      typography(){return structuredClone(report.settings.typography??DEFAULT_TYPOGRAPHY);},
+      get typographyStored(){return report.settings.typography!==null;},
+      get softNotes(){return [...report.softNotes];},
+      export(){if(readOnly)throw new StoreError('READ_ONLY');const bundle={schemaVersion:1,manifest:report.manifest,...structuredClone(report.data),...(report.settings.typography?{settings:{typography:structuredClone(report.settings.typography)}}:{})};const name='bundle_'+randomUUID()+'.json';atomicWrite(path.join(directory,'export',name),bundle,step);return name;},
       close:release,
     };
   }catch(error){release();throw error;}
