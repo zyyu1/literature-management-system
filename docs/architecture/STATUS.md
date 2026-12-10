@@ -1,5 +1,7 @@
 # D007 — Architecture and Deployment Governance (D007-A33 / D007-A38 G4 partial)
 
+**D007-A224 UI-7 AM1 G2 ACCEPTED — 2026-12-10:** [A224](D007_A224_UI7_AM1_G2_ACCEPT.md): `c43cc32` 7 incremental / 20 cumulative; R1 48/48, mutants 12/12, browser 47/47; targeted G3 (bus 160).
+
 **D007-A223 UI-7 FIX ROUND — 2026-12-10:** [A223](D007_A223_UI7_FIX_ROUND.md): fix short-window editor, quote stripping, omitted-field guard (DEC-150=A); 16 KiB limit kept; dispatched (bus 159).
 
 **D007-A222 UI-7 G3 PASS — 2026-12-09:** [A222](D007_A222_UI7_G3_PASS.md): QA67 PASS 0/0/3 (short-window editor collapse, 16 KiB limit on new fields, positional quote stripping) + INFO (five-key PUT clears new fields); held for user; UX-R tomorrow; polling stopped.

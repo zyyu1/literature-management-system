@@ -477,6 +477,7 @@ Canonical risk sources: [POST_G4_RISK_REGISTER](POC-001/POST_G4_RISK_REGISTER.md
 | 2026-12-09 | `BUS\|EXEC@97\|PR25\|71cf474ce79f7548b18da7c8f7a2bceb2433492d\|#7562775179` · [A221](../architecture/D007_A221_UI7_G2_ACCEPT_G3.md) | UI-7 G2 accepted (DEC-149). | **G3 DISPATCHED (bus 158)** |
 | 2026-12-09 | `BUS\|QA@67\|PR25\|71cf474ce79f7548b18da7c8f7a2bceb2433492d\|#7563965859` · [A222](../architecture/D007_A222_UI7_G3_PASS.md) | UI-7 G3 PASS 0/0/3; held for user. | **UX-R PENDING (user)** |
 | 2026-12-10 | user DEC-150 · [A223](../architecture/D007_A223_UI7_FIX_ROUND.md) | UI-7 fix round Am1. | **FIX DISPATCHED (bus 159)** |
+| 2026-12-10 | `BUS\|EXEC@98\|PR25\|c43cc321b778b3e2c55ca3ec90760e9c226350a5\|#7593817593` · [A224](../architecture/D007_A224_UI7_AM1_G2_ACCEPT.md) | Am1 verified; targeted G3. | **G3 DISPATCHED (bus 160)** |
 
 Append future Management entries **beneath** the current table and update linked §3–5 statuses after actual GitHub evidence verification. Keep full source comment link and SHA; never silently replace old receipt content with the latest status. If the table grows, preserve history in a separately linked archival file via a new approved governance decision, not by dropping rows.
 
