@@ -24,6 +24,11 @@ const assets = new Map([
   ['/note-model.mjs', ['../src/note-model.mjs', 'text/javascript']],
   ['/note-outline.mjs', ['note-outline.mjs', 'text/javascript']],
   ['/note-preview.mjs', ['../src/note-preview.mjs', 'text/javascript']],
+  ['/note-blocks.mjs', ['../src/note-blocks.mjs', 'text/javascript']],
+  ['/note-block-editor.mjs', ['note-block-editor.mjs', 'text/javascript']],
+  ['/note-math.mjs', ['note-math.mjs', 'text/javascript']],
+  ['/note-typography.mjs', ['note-typography.mjs', 'text/javascript']],
+  ['/note-typography-panel.mjs', ['note-typography-panel.mjs', 'text/javascript']],
   ['/click-open.mjs', ['click-open.mjs', 'text/javascript']],
 ]);
 // P-IMP (D1/D9, local mode only): import page, its modules and the import endpoints.
@@ -36,7 +41,11 @@ const localAssets = new Map([
 ]);
 const LOCAL_IMPORT = /^\/api\/v1\/local-import\/(preview|apply)$/;
 const IMPORT_INFO = /^\/api\/v1\/papers\/local\/local\/L[A-Z2-7]{7}\/import-info$/;
+const TYPOGRAPHY = /^\/api\/v1\/local-settings\/typography$/;
 const IMPORT_BODY_BYTES = 1024 * 1024;
+// UI-8 D2: the vendored KaTeX files, read-only, local and demo mode, long cache. Nothing is ever loaded from the network.
+const VENDOR = /^\/vendor\/katex-0\.16\.47\/(katex\.min\.js|katex\.min\.css|LICENSE|fonts\/KaTeX_[A-Za-z0-9_-]{1,40}\.woff2)$/;
+const VENDOR_TYPES = new Map([['js', 'text/javascript; charset=utf-8'], ['css', 'text/css; charset=utf-8'], ['woff2', 'font/woff2'], ['LICENSE', 'text/plain; charset=utf-8']]);
 const staticRoot = new URL('../web/', import.meta.url);
 const headers = Object.freeze({
   'Content-Security-Policy': "default-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
@@ -58,6 +67,7 @@ function apiRoute(method, url, localMode) {
   if(localMode&&url.search===''){
     if(method==='GET'&&url.pathname==='/api/v1/local-info')return url.pathname;
     if(method==='POST'&&url.pathname==='/api/v1/local-export')return url.pathname;
+    if((method==='GET'||method==='PUT')&&TYPOGRAPHY.test(url.pathname))return url.pathname;
     if(method==='POST'&&LOCAL_IMPORT.test(url.pathname))return url.pathname;
     if(method==='GET'&&IMPORT_INFO.test(url.pathname))return url.pathname;
     if(method==='POST'&&PROJECT_PAPERS.test(url.pathname))return url.pathname;
@@ -127,10 +137,10 @@ export async function createProjectsGateway({ projectServer, noteServer, appOrig
 
   async function handle(request, response) {
     let template = 'unmatched';
-    const send = (status, value, type = 'application/json; charset=utf-8') => {
+    const send = (status, value, type = 'application/json; charset=utf-8', extra = {}) => {
       request.resume();
       const bytes = Buffer.isBuffer(value) ? value : Buffer.from(JSON.stringify(value));
-      response.writeHead(status, { ...headers, 'Content-Type': type, 'Content-Length': bytes.length }).end(bytes);
+      response.writeHead(status, { ...headers, ...extra, 'Content-Type': type, 'Content-Length': bytes.length }).end(bytes);
       audit.push({ route: template, status });
     };
     if (request.headers.host !== authority) return send(421, { error: 'HOST_REQUIRED' });
@@ -146,6 +156,7 @@ export async function createProjectsGateway({ projectServer, noteServer, appOrig
       else if (PROJECT_PAPERS.test(url.pathname)) template = '/api/v1/projects/{id}/papers';
       else if (IMPORTANT.test(url.pathname)) template = '/api/v1/projects/{id}/papers/{tuple}/important';
       else if (READING.test(url.pathname)) template = '/api/v1/papers/{tuple}/reading-status';
+      else if (localMode && TYPOGRAPHY.test(url.pathname)) template = '/api/v1/local-settings/typography';
       else if (localMode && LOCAL_IMPORT.test(url.pathname)) template = '/api/v1/local-import/{action}';
       else if (localMode && IMPORT_INFO.test(url.pathname)) template = '/api/v1/papers/{tuple}/import-info';
       else template = request.method === 'PATCH' ? '/api/v1/projects/{id}' : '/api/v1/projects';
@@ -175,6 +186,12 @@ export async function createProjectsGateway({ projectServer, noteServer, appOrig
       template = projectPage ? '/projects/{id}' : url.pathname;
       const [file, type] = projectPage ? ['literature.html', 'text/html'] : assets.get(url.pathname);
       return send(200, await readFile(new URL(file, roots.web)), type + '; charset=utf-8');
+    }
+    if (request.method === 'GET' && url.search === '' && VENDOR.test(url.pathname)) {
+      template = '/vendor/katex-0.16.47/{file}';
+      const bytes = await readFile(new URL(url.pathname.slice(1), roots.web)).catch(() => null);
+      if (!bytes) return send(404, { error: 'NO_ROUTE' });
+      return send(200, bytes, VENDOR_TYPES.get(url.pathname.endsWith('LICENSE') ? 'LICENSE' : url.pathname.split('.').at(-1)), { 'Cache-Control': 'public, max-age=31536000, immutable' });
     }
     return send(404, { error: 'NO_ROUTE' });
   }

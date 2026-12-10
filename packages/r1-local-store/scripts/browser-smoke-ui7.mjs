@@ -94,14 +94,15 @@ try{
  check('outline is a tablist',await evaluate(`document.querySelector('[role=tablist]')!==null&&[...document.querySelectorAll('[role=tab]')].every((t)=>t.getAttribute('aria-controls'))`));
  check('first field selected by default',(await selectedTab())==='tab-field-researchQuestion');
  check('only one section visible',JSON.stringify(await visiblePanels())==='["panel-field-researchQuestion"]');
- check('editor fills the height',await evaluate(`(()=>{const r=document.querySelector('#field-researchQuestion').getBoundingClientRect();return r.height>=window.innerHeight*0.5&&r.bottom<=window.innerHeight+1;})()`));
+ // UI-8: the editing surface is the block container (the whole-field textarea is the hidden source of truth)
+ check('editor fills the height',await evaluate(`(()=>{const r=document.querySelector('#panel-field-researchQuestion .note-blocks').getBoundingClientRect();return r.height>=window.innerHeight*0.5&&r.bottom<=window.innerHeight+1;})()`));
  check('filled dot on the imported field',await evaluate(`document.querySelector('#tab-field-researchQuestion').dataset.filled==='true'&&document.querySelector('#tab-field-limitations').dataset.filled!=='true'`));
  await shot('01-detail-outline');
  // selection + hash persistence
  await clickAt('#tab-field-other');
  await waitFor(`location.hash==='#field=other'`,'hash written');
  check('selecting writes #field=other',JSON.stringify(await visiblePanels())==='["panel-field-other"]');
- check('focus moves to the editor after selection',await evaluate(`document.activeElement.id==='field-other'`));
+ check('focus moves into the field after selection (UI-8: onto its first block)',await evaluate(`document.activeElement.closest('#panel-field-other')!==null`));
  await evaluate(`window.__beforeReload=true`);await send('Page.reload');await waitFor(`window.__beforeReload!==true&&document.readyState==='complete'&&document.querySelector('[role=tab][aria-selected=true]')`,'reload');
  check('hash restores the selection after reload',(await selectedTab())==='tab-field-other');
  await navigate(app.origin+paperPath+'#section=import');
@@ -118,7 +119,7 @@ try{
  check('ArrowUp wraps to the last tab',(await evaluate(`document.activeElement.id`))==='tab-section-info');
  await press('Home','Home',36);await press('ArrowDown','ArrowDown',40);
  await press('Enter','Enter',13);
- check('Enter selects and moves focus into the editor',(await selectedTab())==='tab-field-argumentsAndContent'&&(await evaluate(`document.activeElement.id`))==='field-argumentsAndContent');
+ check('Enter selects and moves focus into the editor',(await selectedTab())==='tab-field-argumentsAndContent'&&(await evaluate(`document.activeElement.closest('#panel-field-argumentsAndContent')!==null`)));
  await evaluate(`document.querySelector('#tab-field-theoriesAndMethods').focus()`);
  await send('Input.dispatchKeyEvent',{type:'keyDown',key:' ',code:'Space',windowsVirtualKeyCode:32,text:' '});await send('Input.dispatchKeyEvent',{type:'keyUp',key:' ',code:'Space',windowsVirtualKeyCode:32});
  await waitFor(`document.querySelector('[role=tab][aria-selected=true]')?.id==='tab-field-theoriesAndMethods'`,'space selects');
@@ -184,10 +185,12 @@ try{
   await setViewport(width,height);
   await navigate(app.origin+paperPath+'#field=researchQuestion');
   await waitFor(`document.querySelector('#field-researchQuestion')&&document.querySelector('#tab-field-researchQuestion')`,'size '+width+'x'+height);
+  // the URL differs only by size, so the page may be the previous (same-document) one: leave 源码模式 from the last iteration
+  await evaluate(`(()=>{const p=document.querySelector('#panel-field-researchQuestion');if(p.querySelector('.note-blocks').hidden)p.querySelector('.note-source-toggle').click();})()`);
   await new Promise((r)=>setTimeout(r,250));
-  const probe=await evaluate(`(()=>{const t=document.querySelector('#field-researchQuestion');t.scrollIntoView({block:'start'});const r=t.getBoundingClientRect();const visible=Math.min(r.bottom,innerHeight)-Math.max(r.top,0);return {height:r.height,visible,scrolled:Math.max(scrollY,document.scrollingElement.scrollTop,document.querySelector('.note-page').scrollTop),canScroll:document.scrollingElement.scrollHeight>innerHeight||document.querySelector('.note-page').scrollHeight>document.querySelector('.note-page').clientHeight,innerHeight};})()`);
+  const probe=await evaluate(`(()=>{const t=document.querySelector('#panel-field-researchQuestion .note-blocks');t.scrollIntoView({block:'start'});const r=t.getBoundingClientRect();const visible=Math.min(r.bottom,innerHeight)-Math.max(r.top,0);return {height:r.height,visible,scrolled:Math.max(scrollY,document.scrollingElement.scrollTop,document.querySelector('.note-page').scrollTop),canScroll:document.scrollingElement.scrollHeight>innerHeight||document.querySelector('.note-page').scrollHeight>document.querySelector('.note-page').clientHeight,innerHeight};})()`);
   check('editor >= 240px and reachable at '+width+'x'+height+' (h='+Math.round(probe.height)+', visible='+Math.round(probe.visible)+')',probe.height>=239.5&&probe.visible>=Math.min(239,probe.innerHeight-1)&&(probe.scrolled>0||!probe.canScroll));
-  await evaluate(`(()=>{const t=document.querySelector('#field-researchQuestion');t.focus();t.value='';return true;})()`);
+  await evaluate(`(()=>{const p=document.querySelector('#panel-field-researchQuestion');if(p.querySelector('.note-blocks').hidden===false)p.querySelector('.note-source-toggle').click();const t=document.querySelector('#field-researchQuestion');t.focus();t.value='';return true;})()`);
   await send('Input.insertText',{text:'typed at '+width+'x'+height});
   check('typing works at '+width+'x'+height,(await evaluate(`document.querySelector('#field-researchQuestion').value`))==='typed at '+width+'x'+height);
   if(width===640&&height===360)await shot('05-short-window');
