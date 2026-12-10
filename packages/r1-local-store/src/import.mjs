@@ -7,7 +7,11 @@ import {createHash,randomUUID} from 'node:crypto';
 import {isUtf8} from 'node:buffer';
 import {checkProjectName,normalizeProjectDescription,MAX_DESCRIPTION_CHARS} from '../../wp-03-guarded-r1-writes/src/contract.mjs';
 
-export const NOTE_FIELDS=['researchQuestion','argumentsAndContent','theoriesAndMethods','contributionsAndInnovations','limitations'];
+// UI-7 D4/D5: the note has five WP-04 fields plus keyQuotes (核心英文原文) and other (其他). MAPPING_VERSION 2 = UI-7 mapping.
+export const NOTE_FIELDS=['researchQuestion','argumentsAndContent','theoriesAndMethods','contributionsAndInnovations','limitations','keyQuotes','other'];
+export const MAPPING_VERSION=2;
+const PLAIN_FIELDS=NOTE_FIELDS.slice(0,5);
+const blankFields=()=>Object.fromEntries(NOTE_FIELDS.map((key)=>[key,'']));
 export const MAX_FILES=500;
 export const MAX_FILE_BYTES=1024*1024;
 const MAX_FIELD_BYTES=16384;const MAX_NOTE_BYTES=49152;
@@ -248,22 +252,26 @@ function parseProjectList(body,parsed){
 function addPart(note,key,label,text){
  note.fields[key]=note.fields[key]?note.fields[key]+'\n\n'+text:text;note.sources[key].push(label);
 }
+// UI-7 D5: content that maps to no field is kept in `other`, each part under its original heading demoted to ###;
+// text outside any heading goes under ### 未归类. Missing JCAS sections are only listed (nothing to store).
+const UNFILED='未归类';
+const keepOther=(note,heading,text)=>addPart(note,'other',heading,part(heading,text));
 function mapV1(body,note){
  const {preamble,sections}=splitSections(body);
- if(clean(preamble.join('\n')))note.unmapped.push({section:'',text:clean(preamble.join('\n'))});
+ if(clean(preamble.join('\n')))keepOther(note,UNFILED,clean(preamble.join('\n')));
  let last=-1;const seen=new Set();
  for(const section of sections){
   const index=V1_HEADINGS.indexOf(section.heading);
   const text=clean(section.lines.join('\n'));
   if(index<0||index<=last||seen.has(index)){
    note.warnings.push({code:index<0?'HEADING_UNKNOWN':'HEADING_ORDER',detail:section.heading});
-   if(text||index<0)note.unmapped.push({section:section.heading,text});
+   if(text)keepOther(note,section.heading,text);
    continue;
   }
   last=index;seen.add(index);
   if(index<5){if(text)addPart(note,NOTE_FIELDS[index],section.heading,text);continue;}
   const {blocks,other}=blockquotes(text);
-  if(other)note.unmapped.push({section:section.heading,text:other});
+  const before=note.quotes.length;
   for(const block of blocks){
    const rows=block.map((line)=>line.replace(/^> ?/,''));
    while(rows.length&&!rows.at(-1).trim())rows.pop();
@@ -274,6 +282,8 @@ function mapV1(body,note){
    if(!quote||quote==='在这里粘贴原文句子')continue;
    note.quotes.push({text:quote,...(location&&{location}),source:'v1',matched:false});
   }
+  // keyQuotes keeps the whole body verbatim (comments stripped); a body that only holds the template placeholder stays empty.
+  if(text&&(note.quotes.length>before||other))addPart(note,'keyQuotes',section.heading,text);
  }
 }
 function mapJcas(body,note){
@@ -283,8 +293,8 @@ function mapJcas(body,note){
  const positioning=blocks.find((block)=>block.join('\n').includes('一句话定位'));
  const otherBlocks=blocks.filter((block)=>block!==positioning).map((block)=>block.join('\n'));
  const leftover=[other,...otherBlocks].filter(Boolean).join('\n\n');
- if(leftover)note.unmapped.push({section:'',text:leftover});
- const parts=Object.fromEntries(NOTE_FIELDS.map((key)=>[key,[]]));
+ if(leftover)keepOther(note,UNFILED,leftover);
+ const parts=Object.fromEntries(PLAIN_FIELDS.map((key)=>[key,[]]));
  if(positioning)parts.researchQuestion.push({order:0,label:'一句话定位',text:positioning.join('\n')});
  const found=new Set();let last=0;
  for(const section of sections){
@@ -292,7 +302,7 @@ function mapJcas(body,note){
   const text=clean(section.lines.join('\n'));
   if(!(number>=1&&number<=11)||found.has(number)){
    note.warnings.push({code:number>=1&&number<=11?'HEADING_ORDER':'HEADING_UNKNOWN',detail:section.heading});
-   if(text||!(number>=1&&number<=11))note.unmapped.push({section:section.heading,text});continue;
+   if(text)keepOther(note,section.heading,text);continue;
   }
   if(number<last)note.warnings.push({code:'HEADING_ORDER',detail:section.heading});
   found.add(number);last=Math.max(last,number);
@@ -306,8 +316,8 @@ function mapJcas(body,note){
    continue;
   }
   if(number===9){
-   const {rows,other:rest}=tableRows(text);
-   if(rest)note.unmapped.push({section:section.heading,text:rest});
+   const {rows}=tableRows(text);
+   if(text)addPart(note,'keyQuotes',section.heading,part(section.heading,text));
    for(const cells of rows.slice(1)){
     const [quote='',explanation='',argument='',location='']=cells;
     if(!quote||/^[“"]\s*\.\.\.\s*[”"]$/.test(quote))continue;
@@ -318,7 +328,7 @@ function mapJcas(body,note){
   if(text)parts[JCAS_FIELDS[number]].push({order:number,label:section.heading,text:part(section.heading,text)});
  }
  for(let number=1;number<=11;number++)if(!found.has(number))note.unmapped.push({section:'§'+number,text:'',missing:true});
- for(const key of NOTE_FIELDS)for(const entry of parts[key].sort((a,b)=>a.order-b.order))addPart(note,key,entry.label,entry.text);
+ for(const key of PLAIN_FIELDS)for(const entry of parts[key].sort((a,b)=>a.order-b.order))addPart(note,key,entry.label,entry.text);
 }
 
 // ---------- D4–D7 planning ----------
@@ -364,7 +374,8 @@ export function planNote(store,note,{choice,choices,validatePaper,listed=new Map
   }
   plan.paperId=paper?.id??null;
   const importedBefore=paper&&store.get('imports',paper.id);
-  if(importedBefore?.sources.some((source)=>source.sha256===note.sha256)){plan.status='unchanged';return plan;}
+  // UI-7 D5: a file imported under an older mapping is re-planned (normal D6 rules), so the new fields can fill.
+  if(importedBefore?.sources.some((source)=>source.sha256===note.sha256&&(source.mappingVersion??1)>=MAPPING_VERSION)){plan.status='unchanged';return plan;}
   // Projects (D5)
   const projects=store.all('projects');
   for(const name of note.projects){
@@ -384,7 +395,7 @@ export function planNote(store,note,{choice,choices,validatePaper,listed=new Map
   // Fields and metadata (D6)
   const changes={paper:null,note:null,associations:[],record:{},quotes:[]};
   const priorNote=paper&&store.get('notes',paper.id);
-  const systemFields=priorNote?.fields??Object.fromEntries(NOTE_FIELDS.map((key)=>[key,'']));
+  const systemFields={...blankFields(),...(priorNote?.fields??{})};
   const fields={};
   for(const key of NOTE_FIELDS)fields[key]=decide(key,systemFields[key],note.fields[key],choices,plan.conflicts,{allowBoth:true});
   if(noteBytes(fields))throw new ImportError('NOTE_TOO_LARGE');
@@ -566,7 +577,9 @@ function writeNote(store,plan,{now,listed}){
   store.commit('projects',project,project.revision);
  }
  const prior=store.get('imports',paperId);
- const next={id:paperId,paperId,sources:[...(prior?.sources??[]),{fileName:plan.fileName,sha256:plan.sha256,profile:plan.profile,importedAt:now()}],
+ // UI-7 D5: re-importing the same file under a newer mapping replaces its source entry (quotes are already de-duplicated by text in planNote).
+ const entry={fileName:plan.fileName,sha256:plan.sha256,profile:plan.profile,importedAt:now(),mappingVersion:MAPPING_VERSION};
+ const next={id:paperId,paperId,sources:[...(prior?.sources??[]).filter((source)=>source.sha256!==plan.sha256),entry],
   record:{...(prior?.record??{}),...changes.record},quotes:[...(prior?.quotes??[]),...changes.quotes]};
  store.commit('imports',next,prior?.revision??null);
  return paperId;

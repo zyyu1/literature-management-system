@@ -12,6 +12,15 @@ const id=()=>randomUUID().replaceAll('-','');
 const fail=(code,status=422)=>{throw Object.assign(new Error(code),{status,code});};
 const states=['To Read','Reading','Read'];
 const LOCAL_KEY_RE=/^L[A-Z2-7]{7}$/;
+// UI-7 D4: the local note has two optional keys beyond the five WP-04 fields (absent = empty).
+const NOTE_OPTIONAL=['keyQuotes','other'];
+const NOTE_EXTRA_HEADINGS={keyQuotes:'Key Original Quotations',other:'Other'};
+// WP-04 builds the five-field Markdown byte-for-byte; the optional fields are appended as further sections only when they hold text.
+function localNoteMarkdown(paper,fields){
+ let out=buildResearchNoteMarkdown({title:paper.title,creators:paper.authors,year:paper.year,doi:paper.doi,fields});
+ for(const key of NOTE_OPTIONAL)if(typeof fields[key]==='string'&&fields[key])out+='\n## '+NOTE_EXTRA_HEADINGS[key]+'\n\n'+fields[key]+'\n';
+ return out;
+}
 const schemas={
  projectCreate:ROUTE_FIELDS.create,
  projectPatch:ROUTE_FIELDS.project,
@@ -171,15 +180,21 @@ export async function createLocalApi(store,{log=()=>{}}={}){
     if(parts[4]==='import-info'&&parts.length===5&&request.method==='GET')return send(200,{runId,...importInfo(store,paper.id)});
     if(parts[4]==='research-note'){
      const note=store.get('notes',paper.id);
-     if(parts[5]==='export'&&request.method==='GET'){if(!note)fail('NO_SAVED_NOTE',409);return send(200,buildResearchNoteMarkdown({title:paper.title,creators:paper.authors,year:paper.year,doi:paper.doi,fields:note.fields}),'text/markdown; charset=utf-8');}
+     if(parts[5]==='export'&&request.method==='GET'){if(!note)fail('NO_SAVED_NOTE',409);return send(200,localNoteMarkdown(paper,note.fields),'text/markdown; charset=utf-8');}
      if(request.method==='GET')return send(200,{runId,exists:!!note,...(note&&{fields:note.fields,revision:note.revision})});
      if(request.method==='PUT'){
       closedIntent(body,schemas.note);
       if(body.scope!=='GLOBAL_PAPER')fail('INVALID_SCOPE');
       if(note)revision(request,note);else if(request.headers['if-none-match']!=='*')fail('PRECONDITION_REQUIRED',428);
-      if(!body.fields||Object.keys(body.fields).length!==5||!NOTE_KEYS.every((key)=>typeof body.fields[key]==='string'))fail('INVALID_FIELDS');
-      if(NOTE_KEYS.some((key)=>Buffer.byteLength(body.fields[key])>16384)||Buffer.byteLength(NOTE_KEYS.map((key)=>body.fields[key]).join(''))>49152)fail('NOTE_TOO_LARGE');
-      const saved=store.commit('notes',{id:paper.id,fields:body.fields},note?.revision??null);
+      if(!body.fields||typeof body.fields!=='object'||Array.isArray(body.fields))fail('INVALID_FIELDS');
+      if(Object.keys(body.fields).some((key)=>!NOTE_KEYS.includes(key)&&!NOTE_OPTIONAL.includes(key)))fail('UNKNOWN_FIELD',400);
+      if(!NOTE_KEYS.every((key)=>typeof body.fields[key]==='string')||NOTE_OPTIONAL.some((key)=>body.fields[key]!==undefined&&typeof body.fields[key]!=='string'))fail('INVALID_FIELDS');
+      // UI-7 A223 item 3: an omitted optional key keeps its stored value; only an explicit "" clears it. Limits apply to the merged result.
+      const fields={...body.fields};
+      for(const key of NOTE_OPTIONAL)if(fields[key]===undefined&&typeof note?.fields?.[key]==='string')fields[key]=note.fields[key];
+      const noteKeys=[...NOTE_KEYS,...NOTE_OPTIONAL.filter((key)=>fields[key]!==undefined)];
+      if(noteKeys.some((key)=>Buffer.byteLength(fields[key])>16384)||Buffer.byteLength(noteKeys.map((key)=>fields[key]).join(''))>49152)fail('NOTE_TOO_LARGE');
+      const saved=store.commit('notes',{id:paper.id,fields},note?.revision??null);
       return ack(saved,note?200:201);
      }
     }

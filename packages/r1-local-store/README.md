@@ -97,3 +97,13 @@ answers `400 INVALID_CONFLICT_CHOICE` with no writes for `both` on a non-note fi
 unknown choice; the conflict card shows the reading status localized; error rows start
 deselected; a project list creates only the listed projects that a selected, valid note of
 the same run references (the others read `未使用，不创建` / `Unused, not created`).
+
+## UI-7 (detail page outline, two new note fields, import mapping v2)
+
+- Detail page: a left outline (tablist, one section at a time; `#field=<key>` / `#section=<quotes|import|info>`), local chrome in the top bar, links without underline.
+- Local notes may carry two optional keys, `keyQuotes` (核心英文原文) and `other` (其他); the API schema is closed (unknown note key → 400), check/backup/export include them, demo mode stays at five fields.
+- Import mapping v2: v1 `## 关键引文` body → `keyQuotes` verbatim; JCAS §9 whole section → `keyQuotes` (heading demoted to `###`); all unmapped content → `other` under its original heading demoted to `###` (text outside headings under `### 未归类`). `imports.sources[].mappingVersion` (1 = old/absent, 2 = now); an older mapping is re-planned under the D6 rules instead of `无变化`.
+- Add/edit dialog clean-up: trim and strip one pair of wrapping quotes for title, DOI, publication, url and each author.
+- Scripts: `test/ui7.test.mjs`, `scripts/mutation-check-ui7.mjs`, `scripts/browser-smoke-ui7.mjs` (headless Chrome via CDP), `scripts/verify-ui7-scope.mjs`.
+
+UI-7 fix round (A223): the detail editor keeps ≥ 240 px and the page scrolls in short windows; quote clean-up strips a pair only when it wraps the whole value with no same-kind quote inside; a note PUT that omits `keyQuotes`/`other` keeps their stored values (only `""` clears).

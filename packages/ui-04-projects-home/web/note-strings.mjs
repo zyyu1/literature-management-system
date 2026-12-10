@@ -2,6 +2,9 @@ export const noteStrings = {
   'zh-CN': {
     back:'返回项目文献', language:'界面语言', source:'来自 Zotero', edit:'编辑', preview:'预览', more:'更多',toolbar:'工具栏',
     fields:['研究问题','论点与内容','理论与方法','贡献与创新','局限'],
+    extraFields:{keyQuotes:'核心英文原文',other:'其他'},
+    sections:{quotes:'引文',import:'导入信息',info:'文献信息'},
+    outline:'笔记大纲',filled:'已填写',readingStatusLabel:'阅读状态',statusNames:{'To Read':'未读',Reading:'在读',Read:'已读'},titleLoading:'正在加载…',
     heading:'标题',bold:'粗体',italic:'斜体',list:'无序列表',numbered:'有序列表',quote:'引用',code:'行内代码',fence:'代码块',link:'链接',math:'行内数学',displayMath:'块数学',
     save:'立即保存',retry:'重试',export:'导出已保存版本',unsavedExport:'仅包含已保存的内容',noSaved:'暂无已保存的笔记',
     loading:'正在加载笔记…',unavailable:'无法加载笔记',ready:'笔记已加载',dirty:'有未保存的更改',saving:'正在保存…',
@@ -13,6 +16,9 @@ export const noteStrings = {
   en: {
     back:'Back to project literature',language:'Language',source:'From Zotero',edit:'Edit',preview:'Preview',more:'More',toolbar:'Toolbar',
     fields:['Research Question','Arguments & Content','Theories & Methods','Contributions & Innovations','Limitations'],
+    extraFields:{keyQuotes:'Key original quotations',other:'Other'},
+    sections:{quotes:'Quotes',import:'Import info',info:'Paper info'},
+    outline:'Note outline',filled:'Has content',readingStatusLabel:'Reading status',statusNames:{'To Read':'To read',Reading:'Reading',Read:'Read'},titleLoading:'Loading…',
     heading:'Heading',bold:'Bold',italic:'Italic',list:'Bulleted list',numbered:'Numbered list',quote:'Quote',code:'Inline code',fence:'Code block',link:'Link',math:'Inline math',displayMath:'Display math',
     save:'Save now',retry:'Retry',export:'Export saved version',unsavedExport:'Includes saved content only',noSaved:'No saved note',
     loading:'Loading note…',unavailable:'Could not load note',ready:'Note loaded',dirty:'Unsaved changes',saving:'Saving…',
