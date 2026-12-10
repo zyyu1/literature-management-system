@@ -147,3 +147,15 @@ WP-01…04, SYNC-* and UI-01 stay untouched. A pin there means STOP.
 The user also asked for Typora-style rendering with math. That is split into **UI-8** ([spec](../UI-8/DESIGN.md)), which follows UI-7. UI-7 keeps the UI-6 editor inside the new outline layout.
 
 The field interpretation is confirmed: the existing five fields, plus 核心英文原文 and 其他.
+
+## Amendment 1 (2026-12-10, A223, DEC-150=A) — fix round before UX-R
+Fix base: candidate `71cf474`. One additional commit on `exec/UI-7`. Allowed paths are D8.
+
+1. **QA67 P2-1, short windows.** The editor area must never collapse to 0. It keeps a **minimum height of 240 px**, and the page scrolls vertically when the viewport is shorter than the top bar plus the minimum. There is no `overflow:hidden` trap. Verify at 640×360, 640×450, 683×768, 960×540, 480×800 and 400×700: the editor is visible or reachable by scrolling, and typing works.
+2. **QA67 P2-3, quote stripping.** Strip one wrapping pair **only if that pair encloses the whole value and there is no other quote of the same kind inside**. So `"A" and "B"` is kept unchanged, `"Title"` → `Title`, and `“Kant's”` → `Kant's`. Trim whitespace as before.
+3. **INFO, clearing guard.** In the R1 note API, a save that omits `keyQuotes` and/or `other` **keeps their stored values**; omitted means unchanged. Only an explicit `""` clears a field. This applies to every caller; the five-key PUT is covered by a test.
+4. **QA67 P2-2 is unchanged** (user decision): the 16 KiB per-field limit stays, fail-closed.
+
+**Tests:** one test per item (including the QA repros), plus one mutant each for items 1–3. Run the full G2; count paths against Base `aba7439`.
+
+Then: a Design re-check, then a QA **targeted** G3 (items 1–3, the full suite and the browser outline flow), then UX-R on real data.
