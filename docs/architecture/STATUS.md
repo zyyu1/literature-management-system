@@ -1,5 +1,7 @@
 # D007 — Architecture and Deployment Governance (D007-A33 / D007-A38 G4 partial)
 
+**D007-A228 UI-8 G2 ACCEPTED — 2026-12-10:** [A228](D007_A228_UI8_G2_ACCEPT_G3.md): `96f2cea` 15 paths + 24 vendor (hashes = upstream 0.16.47); R1 57/57, mutants 23/23, browser 63/63; full G3 (bus 163).
+
 **D007-A227 UI-7 G5 CLOSED — 2026-12-10:** [A227](D007_A227_UI7_G5_CLOSED_UI8_DISPATCH.md): QA69 M25 regression 632/632; UI-7 closed; UI-8 dispatched (bus 162).
 
 **D007-A226 UI-7 MERGED — 2026-12-10:** [A226](D007_A226_UI7_MERGED.md): UX-R on real data passed (outline, re-import filled 核心英文原文); merged M25 `b85bad3` (DEC-151=A); post-merge regression to QA (bus 161); UI-8 next.
