@@ -106,7 +106,7 @@ test('UI8-03 D3 block model: join(split(s)) === s byte for byte (2400 generated 
  let seed=0x9e3779b9;const rnd=()=>{seed^=seed<<13;seed>>>=0;seed^=seed>>>17;seed^=seed<<5;seed>>>=0;return seed/4294967296;};
  const pick=(list)=>list[Math.floor(rnd()*list.length)];
  const pieces=['para','two words','line a\nline b','# H','### Head','- a\n  - b','1. x\n2. y','> q\n> > r','```\nc\n\nd\n```','```\nunclosed','$$\nx\n\ny\n$$','$$ z $$','$$ open',
-  '| a | b |\n|---|---|\n| 1 | 2 |','| a |\n|---|','|bad|','---','<!-- c -->','$x$ and $y$','  indented','\ttab','trail   ','中文 段落','$5 or $6','- [ ] t','**b**'];
+  '| a | b |\n|---|---|\n| 1 | 2 |','| a |\n|---|','|bad|','---','<!-- c -->','$x$ and $y$','  indented','\ttab','trail   ','中文 段落','$5 or $6','- [ ] t','**b**','<!-- a\n\nb -->','x <!-- one\n\n\ntwo --> y','<!-- open\n\nnever closed'];
  const seps=['\n','\n\n','\n\n\n','\r\n','\r\n\r\n',' \n','\n \n','\t\n\n','','  ','\n\n\n\n'];
  let checked=0;
  for(let n=0;n<2400;n++){
@@ -221,4 +221,62 @@ test('UI8-09 D4/D5 editor wiring pins: toolbar literal, no per-field preview tog
  const css=web('styles.css');
  assert.match(css,/@media \(width < 1000px\)[\s\S]*\.note-outline \{ position: relative; flex-direction: row; overflow-x: auto;/,'Addendum: strip is a containing block that scrolls its own overflow');
  assert.match(css,/\.note-block-source \{/);assert.match(css,/\.math-error \{ color: #b42318/);
+});
+
+test('UI8-10 P2-1 a multi-paragraph HTML comment is one block, hidden in the rendering, kept in the source',()=>{
+ const comment='<!-- first\n\nsecond\n\n\nthird -->';
+ for(const source of ['a\n\n'+comment+'\n\nz',comment,'a\n'+comment,'text '+comment+' tail\n\nnext','- a\n- b <!-- c\n\nd -->\n- e']){
+  const model=splitBlocks(source);assert.equal(joinBlocks(model),source,'round trip '+JSON.stringify(source));
+ }
+ let model=splitBlocks('a\n\n'+comment+'\n\nz');
+ assert.deepEqual(model.blocks.map((b)=>b.text),['a',comment,'z'],'the comment is one block');
+ assert.equal(renderNote(model.blocks[1].text),'','rendering the whole block shows nothing');
+ assert.equal(renderNote(comment),'');assert.doesNotMatch(html('a\n\n'+comment+'\n\nz'),/first|second|third/);
+ // every block rendered on its own equals the whole rendering of the field: no text of the comment leaks
+ const separately=model.blocks.map((b)=>renderNote(b.text)).filter(Boolean).join('\n');
+ assert.equal(separately,renderNote('a\n\n'+comment+'\n\nz'));
+ assert.ok(('a\n\n'+comment).includes('second'),'source keeps the comment');
+ // an unclosed comment is not an open block: it ends at the blank line like a paragraph and is shown as text
+ assert.deepEqual(splitBlocks('<!-- open\n\nnever').blocks.map((b)=>b.text),['<!-- open','never']);
+ // closed on the same line stays an ordinary paragraph
+ assert.deepEqual(splitBlocks('<!-- a -->\n\nb').blocks.map((b)=>b.text),['<!-- a -->','b']);
+});
+
+test('UI8-11 P2-2 leaving a block seals the undo snapshot: edits in two blocks inside 500 ms are separate steps',()=>{
+ let clock=0;const history=createHistory({now:()=>clock});
+ history.reset('A\n\nB',{offset:0});
+ clock=100;history.record('AX\n\nB',{offset:1});
+ history.seal();
+ clock=200;history.record('AX\n\nBY',{offset:7});
+ assert.equal(history.size(),3,'the edit after leaving the block is its own snapshot');
+ assert.equal(history.undo().value,'AX\n\nB');assert.equal(history.undo().value,'A\n\nB');
+ // without leaving, the same two edits stay coalesced
+ clock=1000;const joined=createHistory({now:()=>clock});joined.reset('A\n\nB',{offset:0});
+ clock=1100;joined.record('AX\n\nB',{offset:1});clock=1200;joined.record('AX\n\nBY',{offset:7});assert.equal(joined.size(),2);
+ // wiring: every way out of a block goes through the seal
+ const editor=web('note-block-editor.mjs');
+ assert.ok((editor.match(/history\.seal\(\)/g)??[]).length>=2,'activate (switching) and deactivate (blur, Esc, click away) seal the history');
+});
+
+test('UI8-12 P2-3 inline scanning is linear: 16 KiB pathological blocks render fast, normal output unchanged',()=>{
+ const N=16384;const cut=(text)=>text.slice(0,N);
+ const hostile={emphasis:cut('*a '.repeat(N)),underscore:cut('_a '.repeat(N)),strike:cut('~~a '.repeat(N)),brackets:'['.repeat(N),bracketPairs:cut('[a]'.repeat(N)),
+  linkHeads:cut('[a](b'.repeat(N)),comments:cut('<!--'.repeat(N)),ticks:cut('`a '.repeat(N)),dollars:cut('$a '.repeat(N)),heading:'# a'+' '.repeat(N)+'b',
+  mixed:cut('*a _b [c `d ~~e $f '.repeat(N)),nested:'*a '.repeat(2000)+'a* '.repeat(2000)};
+ for(const [name,text] of Object.entries(hostile)){
+  let best=Infinity;let output='';
+  for(let k=0;k<3;k++){const start=performance.now();output=renderNote(text);best=Math.min(best,performance.now()-start);}
+  assert.ok(best<=150,name+' took '+best.toFixed(0)+' ms (limit 150)');
+  assert.equal(renderNote(text),output,name+' deterministic');
+  assert.doesNotMatch(output,/<script|<img|<iframe|onerror/i);
+ }
+ // same output as before for ordinary text: nested emphasis, links, escapes, strike, code, math fallbacks, comments, headings
+ // expected strings are the output of the previous (quadratic) renderer, which a 60000-string differential run also matched
+ assert.equal(renderNote('*a **b** c* and _d_ ~~e~~ `f` [g *h*](https://e.test "t") \\* $x$ <!-- c --> z'),
+  '<p><em>a *</em>b** c* and <em>d</em> <del>e</del> <code>f</code> <a href="https://e.test/" rel="noopener noreferrer">g <em>h</em></a> * <code class="math-source">$x$</code>  z</p>');
+ assert.equal(renderNote('**a *b* c**'),'<p><strong>a <em>b</em> c</strong></p>');
+ assert.equal(renderNote('[a [b] c](https://e.test)'),'<p><a href="https://e.test/" rel="noopener noreferrer">a [b] c</a></p>');
+ assert.equal(renderNote('[bad](javascript:alert(1)) [x]'),'<p>[bad](javascript:alert(1)) [x]</p>');
+ assert.equal(renderNote('### Title ###'),'<h3>Title</h3>');assert.equal(renderNote('#### A # b  '),'<h4>A # b</h4>');
+ assert.equal(renderNote('*a b'),'<p>*a b</p>');assert.equal(renderNote('x*a b* *c d*'),'<p>x<em>a b</em> <em>c d</em></p>');
 });

@@ -24,7 +24,9 @@ const unit=[
  ['math-in-table-cells-not-rendered',preview,[["'>' + inline(text, options) + '</' + tag + '>'","'>' + escapeHtml(text) + '</' + tag + '>'"]],'UI8-01'],
  ['vendor-hash-not-checked (tampered vendored CSS)',vendorCss,[[APPEND,'\n/* tampered */']],'UI8-07'],
  ['javascript-link-allowed',preview,[["['http:', 'https:', 'mailto:']","['http:', 'https:', 'mailto:', 'javascript:']"]],'UI8-02'],
- ['html-comment-shown',preview,[["/<!--[\\s\\S]*?-->/g","/<!--x-->/g"]],'UI8-02'],
+ ['html-comment-shown',preview,[["const open = text.indexOf('<!--', at);","const open = text.indexOf('<!--x', at);"]],'UI8-02'],
+ ['multi-paragraph-comment-splits',blocks,[["if (open < 0 || run.indexOf('-->', open + 4) >= 0 || closeLine <= last) break;","if (true) break;"]],'UI8-10'],
+ ['emphasis-scan-quadratic-again',preview,[["!failed(mark, i + run + 1)) {","true) {"]],'UI8-12'],
  ['merge-inserts-newline',blocks,[["{ text: previous.text + current.text, after: current.after }","{ text: previous.text + '\\n' + current.text, after: current.after }"]],'UI8-05'],
  ['history-never-coalesces',blocks,[["if (!force && stamp && at - stamp < interval && index > 0)","if (false)"]],'UI8-05'],
  ['katex-error-fatal',math,[["return html.startsWith('<span class=\"katex-error\"') ? failed() : html;","return html;"]],'UI8-06'],
@@ -37,6 +39,7 @@ const unit=[
 const browser=[
  ['undo-per-block-only (Ctrl+Z left to the textarea)',editor,[["(key === 'z' && !event.shiftKey)","(false)"]],'Ctrl+Z again undoes the edit in the other block'],
  ['esc-does-not-re-render',editor,[["deactivate({focusRendered: true}); return; }","return; }"]],'esc renders'],
+ ['leaving-a-block-does-not-seal-undo',editor,[["    if (activeIndex >= 0) history.seal();\n","    if (activeIndex >= 0) { /* no seal */ }\n"],["    const index = activeIndex;\n    history.seal();\n","    const index = activeIndex;\n"]],'one Ctrl+Z reverts only the second block edit'],
  ['all-blocks-re-render-on-leave',editor,[["    if (same) {\n      model = next;","    if (false) {\n      model = next;"]],'only the edited block was re-created'],
  ['backspace-does-not-merge',editor,[["const merged = mergeWithPrevious(model, activeIndex);","const merged = null;"]],'Backspace at the very start merges'],
  ['katex-inline-styles-dropped (CSP)',math,[["if (at > 0) element.style.setProperty(","if (false) element.style.setProperty("]],'inline math is KaTeX with working layout'],

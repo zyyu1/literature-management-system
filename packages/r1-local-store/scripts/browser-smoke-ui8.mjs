@@ -239,6 +239,21 @@ try{
  await undoKey();
  check('one more undo removes the newline: back to the exact earlier text',(await fieldValue('researchQuestion'))===afterTwo);
  await esc();
+ // QA70 P2-2: leaving a block seals the snapshot, so two blocks edited inside 500 ms are two undo steps
+ await openBlock('researchQuestion',0);
+ await setCaret('researchQuestion',(await open('researchQuestion')).value.length);
+ await insert(' PP');
+ await arrow('ArrowDown');
+ state=await open('researchQuestion');
+ await insert('QQ');
+ const afterQuick=await fieldValue('researchQuestion');
+ check('two edits in two blocks within 500 ms (type, ArrowDown, type)',state&&state.index===1&&afterQuick.includes(' PP')&&afterQuick.includes('QQ'));
+ await undoKey();
+ const afterOne=await fieldValue('researchQuestion');
+ check('one Ctrl+Z reverts only the second block edit (leaving a block seals the undo snapshot)',afterOne.includes(' PP')&&!afterOne.includes('QQ'));
+ await undoKey();
+ check('the second Ctrl+Z reverts the first block edit',(await fieldValue('researchQuestion'))===afterTwo);
+ await esc();
  // ---- autosave -> reload persistence
  await clickAt('#note-save').catch(()=>{});
  await waitFor(`document.querySelector('#note-status').textContent.includes('已保存')`,'saved',15000);

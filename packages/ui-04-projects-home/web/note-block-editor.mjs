@@ -74,6 +74,7 @@ export function createBlockField({text, host, math, label = '', placeholder = ''
   function activate(index, caret = 'end') {
     if (mode !== 'blocks' || index < 0 || index >= model.blocks.length) return;
     if (index === activeIndex && elements[index]?.tagName === 'TEXTAREA') { elements[index].focus(); return; }
+    if (activeIndex >= 0) history.seal();
     if (activeIndex >= 0 && activeIndex < elements.length && elements[activeIndex].tagName === 'TEXTAREA' && !lone()) {
       const done = renderedElement(activeIndex);
       elements[activeIndex].replaceWith(done);
@@ -93,6 +94,7 @@ export function createBlockField({text, host, math, label = '', placeholder = ''
   function deactivate({focusRendered = false} = {}) {
     if (activeIndex < 0 || mode !== 'blocks' || lone()) return;
     const index = activeIndex;
+    history.seal();
     const next = normalize(model);
     const same = next.blocks.length === model.blocks.length && next.blocks.every((block, at) => block.text === model.blocks[at].text);
     activeIndex = -1;

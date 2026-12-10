@@ -17,6 +17,8 @@ export function splitBlocks(text) {
   const starts = []; let offset = 0;
   for (const line of lines) { starts.push(offset); offset += line.length + 1; }
   const ranges = [];
+  let closeLine = -1;
+  for (let at = lines.length - 1; at >= 0 && closeLine < 0; at--) if (lines[at].includes('-->')) closeLine = at;
   let i = 0;
   while (i < lines.length) {
     if (blank(lines[i])) { i++; continue; }
@@ -29,8 +31,19 @@ export function splitBlocks(text) {
     else if (mathStart(lines[i]) && mathEnd(lines, i) >= 0) last = mathEnd(lines, i);
     else if (isTableStart(lines, i)) { last = i + 1; while (last + 1 < lines.length && !blank(lines[last + 1]) && lines[last + 1].includes('|')) last++; }
     else {
-      while (last + 1 < lines.length && !blank(lines[last + 1]) && !isFenceStart(lines[last + 1]) &&
-        !(mathStart(lines[last + 1]) && mathEnd(lines, last + 1) >= 0) && !isTableStart(lines, last + 1)) last++;
+      for (;;) {
+        while (last + 1 < lines.length && !blank(lines[last + 1]) && !isFenceStart(lines[last + 1]) &&
+          !(mathStart(lines[last + 1]) && mathEnd(lines, last + 1) >= 0) && !isTableStart(lines, last + 1)) last++;
+        // QA70 P2-1: an HTML comment that is still open at the end of the run continues (blank lines included) up to the line that
+        // closes it, and the run goes on from there
+        const run = lines.slice(first, last + 1).join('\n');
+        const open = run.lastIndexOf('<!--');
+        if (open < 0 || run.indexOf('-->', open + 4) >= 0 || closeLine <= last) break;
+        let next = last + 1;
+        while (next < lines.length && !lines[next].includes('-->')) next++;
+        if (next >= lines.length) break;
+        last = next;
+      }
     }
     ranges.push([first, last]); i = last + 1;
   }
@@ -108,6 +121,8 @@ export function createHistory({ interval = 500, now = () => Date.now(), limit = 
       return true;
     },
     // undo returns the restored snapshot plus the meta of the state it left (where the undone change happened).
+    // leaving a block ends the typing run: the next edit starts a new snapshot instead of joining the last one (D4)
+    seal() { stamp = 0; },
     undo() { if (index <= 0) return null; const leaving = stack[index].meta; index--; stamp = 0; return { ...stack[index], leaving }; },
     redo() { if (index >= stack.length - 1) return null; index++; stamp = 0; return { ...stack[index], leaving: stack[index].meta }; },
     canUndo: () => index > 0,

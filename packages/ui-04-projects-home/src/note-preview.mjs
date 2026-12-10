@@ -35,10 +35,28 @@ function mathHtml(tex, display, options) {
   if (typeof options.math === 'function') return options.math(tex, display);
   return display ? '<pre class="math-source">' + escapeHtml('$$\n' + tex + '\n$$') + '</pre>' : '<code class="math-source">' + escapeHtml('$' + tex + '$') + '</code>';
 }
-function inline(text, options, noLink = false) {
+// Linear-time scanning (QA70 P2-3): a failed search for a closer is remembered per delimiter (a later opener of the same kind
+// would fail too), bracket pairs come from one stack pass, link tails are length-bounded, and nesting depth is capped.
+const MAX_INLINE_DEPTH = 24;
+const LINK_TAIL = /\(([^)\s]{0,2048})(?:\s+"[^"]{0,512}")?\)/y;
+function matchBrackets(text) {
+  const pairs = new Int32Array(text.length).fill(-1);
+  const stack = [];
+  for (let j = 0; j < text.length; j++) {
+    if (text[j] === '\\') { j++; continue; }
+    if (text[j] === '[') stack.push(j);
+    else if (text[j] === ']' && stack.length) pairs[stack.pop()] = j;
+  }
+  return pairs;
+}
+function inline(text, options, noLink = false, depth = 0) {
   let out = '';
   let i = 0;
   const n = text.length;
+  const failedFrom = new Map();
+  const failed = (key, from) => failedFrom.has(key) && from >= failedFrom.get(key);
+  const remember = (key, from) => { if (!failedFrom.has(key) || from < failedFrom.get(key)) failedFrom.set(key, from); };
+  let brackets = null;
   while (i < n) {
     const char = text[i];
     if (char === '\\' && i + 1 < n && ESCAPABLE.test(text[i + 1])) { out += escapeHtml(text[i + 1]); i += 2; continue; }
@@ -47,11 +65,14 @@ function inline(text, options, noLink = false) {
       let run = 1; while (text[i + run] === tick) run++;
       const fence = tick.repeat(run);
       let close = -1;
-      for (let j = i + run; j < n; j++) {
-        if (text[j] !== tick) continue;
-        let length = 1; while (text[j + length] === tick) length++;
-        if (length === run) { close = j; break; }
-        j += length - 1;
+      if (!failed('`' + run, i + run)) {
+        for (let j = i + run; j < n; j++) {
+          if (text[j] !== tick) continue;
+          let length = 1; while (text[j + length] === tick) length++;
+          if (length === run) { close = j; break; }
+          j += length - 1;
+        }
+        if (close < 0) remember('`' + run, i + run);
       }
       if (close > 0) {
         let code = text.slice(i + run, close).replace(/\n/g, ' ');
@@ -62,7 +83,8 @@ function inline(text, options, noLink = false) {
     }
     if (char === '$') {
       if (text[i + 1] === '$') {
-        const close = text.indexOf('$$', i + 2);
+        const close = failed('$$', i + 2) ? -1 : text.indexOf('$$', i + 2);
+        if (close < 0) remember('$$', i + 2);
         if (close > i + 2) { out += '<span class="math-display-inline">' + mathHtml(text.slice(i + 2, close).trim(), true, options) + '</span>'; i = close + 2; continue; }
       } else {
         const close = findInlineMath(text, i);
@@ -70,17 +92,14 @@ function inline(text, options, noLink = false) {
       }
     }
     if (char === '[' && !noLink) {
-      let depth = 0; let close = -1;
-      for (let j = i; j < n; j++) {
-        if (text[j] === '\\') { j++; continue; }
-        if (text[j] === '[') depth++;
-        else if (text[j] === ']' && --depth === 0) { close = j; break; }
-      }
-      const rest = close > 0 ? text.slice(close + 1).match(/^\(([^)\s]*)(?:\s+"[^"]*")?\)/) : null;
+      brackets ??= matchBrackets(text);
+      const close = brackets[i];
+      LINK_TAIL.lastIndex = close + 1;
+      const rest = close > 0 ? LINK_TAIL.exec(text) : null;
       if (rest) {
         const whole = text.slice(i, close + 1 + rest[0].length);
         const url = safeNoteUrl(rest[1]);
-        out += url ? '<a href="' + escapeHtml(url) + '" rel="noopener noreferrer">' + inline(text.slice(i + 1, close), options, true) + '</a>' : escapeHtml(whole);
+        out += url ? '<a href="' + escapeHtml(url) + '" rel="noopener noreferrer">' + inline(text.slice(i + 1, close), options, true, depth + 1) + '</a>' : escapeHtml(whole);
         i += whole.length; continue;
       }
     }
@@ -88,7 +107,7 @@ function inline(text, options, noLink = false) {
       const run = text.startsWith(char + char, i) ? 2 : 1;
       const mark = char.repeat(run);
       const intraword = char === '_' && isWord(text[i - 1]);
-      if (!intraword && !(char === '~' && run === 1) && !isSpace(text[i + run])) {
+      if (!intraword && !(char === '~' && run === 1) && !isSpace(text[i + run]) && depth < MAX_INLINE_DEPTH && !failed(mark, i + run + 1)) {
         let close = -1;
         for (let j = i + run + 1; j < n; j++) {
           if (text[j] === '\\') { j++; continue; }
@@ -97,8 +116,9 @@ function inline(text, options, noLink = false) {
         }
         if (close > i + run) {
           const tag = char === '~' ? 'del' : run === 2 ? 'strong' : 'em';
-          out += '<' + tag + '>' + inline(text.slice(i + run, close), options, noLink) + '</' + tag + '>'; i = close + run; continue;
+          out += '<' + tag + '>' + inline(text.slice(i + run, close), options, noLink, depth + 1) + '</' + tag + '>'; i = close + run; continue;
         }
+        remember(mark, i + run + 1);
       }
     }
     out += escapeHtml(char); i++;
@@ -108,7 +128,22 @@ function inline(text, options, noLink = false) {
 
 // ---- block level ----
 export const FENCE = /^ {0,3}(`{3,}|~{3,})(.*)$/;
-const HEADING = /^ {0,3}(#{1,6})[ \t]+(.*?)(?:[ \t]+#+)?[ \t]*$/;
+const HEADING = /^ {0,3}#{1,6}[ \t]/;
+const HEADING_PARTS = /^ {0,3}(#{1,6})[ \t]+(.*)$/;
+// Heading text without a regex that backtracks: strip trailing blanks, then an optional closing run of # that follows a blank.
+function headingText(rest) {
+  let end = rest.length;
+  while (end > 0 && (rest[end - 1] === ' ' || rest[end - 1] === '\t')) end--;
+  let text = rest.slice(0, end);
+  let marks = end;
+  while (marks > 0 && rest[marks - 1] === '#') marks--;
+  if (marks < end && marks > 0 && (rest[marks - 1] === ' ' || rest[marks - 1] === '\t')) {
+    end = marks;
+    while (end > 0 && (rest[end - 1] === ' ' || rest[end - 1] === '\t')) end--;
+    text = rest.slice(0, end);
+  }
+  return text;
+}
 const RULE = /^ {0,3}([-*_])(?:[ \t]*\1){2,}[ \t]*$/;
 const ITEM = /^( *)([-*+]|\d{1,9}[.)])[ \t]+(.*)$/;
 const QUOTE = /^ {0,3}>/;
@@ -200,8 +235,8 @@ function renderBlocks(lines, options, depth) {
       for (let j = i + 1; j < lines.length; j++) { const at = lines[j].indexOf('$$'); if (at >= 0) { body.push(lines[j].slice(0, at)); close = j; break; } body.push(lines[j]); }
       if (close >= 0) { out.push('<div class="math-display">' + mathHtml(body.join('\n').trim(), true, options) + '</div>'); i = close + 1; continue; }
     }
-    const heading = line.match(HEADING);
-    if (heading) { const level = Math.max(3, heading[1].length); out.push('<h' + level + '>' + inline(heading[2], options) + '</h' + level + '>'); i++; continue; }
+    const heading = HEADING.test(line) ? line.match(HEADING_PARTS) : null;
+    if (heading) { const level = Math.max(3, heading[1].length); out.push('<h' + level + '>' + inline(headingText(heading[2]), options) + '</h' + level + '>'); i++; continue; }
     if (RULE.test(line) && !ITEM.test(line.replace(/^ +/, ''))) { out.push('<hr>'); i++; continue; }
     if (RULE.test(line)) { out.push('<hr>'); i++; continue; }
     if (isTableStart(lines, i)) {
@@ -238,10 +273,22 @@ function renderBlocks(lines, options, depth) {
   return out;
 }
 
+// Removes <!-- ... --> in one pass: once no closer is left, the rest is kept as it is (the lazy regex was quadratic on many openers).
+export function stripComments(text) {
+  let out = ''; let at = 0;
+  for (;;) {
+    const open = text.indexOf('<!--', at);
+    if (open < 0) break;
+    const close = text.indexOf('-->', open + 4);
+    if (close < 0) break;
+    out += text.slice(at, open); at = close + 3;
+  }
+  return out + text.slice(at);
+}
 // HTML comments are hidden in the rendering and stay in the source; fenced code is left alone.
 function withoutComments(lines) {
   const kept = []; let fence = null; let text = [];
-  const flush = () => { if (text.length) { kept.push(...text.join('\n').replace(/<!--[\s\S]*?-->/g, '').split('\n')); text = []; } };
+  const flush = () => { if (text.length) { kept.push(...stripComments(text.join('\n')).split('\n')); text = []; } };
   for (const line of lines) {
     const match = line.match(FENCE);
     if (fence) { kept.push(line); if (match && match[1][0] === fence[0] && match[1].length >= fence.length && !match[2].trim()) fence = null; continue; }

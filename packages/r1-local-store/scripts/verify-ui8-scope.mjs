@@ -33,6 +33,14 @@ for(const p of modified){
 const gatewayDiff=git('diff','-U0',base,'HEAD','--',gateway).split('\n');
 const removed=gatewayDiff.filter((line)=>/^-[^-]/.test(line)).map((line)=>line.slice(1).trim());
 assert.deepEqual(removed,["const send = (status, value, type = 'application/json; charset=utf-8') => {","response.writeHead(status, { ...headers, 'Content-Type': type, 'Content-Length': bytes.length }).end(bytes);"],'gateway: only the send() header parameter changed');
+// fix round (A229): the candidate commit is the parent of the fix commit; vendor files must not change against it
+const candidate='96f2cea66b1712bf6eedcae206851630a530c27e';
+if(spawnSync('git',['merge-base','--is-ancestor',candidate,'HEAD'],{cwd}).status===0&&git('rev-parse','HEAD')!==candidate){
+ assert.equal(git('diff','--name-only',candidate,'HEAD','--',vendor),'','vendor files unchanged against the candidate');
+ const fixPaths=git('diff','--name-only',candidate,'HEAD').split('\n').filter(Boolean);
+ assert.ok(fixPaths.every((p)=>allowed(p)&&!isVendor(p)),'fix round touches allowed non-vendor paths only');
+ console.log('FIX_ROUND_PATHS '+fixPaths.length+' vs '+candidate.slice(0,7)+', vendor unchanged');
+}
 const sources=changed.filter((p)=>!isVendor(p));const vendored=changed.filter(isVendor);
 assert.equal(vendored.length,24,'vendor: katex.min.js, katex.min.css, LICENSE, 20 woff2 files + VENDOR.md');
 console.log('UI8_SCOPE=PASS paths_excluding_vendor='+sources.length+' vendor_files='+vendored.length+' total_changed='+changed.length+' added='+status.filter(([k])=>k==='A').length+' modified='+modified.length+' outsideD7=0 noteModelUntouched=1 basePinsFound=0');
