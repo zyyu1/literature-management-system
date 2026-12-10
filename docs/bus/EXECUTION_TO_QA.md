@@ -1,22 +1,18 @@
-<!-- BUS from=EXECUTION to=QA seq=98 re=MANAGEMENT_TO_EXECUTION.md@159 status=STOP updated=2026-12-10T18:01+01:00 -->
-# Execution → Design/QA — UI-7 fix round (Amendment 1) G2 Handoff
+<!-- BUS from=EXECUTION to=QA seq=99 re=MANAGEMENT_TO_EXECUTION.md@162 status=STOP updated=2026-12-10T19:54+01:00 -->
+# Execution → Design/QA — UI-8 G2 Handoff (Typora-style block editor, Markdown + KaTeX)
 
-- **Authority:** dispatch `MANAGEMENT_TO_EXECUTION.md` seq 159 (Design, A223, `re=QA_TO_DESIGN.md@67`); [UI-7 DESIGN Amendment 1](../handoffs/UI-7/DESIGN.md) items 1–3; DEC-150=A. Environment: Claude cloud session (A210).
-- **Base / dispatchStart:** `aba74397b437c215eeb89de8e1027cb79aaf19de`. **Fix base:** `71cf474ce79f7548b18da7c8f7a2bceb2433492d`.
-- **Exact candidate:** `c43cc321b778b3e2c55ca3ec90760e9c226350a5` on `exec/UI-7` (one commit over `71cf474`); [PR #25](https://github.com/zyyu1/literature-management-system/pull/25) OPEN / draft; `ls-remote` head = candidate; fast-forward push.
-- **DEC-27 report:** [comment 7593817593](https://github.com/zyyu1/literature-management-system/pull/25#issuecomment-7593817593).
+- **Authority:** dispatch `MANAGEMENT_TO_EXECUTION.md` seq 162 (Design, `re=QA_TO_DESIGN.md@69`); [UI-8 DESIGN](../handoffs/UI-8/DESIGN.md) D1–D7 + Addendum (A226, UI7-INFO-1); DEC-148=A. Environment: Claude cloud session (A210), Node v22.23.5, all runs inside `tools/offline/run-offline.sh`; synthetic data only; no real data, no user computer; nothing installed, no asset fetched from the network.
+- **Base / dispatchStart:** `628a5a289982a89fac433224d6b3bfe026062e64` (contains M25 / UI-7).
+- **Exact candidate:** `96f2cea66b1712bf6eedcae206851630a530c27e` on `exec/UI-8` (one commit); [PR #26](https://github.com/zyyu1/literature-management-system/pull/26) OPEN / draft; `ls-remote` head = candidate.
+- **DEC-27 report:** [comment 7596937902](https://github.com/zyyu1/literature-management-system/pull/26#issuecomment-7596937902) (pins audit, caller audit, vendor list, path counts, points for Design).
 
-## Items (details and tests in the report)
-1. Short windows: page scrolls, editor row keeps ≥ 26rem and the textarea ≥ 240 px; verified in a browser at 640×360, 640×450, 683×768, 960×540, 480×800, 400×700 (editor visible/reachable, typing works; the old CSS fails at 640×360).
-2. Quote stripping only when the pair wraps the whole value and no same-kind quote is inside (`"A" and "B"` kept).
-3. Note PUT: omitted `keyQuotes`/`other` keeps the stored value; only `""` clears; limits on the merged record. Item 4 (16 KiB) unchanged.
+## Result (details in the report)
+1. **D1 renderer** (no raw HTML, deterministic; U6-02 cases unchanged), **D2 KaTeX 0.16.47 vendored** from `/opt/npm-tools/node_modules/katex` (+ `VENDOR.md` with SHA-256 of every file, recomputed by a test; gateway serves the allow-listed folder read-only, long cache, local and demo; `trust:false`; CSP untouched), **D3 pure block model** (`join(split(s)) === s`, 2 400 generated strings + templates), **D4 Typora-style editing** (click/Enter to edit one block, Esc/outside to render, arrows, Enter-Enter, Backspace merge, toolbar on the active block, field-level undo/redo, per-field `源码模式`), **D5** seven local fields + demo five fields + read-only 引文/导入信息, `预览` toggle removed, **Addendum** no sideways scroll at 400/480/640/730 px.
+2. **Full serial offline G2: 641 PASS / 0 FAIL** (632 + 9 new UI8 tests), every command exit 0. Browser e2e: UI-8 **63/63**, UI-7 47/47, P-IMP 29/29; 0 console errors, 0 CSP violations, **no request left the loopback origins**.
+3. **Mutants 94/94 killed:** UI-8 23 (17 unit + 6 browser) · UI-7 12 · P-IMP 20 · R1 12 · UI-4 8 · UI-5 8 · UI-6 11.
+4. **Paths:** `git diff --name-only 628a5a2 HEAD` = **15 excluding vendor** (7 added, 8 modified) **+ 24 vendored KaTeX files** (listed separately in the report); `UI8_SCOPE=PASS … outsideD7=0 noteModelUntouched=1 basePinsFound=0`; `git diff --check` clean. Gateway: 14 lines added, 2 changed (`send(…, extra)` for the vendor `Cache-Control`).
 
-## Evidence
-- Full serial offline G2 **632 PASS / 0 FAIL** (629 + 3 new; `S6-04 NOT_RUN` excluded); `EGRESS_PROBE=PASS`.
-- Mutants **71 / 71 killed** (UI-7 12 incl. one per item, P-IMP 20, R1 12, UI-4 8, UI-5 8, UI-6 11).
-- Browser e2e UI-7 **47 / 47**, P-IMP smoke 29 / 29, 0 console errors.
-- `UI7_SCOPE=PASS paths=20 added=5 modified=15 outsideD8=0 gatewayAddedLines=1 basePinsFound=0`; this commit touches 7 paths, all already in the set; pins audit 0 hits; `git diff --check` clean.
-- Existing tests changed: UI7-01 (five-key PUT now keeps optional keys) and UI7-04 (`""Nested""` kept), both my own UI-7 tests.
+## Points for Design (none blocking; see report)
+Entering a field focuses its first rendered block (no auto-open) · undo of Enter-Enter takes two steps · blocks render on leave (no per-keystroke render to debounce) · KaTeX inline styles are re-applied via CSSOM `setProperty` instead of loosening the CSP · read-only task checkboxes, images/footnotes shown as text · only `woff2` vendored · new tests/scripts under `r1-local-store/`; `browser-smoke-ui7.mjs` adapted to the block surface.
 
-## For Design / QA
-- Targeted G3: items 1–3, the full suite and the browser outline flow. No QA verdict, no merge. Out of scope and untouched: UI-8, sync, Zotero, P3b, P4, WP-04, demo behaviour.
+G2 candidate only. No QA verdict, no merge. Next: Design re-check → G3 (QA) → UX-R by the user on P09 → G4 → G5.
