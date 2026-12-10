@@ -1,5 +1,7 @@
 # D007 — Architecture and Deployment Governance (D007-A33 / D007-A38 G4 partial)
 
+**D007-A231 UI-8 FIX G2 ACCEPTED — 2026-12-10:** [A231](D007_A231_UI8_FIX_G2_ACCEPT.md): `38eb8a3` (Am1+Am2 typography); R1 67/67, mutants 26/26+15/15, browser 66/66+38/38; targeted G3 (bus 166).
+
 **D007-A230 UI-8 TYPOGRAPHY — 2026-12-10:** [A230](D007_A230_UI8_TYPOGRAPHY.md): user UX-R rendering OK; adds typography settings (presets 紧凑/标准/宽松 + sliders, persisted) to the UI-8 fix round (DEC-154); bus 165 supersedes 164.
 
 **D007-A229 UI-8 G3 PASS + FIX — 2026-12-10:** [A229](D007_A229_UI8_G3_PASS_FIX.md): QA70 PASS 0/0/3; user UX-R on `96f2cea` in parallel with Amendment 1 fixes (multi-paragraph comments, undo snapshot on block leave, linear inline scan) (DEC-153=A; bus 164).
