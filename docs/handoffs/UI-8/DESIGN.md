@@ -124,3 +124,14 @@ WP-*, SYNC-* and UI-01 stay untouched. **Pins & caller audit** before the first 
 ## Addendum (2026-12-10, A226) — carried-over item
 - **UI7-INFO-1 (QA68):** below about 731 px width the page scrolls sideways (41–400 px), because the absolutely positioned `.sr-only` span in each outline tab escapes the strip's clip. Fix it in UI-8: give the strip `position:relative` and `overflow-x:auto` containment, or clip `.sr-only` correctly. Test at 400, 480, 640 and 730 px widths: `document.documentElement.scrollWidth <= innerWidth`.
 - The user confirmed again (2026-12-10) that UI-8 is **Typora-style only**: no split source/preview view.
+
+## Amendment 1 (2026-12-10, A229, DEC-153=A) — fixes for QA70 P2-1..3
+Fix base: candidate `96f2cea`. One additional commit on `exec/UI-8`. Allowed paths are D7.
+
+1. **QA70 P2-1, multi-paragraph comments.** An HTML comment `<!-- … -->` that spans blank lines is **one block** for split/join purposes, and it is hidden in render (the source is kept). The round-trip property still holds. Add the case to the property generator.
+2. **QA70 P2-2, undo snapshots.** **Leaving a block** (blur, Esc, ↑/↓ to another block, or a click elsewhere) forces an undo snapshot before the next edit, as D4 specifies. Then edits in two blocks within 500 ms are undone separately. The QA repro becomes a test.
+3. **QA70 P2-3, render performance.** Make the inline emphasis and link scanning linear or near-linear (single-pass delimiter stack, or bounded lookahead). Target: QA's pathological 16 KiB block renders in **≤ 150 ms** in the cloud runner. Normal output is unchanged; the renderer corpus and XSS tests stay green.
+
+**Tests:** one test per item and one mutant each. Run the full G2.
+
+Then: Design re-check → QA targeted G3 → merge DEC. The user's UX-R runs **in parallel** on `96f2cea`; these fixes do not change the user-facing behaviour except the three repaired cases.

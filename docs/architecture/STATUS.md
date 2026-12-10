@@ -1,5 +1,7 @@
 # D007 — Architecture and Deployment Governance (D007-A33 / D007-A38 G4 partial)
 
+**D007-A229 UI-8 G3 PASS + FIX — 2026-12-10:** [A229](D007_A229_UI8_G3_PASS_FIX.md): QA70 PASS 0/0/3; user UX-R on `96f2cea` in parallel with Amendment 1 fixes (multi-paragraph comments, undo snapshot on block leave, linear inline scan) (DEC-153=A; bus 164).
+
 **D007-A228 UI-8 G2 ACCEPTED — 2026-12-10:** [A228](D007_A228_UI8_G2_ACCEPT_G3.md): `96f2cea` 15 paths + 24 vendor (hashes = upstream 0.16.47); R1 57/57, mutants 23/23, browser 63/63; full G3 (bus 163).
 
 **D007-A227 UI-7 G5 CLOSED — 2026-12-10:** [A227](D007_A227_UI7_G5_CLOSED_UI8_DISPATCH.md): QA69 M25 regression 632/632; UI-7 closed; UI-8 dispatched (bus 162).
