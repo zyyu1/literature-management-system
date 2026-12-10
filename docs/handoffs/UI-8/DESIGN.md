@@ -120,3 +120,7 @@ The old per-field `预览` toggle is removed; it is superseded.
 - `packages/r1-local-store/**`, only if a test or smoke script needs it.
 
 WP-*, SYNC-* and UI-01 stay untouched. **Pins & caller audit** before the first commit (A199/A203).
+
+## Addendum (2026-12-10, A226) — carried-over item
+- **UI7-INFO-1 (QA68):** below about 731 px width the page scrolls sideways (41–400 px), because the absolutely positioned `.sr-only` span in each outline tab escapes the strip's clip. Fix it in UI-8: give the strip `position:relative` and `overflow-x:auto` containment, or clip `.sr-only` correctly. Test at 400, 480, 640 and 730 px widths: `document.documentElement.scrollWidth <= innerWidth`.
+- The user confirmed again (2026-12-10) that UI-8 is **Typora-style only**: no split source/preview view.

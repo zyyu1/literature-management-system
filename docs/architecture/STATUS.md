@@ -1,5 +1,7 @@
 # D007 — Architecture and Deployment Governance (D007-A33 / D007-A38 G4 partial)
 
+**D007-A226 UI-7 MERGED — 2026-12-10:** [A226](D007_A226_UI7_MERGED.md): UX-R on real data passed (outline, re-import filled 核心英文原文); merged M25 `b85bad3` (DEC-151=A); post-merge regression to QA (bus 161); UI-8 next.
+
 **D007-A225 UI-7 G3 ACCEPTED — 2026-12-10:** [A225](D007_A225_UI7_G3_ACCEPTED_UXR.md): QA68 PASS 0/0/1 at `c43cc32` (editor min 404 px accepted); INFO-1 sideways scroll <731 px → UI-8 backlog; UX-R on real data next.
 
 **D007-A224 UI-7 AM1 G2 ACCEPTED — 2026-12-10:** [A224](D007_A224_UI7_AM1_G2_ACCEPT.md): `c43cc32` 7 incremental / 20 cumulative; R1 48/48, mutants 12/12, browser 47/47; targeted G3 (bus 160).
