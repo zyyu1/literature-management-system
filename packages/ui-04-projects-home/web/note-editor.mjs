@@ -1,6 +1,8 @@
 import {noteKeysFor, tools, applyTool, shortcut, savedFilename, createNoteEditor, createToolbarFocus} from './note-model.mjs';
 import {outlineItems, hashFor, itemFromHash, moveFocus, isFilled, itemLabel, visibility} from './note-outline.mjs';
 import {renderNote} from './note-preview.mjs';
+import {createMath,setRenderedHtml} from './note-math.mjs';
+import {createBlockField} from './note-block-editor.mjs';
 import {noteStrings} from './note-strings.mjs';
 import {metadataSource} from './local-strings.mjs';
 import {pickLanguage,rememberLanguage} from './page-strings.mjs';
@@ -26,6 +28,9 @@ const toolbarFocus=createToolbarFocus();
 const s=()=>noteStrings[language];
 const node=(tag,text)=>{const el=document.createElement(tag);if(text!==undefined)el.textContent=text;return el;};
 const button=(text,action)=>{const el=node('button',text);el.type='button';el.addEventListener('click',action);return el;};
+// UI-8 D2: KaTeX is the vendored classic script (global); without it formulas fall back to their source text.
+const math=createMath(globalThis.katex,()=>s().mathError);
+const fill=(target,source)=>setRenderedHtml(target,renderNote(source,{math}));
 const toolbar=node('div');
 toolbar.className='note-toolbar';
 toolbar.setAttribute('role','toolbar');
@@ -49,10 +54,13 @@ const editor=createNoteEditor({
 });
 function readFields(){return Object.fromEntries([...fields].map(([key,entry])=>[key,entry.text.value]));}
 function runTool(entry,action){
-  applyTool(entry.text,action);
-  entry.text.focus();
+  const field=entry.active??entry.text;
+  applyTool(field,action);
+  field.focus();
+  entry.block?.refresh();
   editor.edit(readFields());
 }
+const ownsFocus=(element)=>[...fields.values()].some((entry)=>entry.text===element||entry.active===element);
 function hideToolbar(){
   toolbarFocus.blur();
   toolbar.hidden=true;
@@ -60,7 +68,7 @@ function hideToolbar(){
 function showToolbar(entry,label){
   toolbarFocus.focus(entry);
   toolbar.setAttribute('aria-label',label+' '+s().toolbar);
-  entry.text.after(toolbar);
+  if(entry.active)entry.active.after(toolbar);else entry.text.after(toolbar);
   toolbar.hidden=false;
 }
 function buildToolbar(){
@@ -85,12 +93,11 @@ toolbar.addEventListener('mousedown',(event)=>{
 });
 document.addEventListener('focusin',(event)=>{
   if(toolbar.contains(event.target))return;
-  if(![...fields.values()].some((entry)=>entry.text===event.target))hideToolbar();
+  if(!ownsFocus(event.target))hideToolbar();
 });
 document.addEventListener('focusout',()=>{
   queueMicrotask(()=>{
-    if(!toolbar.contains(document.activeElement)&&
-      ![...fields.values()].some((entry)=>entry.text===document.activeElement))hideToolbar();
+    if(!toolbar.contains(document.activeElement)&&!ownsFocus(document.activeElement))hideToolbar();
   });
 });
 const fieldLabel=(key)=>itemLabel(s(),{kind:'field',key});
@@ -105,22 +112,31 @@ function buildFields(){
     const label=node('label',fieldLabel(key));label.htmlFor='field-'+key;
     const text=node('textarea');text.id='field-'+key;text.value=editor.state.fields[key];
     text.disabled=['loading','unavailable'].includes(editor.state.phase);
-    const preview=node('div');preview.className='note-preview';preview.hidden=true;
-    const entry={text,preview};fields.set(key,entry);
-    const toggle=button(s().preview,()=>{
-      preview.hidden=!preview.hidden;text.hidden=!preview.hidden;
-      if(!preview.hidden){toolbarFocus.preview(entry);toolbar.hidden=true;}
-      toggle.textContent=preview.hidden?s().preview:s().edit;
-      if(!preview.hidden)preview.innerHTML=renderNote(text.value);
+    const entry={text,block:null,get active(){return this.block?.active()??null;}};fields.set(key,entry);
+    const toggle=button(s().sourceMode,()=>{
+      const source=entry.block.mode==='blocks';
+      entry.block.setMode(source?'source':'blocks');
+      toggle.setAttribute('aria-pressed',String(source));
+      if(source)text.focus();else entry.block.focusField();
     });
-    toggle.setAttribute('aria-label',fieldLabel(key)+' '+s().edit+' / '+s().preview);
+    toggle.className='note-source-toggle';toggle.setAttribute('aria-pressed','false');
+    toggle.setAttribute('aria-label',fieldLabel(key)+' '+s().sourceMode);
     text.addEventListener('focus',()=>showToolbar(entry,fieldLabel(key)));
     text.addEventListener('input',()=>editor.edit(readFields()));
     text.addEventListener('keydown',(event)=>{
       const action=shortcut(event,text);
       if(action){event.preventDefault();runTool(entry,action);}
     });
-    section.append(label,toggle,text,preview);$('#note-fields').append(section);
+    label.addEventListener('click',(event)=>{event.preventDefault();entry.block.focusField();});
+    section.append(label,toggle,text);$('#note-fields').append(section);
+    entry.block=createBlockField({text,host:section,math,label:fieldLabel(key),placeholder:s().blockPlaceholder,
+      onChange:()=>editor.edit(readFields()),
+      onActive:()=>showToolbar(entry,fieldLabel(key)),
+      keepFocus:(element)=>Boolean(element)&&(toolbar.contains(element)||element===text),
+      shortcutFor:(event,area)=>shortcut(event,area),
+      runShortcut:(action)=>runTool(entry,action)});
+    text.disabled=['loading','unavailable'].includes(editor.state.phase);
+    entry.block.container.inert=text.disabled;
   });
 }
 // ---- UI-7 D1 outline: a tablist on the left, one panel at a time ----
@@ -146,7 +162,7 @@ function select(item,{focus=false,writeHash=true}={}){
   if(item.kind==='field'){
     const entry=fields.get(item.key);
     if(entry&&focus){
-      if(entry.text.hidden)entry.preview.focus?.();else entry.text.focus();
+      entry.block.focusField();
     }
   }else if(focus)panelFor(item)?.focus();
 }
@@ -183,8 +199,8 @@ function buildSections(){
   const model=importModule?.panelModel(importInfo);
   const strings=importModule?.panelStrings(language);
   if(model&&local){
-    importModule.renderQuotes(make({key:'quotes'},itemLabel(s(),{kind:'section',key:'quotes'})),model,strings);
-    importModule.renderRecord(make({key:'import'},itemLabel(s(),{kind:'section',key:'import'})),model,strings);
+    importModule.renderQuotes(make({key:'quotes'},itemLabel(s(),{kind:'section',key:'quotes'})),model,strings,fill);
+    importModule.renderRecord(make({key:'import'},itemLabel(s(),{kind:'section',key:'import'})),model,strings,fill);
   }
   const info=make({key:'info'},itemLabel(s(),{kind:'section',key:'info'}));
   const meta=node('div');meta.id='note-metadata';info.append(meta);

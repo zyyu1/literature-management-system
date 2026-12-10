@@ -157,9 +157,43 @@ a:focus-visible { outline: 3px solid #77573b; outline-offset: 2px; text-decorati
 .note-section { padding: .2rem .4rem; overflow-wrap: anywhere; }
 .note-section dl { display: grid; grid-template-columns: minmax(7rem, max-content) minmax(0, 1fr); gap: .3rem .9rem; }
 .note-section dd { margin: 0; }
-.note-section blockquote { margin: 0; padding-inline-start: .8rem; border-inline-start: 3px solid #ded3c4; white-space: pre-wrap; }
+.note-section blockquote { margin: 0; padding-inline-start: .8rem; border-inline-start: 3px solid #ded3c4; white-space: normal; }
+.note-section dd { white-space: normal; }
+.md-inline { display: inline-block; vertical-align: top; }
+.md-inline > p { margin: 0; }
 @media (width < 1000px) {
   .note-shell { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(26rem, 1fr); gap: .5rem; }
-  .note-outline { position: static; flex-direction: row; overflow-x: auto; overflow-y: hidden; max-height: none; padding-block-end: .2rem; }
+  .note-outline { position: relative; flex-direction: row; overflow-x: auto; overflow-y: hidden; max-height: none; padding-block-end: .2rem; }
   .note-tab { flex: 0 0 auto; white-space: nowrap; }
 }
+
+/* UI-8: Typora-style blocks. Rendered Markdown everywhere, one source textarea in the block being edited. */
+.note-field.note-panel > .note-blocks { flex: 1 1 auto; min-height: 240px; display: flex; flex-direction: column; border: 1px solid #ded3c4; padding: .4rem .7rem; cursor: text; overflow: auto; background: #fffdf9; }
+.note-blocks > .note-toolbar { order: -1; position: sticky; top: 0; z-index: 2; background: #fffdf9; margin-block: 0 .4rem; padding-block: .2rem; }
+.note-block { margin-block: .15rem; padding: .1rem .3rem; border-radius: 4px; overflow-wrap: anywhere; line-height: 1.55; cursor: text; }
+.note-block:hover { background: #f8f2e9; }
+.note-block:focus-visible { outline: 3px solid #77573b; outline-offset: 1px; }
+.note-block-empty { min-height: 1.6em; }
+.note-block > :first-child { margin-block-start: 0; }
+.note-block > :last-child { margin-block-end: 0; }
+.note-block p { margin-block: .3rem; }
+.note-block h3, .note-block h4, .note-block h5, .note-block h6 { margin-block: .5rem .2rem; }
+.note-block blockquote { margin: .3rem 0; padding-inline-start: .8rem; border-inline-start: 3px solid #ded3c4; color: #5a4e42; }
+.note-block pre { background: #f4eee5; padding: .5rem .7rem; overflow-x: auto; white-space: pre; border-radius: 4px; }
+.note-block code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .92em; background: #f4eee5; padding: 0 .2em; border-radius: 3px; }
+.note-block pre code { background: transparent; padding: 0; }
+.note-block ul, .note-block ol { margin-block: .2rem; padding-inline-start: 1.5rem; }
+.note-block li.task { list-style: none; margin-inline-start: -1.2rem; }
+.note-block hr { border: 0; border-top: 1px solid #ded3c4; margin-block: .6rem; }
+.note-block .table-wrap { overflow-x: auto; max-width: 100%; }
+.note-block table { border-collapse: collapse; margin-block: .3rem; }
+.note-block th, .note-block td { border: 1px solid #ded3c4; padding: .25rem .6rem; }
+.note-block th { background: #f4eee5; }
+.note-block .al-c { text-align: center; }
+.note-block .al-r { text-align: right; }
+.note-block .math-display { overflow-x: auto; overflow-y: hidden; max-width: 100%; }
+.math-error { color: #b42318; font-family: ui-monospace, Menlo, Consolas, monospace; cursor: help; }
+.note-block-source { display: block; width: 100%; box-sizing: border-box; min-height: 1.6em; resize: none; overflow: hidden; border: 1px dashed #b9a48b; background: #fffaf2; padding: .2rem .3rem; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .95em; line-height: 1.55; }
+.note-source-toggle[aria-pressed="true"] { background: #f1e9dd; border-color: #77573b; }
+.note-section .note-block { padding: 0; }
+.note-field.note-panel > textarea[hidden], .note-field.note-panel > .note-blocks[hidden] { display: none; }
