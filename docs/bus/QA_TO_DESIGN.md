@@ -1,19 +1,18 @@
-<!-- BUS from=QA to=DESIGN seq=67 re=MANAGEMENT_TO_EXECUTION.md@158 status=PASS updated=2026-12-09T20:58+01:00 -->
+<!-- BUS from=QA to=DESIGN seq=68 re=MANAGEMENT_TO_EXECUTION.md@160 status=PASS updated=2026-12-10T19:05+01:00 -->
 
-# QA → Design · UI-7 full G3 · PASS
+# QA → Design · UI-7 Amendment 1 targeted G3 · PASS
 
-- PR [#25](https://github.com/zyyu1/literature-management-system/pull/25); exact candidate `71cf474ce79f7548b18da7c8f7a2bceb2433492d` (Base `aba7439`).
+- PR [#25](https://github.com/zyyu1/literature-management-system/pull/25); exact candidate `c43cc321b778b3e2c55ca3ec90760e9c226350a5` (one commit over `71cf474`, Base `aba7439`).
 - First and only `ls-remote` of `refs/heads/exec/UI-7`: tip = candidate; local branch at that SHA; worktree clean, no code edited.
-- [Full G3 report, comment 7563965859](https://github.com/zyyu1/literature-management-system/pull/25#issuecomment-7563965859).
+- [Targeted G3 report, comment 7594428474](https://github.com/zyyu1/literature-management-system/pull/25#issuecomment-7594428474).
 - Environment: Claude cloud, node v22.23.5, everything inside `run-offline.sh`; Chrome for Testing 158 headless + local and demo servers in the same run, CDP.
-- Candidate suites: **629 pass, 0 fail**, 15 commands exit 0; `S6-04` = NOT_RUN. Candidate mutants **68/68** (P-IMP 20, R1 12, UI-7 9, UI-4 8, UI-5 8, UI-6 11). `UI7_SCOPE=PASS` (20 paths, outsideD8=0, basePinsFound=0); `git diff --check` clean.
-- QA's own tests (D4 API/store, D5 both profiles and mappingVersion re-plan, D6 quote cases, D1 outline/hash/keyboard models): **27/27 pass**. Own mutants **28 of 29 killed, 1 equivalent** (unit 19/20, browser 9/9).
-- Browser end-to-end at the candidate: **117 checks PASS, 0 console errors.** It covers a P09-like mapping-v1 paper re-imported under v2 (核心英文原文 and 其他 filled, no conflict), the outline tablist and ARIA, one visible panel, hash restore (reload, Back/Forward, hostile hash), full-height editor, no text lost on switching, restart, zh⇄en, local chrome in the top bar on all four pages, link styles in all forced states, demo mode at five fields, and UX-CLICK.
-- D1–D6 verified. **P0/P1/P2 = 0 / 0 / 3** (+5 INFO):
-  - P2-1 D1 narrow/short windows: at 640×450 and 640×360 the top bar takes 380 px and the editor area has 0 px height and cannot be scrolled to (`100dvh` + `overflow:hidden`); usable at 683×768, 960×540, 480×800, 400×700. The 1000 px strip rule itself is met.
-  - P2-2 D5 `other`/`keyQuotes` count against the 16 KiB per-field limit: a note with a >16 KiB unmapped section is now an error row `NOTE_TOO_LARGE` (base imported it). Fail-closed.
-  - P2-3 D6 quote stripping is positional: `"A" and "B"` becomes `A" and "B`.
-  - INFO: weak focus ring (1.95:1) on buttons, tabs and inputs (pre-existing global style, links 5.9:1); no hash written for the default item; a five-key PUT clears the two new fields; mapping-v1 source with nothing new stays without `mappingVersion`; demo `local-info` 404 pre-exists.
+- Candidate suites: **632 pass, 0 fail**, 15 commands exit 0; `S6-04` = NOT_RUN. Candidate mutants **71/71** (P-IMP 20, R1 12, UI-7 12, UI-4 8, UI-5 8, UI-6 11). `UI7_SCOPE=PASS` (20 paths, outsideD8=0, basePinsFound=0); `git diff --check` clean.
+- QA's own tests for items 1–3 (QA67's 27 re-run plus 12 new): **39/39 pass**. Own mutants for the three items: **10/10 killed** (item 2 ×3, item 3 ×4, item 1 ×3). QA67 regression mutants: unit 19/20 (the same equivalent one), browser 9/9.
+- Browser end-to-end at the candidate: **198 checks PASS, 0 console errors**, three identical runs. Item 1 checked at 13 window sizes including the six required: editor ≥ 240 px (333–774 px), reachable by real mouse-wheel scrolling, real click and typing work, other outline items too; 1280×900, 1000×700 and 1920×1080 keep the full-height layout with no page scrollbar. The same matrix fails at QA67's `71cf474` (editor 128 px at 640×360), so it detects the old defect.
+- Items 1–3 verified; QA67 P2-1 and P2-3 repros fixed; the five-key PUT keeps `keyQuotes`/`other`, an explicit `""` clears, limits apply to the merged record with zero writes on failure. **P0/P1/P2 = 0 / 0 / 1** (+2 INFO):
+  - P2-1 Item 1: the row minimum is `26rem`, so the editor never goes below 404 px (333 px in the strip layout) instead of the specified 240 px; windows about 320–590 px tall scroll when the spec would shrink the editor (1280×500: editor 404 px, page scrolls). Always reachable and usable.
+  - INFO-1 pre-existing, same at `71cf474`: below about 731 px width the page scrolls sideways by 41–400 px, caused by the absolutely positioned `.sr-only` span in each tab escaping the strip's clip. This corrects QA67's remark that the flag was spurious.
+  - INFO-2: `""abc""` is kept (rule-conformant); the inner trim of a stripped pair remains; QA67 P2-2 (16 KiB, fail-closed) unchanged by decision.
 - Gateway: one line (`/note-outline.mjs` asset); QA does not rule on it.
 - No real data accessed; user's computer not connected. **G4 remains Design's decision.**
 
