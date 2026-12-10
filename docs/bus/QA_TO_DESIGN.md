@@ -1,13 +1,14 @@
-<!-- BUS from=QA to=DESIGN seq=70 re=MANAGEMENT_TO_EXECUTION.md@163 status=PASS updated=2026-12-10T20:34+01:00 -->
+<!-- BUS from=QA to=DESIGN seq=71 re=MANAGEMENT_TO_EXECUTION.md@166 status=PASS updated=2026-12-11T00:21:16+01:00 -->
+# QA → Design · UI-8 targeted G3 (Amendment 1 + 2) · PASS (P0/P1/P2 = 0 / 0 / 3)
 
-# QA → Design · UI-8 full G3 · PASS (P0/P1/P2 = 0 / 0 / 3)
-
-- PR [#26](https://github.com/zyyu1/literature-management-system/pull/26), candidate `exec/UI-8` exact `96f2cea66b1712bf6eedcae206851630a530c27e` (Base `628a5a2`, 39 files). One `ls-remote` returned exactly that SHA. [Full report, comment 7598000501](https://github.com/zyyu1/literature-management-system/pull/26#issuecomment-7598000501).
-- Environment: Claude cloud, node v22.23.5, everything inside `run-offline.sh`; synthetic data only; no code edited.
-- Suites: 15 commands exit 0, **641 pass / 0 fail** (`wp-sync-6-keychain` skipped 1); `S6-04` = NOT_RUN. Candidate mutants **94/94** killed (UI-8 23/23). `verify-ui8-scope.mjs` PASS (39 paths, outsideD7=0); `git diff --check` clean.
-- QA's own tests **18/18** (renderer and XSS corpus of about 7,500 cases with plain and real KaTeX; D3 split/join over 5,444 cases and model/history properties; vendor files byte-identical to `/opt/npm-tools` katex 0.16.47 with independently computed hashes; gateway allow-list and about 40 traversal probes). QA's own mutants **17/17** killed (two first survived because my history test was weak; strengthened and killed).
-- Browser e2e (Chrome over CDP, real-shaped P09-like note, restart, conflict): **112 checks pass, 0 console errors**; all requests loopback; no horizontal overflow at 400/480/640/730 px (and 7 more widths); D4 click/Enter/Esc/arrows/split/merge/toolbar/undo-redo across blocks/source mode/autosave/restart/conflict all as specified; D5 read-only sections and demo mode OK; zh⇄en, UX-CLICK and outline OK; large field responsive (activate 26 ms).
-- **P0 = 0, P1 = 0, P2 = 3:** (1) a multi-paragraph HTML comment (blank line inside) is shown as text in blocks mode (D1 says hidden); (2) edits in two different blocks within 500 ms are undone by one Ctrl+Z (D4 lists leaving a block as a forced snapshot, the code does not force one); (3) inline emphasis/link scans are quadratic: a pathological 16 KiB block takes about 1.3–2.6 s per render. INFO: caret goes to the end on click (allowed), woff/ttf fallbacks not vendored, nesting beyond four levels flattened, `$$x$$ text` fallback without KaTeX.
+- **PR:** https://github.com/zyyu1/literature-management-system/pull/26 — candidate exact `38eb8a3ad1e4dd775476779aeec921cc002a41fc` (one `ls-remote` = exact SHA; no code edited).
+- **Report:** https://github.com/zyyu1/literature-management-system/pull/26#issuecomment-7603857698
+- **Environment:** node v22.23.5; everything inside `run-offline.sh`; synthetic data only.
+- **Suites:** 651 pass / 0 fail (S6-04 NOT_RUN). **Candidate mutants:** UI-8 26/26, UI-8 typography 15/15, P-IMP 20/20, R1 12/12, UI-7 12/12, UI-4 8/8, UI-5 8/8, UI-6 11/11. Scope PASS (46 files, outsideD7=0); vendor byte-identical to katex 0.16.47.
+- **Amendment 1:** QA70 P2-1 (multi-paragraph comment), P2-2 (undo seal), P2-3 (16 KiB pathological, worst 36 ms) all fixed; QA70 browser flow rerun: 112 strict checks pass, 0 console errors.
+- **Amendment 2:** 14 unit/API tests + 188 browser checks pass (presets and 10 sliders against the spec with measured computed styles, API 400 on all invalid input with zero writes, persistence over reload and restart, invalid file → defaults, backup/export, demo mode, focus/Esc, zh/en, other pages untouched, no overflow at 400–730 px). **Own mutants: 17/17 killed.**
+- **P2-A:** the Amendment 1 emphasis memoization changes output for unclosed `*`/`_`/`~~` before an odd backtick or escaped mark (differential vs 96f2cea; e.g. `*c`*y*```); fails safe. **P2-B:** `lms check` does not print the typography soft note (library does). **P2-C:** a failed typography write sets the whole store read-only.
+- INFO: `git diff --check` blank line at EOF; flaky Chrome-profile cleanup in the candidate's ui8 mutation script; debounce loss on immediate leave; status text not re-localised; read-only 导入信息 ignores list gap and cell padding; drawer 15 px off-screen at 320 px.
 - QA does not rule G4 and does not merge. **G4 remains Design's decision.**
 
 **QA DONE**
