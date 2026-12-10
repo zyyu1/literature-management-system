@@ -1,5 +1,7 @@
 # D007 — Architecture and Deployment Governance (D007-A33 / D007-A38 G4 partial)
 
+**D007-A227 UI-7 G5 CLOSED — 2026-12-10:** [A227](D007_A227_UI7_G5_CLOSED_UI8_DISPATCH.md): QA69 M25 regression 632/632; UI-7 closed; UI-8 dispatched (bus 162).
+
 **D007-A226 UI-7 MERGED — 2026-12-10:** [A226](D007_A226_UI7_MERGED.md): UX-R on real data passed (outline, re-import filled 核心英文原文); merged M25 `b85bad3` (DEC-151=A); post-merge regression to QA (bus 161); UI-8 next.
 
 **D007-A225 UI-7 G3 ACCEPTED — 2026-12-10:** [A225](D007_A225_UI7_G3_ACCEPTED_UXR.md): QA68 PASS 0/0/1 at `c43cc32` (editor min 404 px accepted); INFO-1 sideways scroll <731 px → UI-8 backlog; UX-R on real data next.
