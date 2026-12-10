@@ -133,13 +133,14 @@ summary::-webkit-details-marker { display: none; }
 a, a:link, a:visited, a:hover, a:active { color: inherit; text-decoration: none; }
 a:focus-visible { outline: 3px solid #77573b; outline-offset: 2px; text-decoration: none; }
 /* UI-7 D1: detail page with a left outline and one section at a time */
-.note-page { height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+/* A223 item 1: the page may scroll vertically; the editor row never drops below 26rem (textarea >= 240px), so no overflow trap in short windows. */
+.note-page { height: 100dvh; display: flex; flex-direction: column; overflow-x: hidden; overflow-y: auto; }
 .note-topbar { position: relative; gap: .6rem 1rem; padding-block: .7rem; flex: 0 0 auto; }
 .note-topbar h1 { flex: 1 1 8rem; min-width: 0; margin: 0; font-size: 1.15rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .note-topbar p { margin: 0; color: #6e6154; font-size: .85rem; }
 .note-actions { display: flex; gap: .4rem; }
 .note-topbar button { padding: .4rem .7rem; }
-.note-shell { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 1rem; padding-block: .8rem; }
+.note-shell { flex: 1 0 auto; display: grid; grid-template-columns: 220px minmax(0, 1fr); grid-template-rows: minmax(26rem, 1fr); gap: 1rem; padding-block: .8rem; }
 .note-outline { position: sticky; top: 0; align-self: start; display: flex; flex-direction: column; gap: .2rem; max-height: 100%; overflow-y: auto; }
 .note-tab { display: flex; justify-content: space-between; align-items: center; gap: .5rem; text-align: start; background: transparent; border-color: transparent; }
 .note-tab[aria-selected="true"] { background: #f1e9dd; border-color: #77573b; font-weight: 650; }
@@ -151,14 +152,14 @@ a:focus-visible { outline: 3px solid #77573b; outline-offset: 2px; text-decorati
 .note-field.note-panel { flex: 1 1 auto; min-height: 0; margin: 0; }
 .note-field.note-panel > label { font-weight: 650; margin-block-end: .4rem; }
 .note-field.note-panel > button { align-self: flex-start; margin-block-end: .4rem; }
-.note-field.note-panel > textarea { flex: 1 1 auto; min-height: 8rem; resize: none; }
+.note-field.note-panel > textarea { flex: 1 1 auto; min-height: 240px; resize: none; }
 .note-field.note-panel > .note-preview { flex: 1 1 auto; min-height: 8rem; overflow: auto; }
 .note-section { padding: .2rem .4rem; overflow-wrap: anywhere; }
 .note-section dl { display: grid; grid-template-columns: minmax(7rem, max-content) minmax(0, 1fr); gap: .3rem .9rem; }
 .note-section dd { margin: 0; }
 .note-section blockquote { margin: 0; padding-inline-start: .8rem; border-inline-start: 3px solid #ded3c4; white-space: pre-wrap; }
 @media (width < 1000px) {
-  .note-shell { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: .5rem; }
+  .note-shell { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(26rem, 1fr); gap: .5rem; }
   .note-outline { position: static; flex-direction: row; overflow-x: auto; overflow-y: hidden; max-height: none; padding-block-end: .2rem; }
   .note-tab { flex: 0 0 auto; white-space: nowrap; }
 }

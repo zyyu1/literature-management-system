@@ -17,11 +17,15 @@ export function createLocalIntentIds(makeId = newOperationId) {
 export function buildLocalPaperRequest({endpoint, method, payload, operationId}) {
  return {endpoint, method, body: {...payload, operationId}};
 }
-// UI-7 D6: trim, then strip ONE pair of wrapping quotes ("…", '…' or “…”). Inner quotes and everything else stay.
+// UI-7 D6 (+A223 item 2): trim, then strip ONE pair of wrapping quotes ("…", '…' or “…”) only when the pair encloses the whole value
+// and the inside holds no other quote of the same kind (`"A" and "B"` stays). Inner text is trimmed again.
 const QUOTE_PAIRS = [['"', '"'], ["'", "'"], ['\u201c', '\u201d']];
 export function cleanInputValue(value) {
   const text = String(value ?? '').trim();
-  if (text.length >= 2) for (const [open, close] of QUOTE_PAIRS) if (text.startsWith(open) && text.endsWith(close)) return text.slice(1, -1).trim();
+  if (text.length >= 2) for (const [open, close] of QUOTE_PAIRS) if (text.startsWith(open) && text.endsWith(close)) {
+    const inner = text.slice(1, -1);
+    if (!inner.includes(open) && !inner.includes(close)) return inner.trim();
+  }
   return text;
 }
 if (typeof document !== 'undefined') {

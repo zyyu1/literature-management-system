@@ -189,9 +189,12 @@ export async function createLocalApi(store,{log=()=>{}}={}){
       if(!body.fields||typeof body.fields!=='object'||Array.isArray(body.fields))fail('INVALID_FIELDS');
       if(Object.keys(body.fields).some((key)=>!NOTE_KEYS.includes(key)&&!NOTE_OPTIONAL.includes(key)))fail('UNKNOWN_FIELD',400);
       if(!NOTE_KEYS.every((key)=>typeof body.fields[key]==='string')||NOTE_OPTIONAL.some((key)=>body.fields[key]!==undefined&&typeof body.fields[key]!=='string'))fail('INVALID_FIELDS');
-      const noteKeys=[...NOTE_KEYS,...NOTE_OPTIONAL.filter((key)=>body.fields[key]!==undefined)];
-      if(noteKeys.some((key)=>Buffer.byteLength(body.fields[key])>16384)||Buffer.byteLength(noteKeys.map((key)=>body.fields[key]).join(''))>49152)fail('NOTE_TOO_LARGE');
-      const saved=store.commit('notes',{id:paper.id,fields:body.fields},note?.revision??null);
+      // UI-7 A223 item 3: an omitted optional key keeps its stored value; only an explicit "" clears it. Limits apply to the merged result.
+      const fields={...body.fields};
+      for(const key of NOTE_OPTIONAL)if(fields[key]===undefined&&typeof note?.fields?.[key]==='string')fields[key]=note.fields[key];
+      const noteKeys=[...NOTE_KEYS,...NOTE_OPTIONAL.filter((key)=>fields[key]!==undefined)];
+      if(noteKeys.some((key)=>Buffer.byteLength(fields[key])>16384)||Buffer.byteLength(noteKeys.map((key)=>fields[key]).join(''))>49152)fail('NOTE_TOO_LARGE');
+      const saved=store.commit('notes',{id:paper.id,fields},note?.revision??null);
       return ack(saved,note?200:201);
      }
     }

@@ -19,7 +19,7 @@ fs.writeFileSync(path.join(source,'j.md'),['---','lms_template: v1-jcas','projec
  'title: "UI7 JCAS"','authors: ["J. Smoke"]','year: 2031','reading_status: "Verified"','---','','# P09 — UI7 JCAS','','> **一句话定位**：smoke positioning','',
  '## 2. Research Problem & Research Gap — 研究问题及研究空白','','gap','','## 9. Key Original Quotations — 核心英文原文','',
  '| Exact short quotation (English) | 中文解释 | 与 Seminar 哪个论点相关 | 原文位置 |','|---|---|---|---|','| “Smoke quote.” | 解释 | RQ1 | p. 2 |','','## 12. Surprise — 额外','','SURPRISE_BODY',''].join('\n'));
-const checks=[];const check=(name,value)=>{assert.ok(value,name);checks.push(name);};
+const checks=[];const check=(name,value)=>{assert.ok(value,name);checks.push(name);if(process.env.UI7_VERBOSE)console.error('check ok: '+name);};
 let app=await startLocal(data);
 const demo=await startProjectsHome();
 async function api(method,route,body){
@@ -54,6 +54,8 @@ socket.onmessage=(message)=>{
 };
 const send=(method,params={})=>new Promise((resolve,reject)=>{const id=++seq;pending.set(id,{resolve,reject});socket.send(JSON.stringify({id,method,params}));});
 await send('Page.enable');await send('Runtime.enable');await send('Log.enable');
+// Leaving a page with unsaved typed text raises the editor's beforeunload prompt; accept it so navigation never blocks.
+listeners.push((data)=>{if(data.method==='Page.javascriptDialogOpening')send('Page.handleJavaScriptDialog',{accept:true}).catch(()=>{});});
 const evaluate=async(expression)=>{const result=await send('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true});if(result.exceptionDetails)throw new Error(result.exceptionDetails.text+': '+expression);return result.result.value;};
 async function waitFor(expression,label,timeout=10000){
  const end=Date.now()+timeout;
@@ -177,6 +179,19 @@ try{
  await new Promise((r)=>setTimeout(r,300));
  check('narrow width (<1000px): outline is a horizontal strip',await evaluate(`(()=>{const tabs=[...document.querySelectorAll('[role=tab]')];const tops=new Set(tabs.map((t)=>Math.round(t.getBoundingClientRect().top)));const nav=document.querySelector('[role=tablist]');return tops.size===1&&nav.scrollWidth>=nav.clientWidth&&getComputedStyle(nav).overflowX==='auto';})()`));
  await shot('03-narrow-strip');
+ // ---- A223 item 1: short and narrow windows keep a >=240px editor that is reachable by scrolling, and typing works
+ for(const [width,height]of [[640,360],[640,450],[683,768],[960,540],[480,800],[400,700]]){
+  await setViewport(width,height);
+  await navigate(app.origin+paperPath+'#field=researchQuestion');
+  await waitFor(`document.querySelector('#field-researchQuestion')&&document.querySelector('#tab-field-researchQuestion')`,'size '+width+'x'+height);
+  await new Promise((r)=>setTimeout(r,250));
+  const probe=await evaluate(`(()=>{const t=document.querySelector('#field-researchQuestion');t.scrollIntoView({block:'start'});const r=t.getBoundingClientRect();const visible=Math.min(r.bottom,innerHeight)-Math.max(r.top,0);return {height:r.height,visible,scrolled:Math.max(scrollY,document.scrollingElement.scrollTop,document.querySelector('.note-page').scrollTop),canScroll:document.scrollingElement.scrollHeight>innerHeight||document.querySelector('.note-page').scrollHeight>document.querySelector('.note-page').clientHeight,innerHeight};})()`);
+  check('editor >= 240px and reachable at '+width+'x'+height+' (h='+Math.round(probe.height)+', visible='+Math.round(probe.visible)+')',probe.height>=239.5&&probe.visible>=Math.min(239,probe.innerHeight-1)&&(probe.scrolled>0||!probe.canScroll));
+  await evaluate(`(()=>{const t=document.querySelector('#field-researchQuestion');t.focus();t.value='';return true;})()`);
+  await send('Input.insertText',{text:'typed at '+width+'x'+height});
+  check('typing works at '+width+'x'+height,(await evaluate(`document.querySelector('#field-researchQuestion').value`))==='typed at '+width+'x'+height);
+  if(width===640&&height===360)await shot('05-short-window');
+ }
  await setViewport(1280,900);
  // ---- demo mode: five fields only
  await navigate(demo.origin+'/papers/group/fakeLib02/XFAKE001?from=project_synth_alpha');

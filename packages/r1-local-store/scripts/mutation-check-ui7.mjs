@@ -17,8 +17,11 @@ const cases=[
  ['unknown-note-key-accepted-by-store',store,[["Object.keys(record.fields).every((key)=>keys.includes(key)||optional.includes(key))&&",""]],'UI7-01'],
  ['other-dropped-on-import',imp,[["const keepOther=(note,heading,text)=>addPart(note,'other',heading,part(heading,text));","const keepOther=()=>{};"]],'UI7-02'],
  ['mapping-version-ignored',imp,[["source.sha256===note.sha256&&(source.mappingVersion??1)>=MAPPING_VERSION","source.sha256===note.sha256"]],'UI7-03'],
- ['wrapping-quotes-not-stripped',local,[["if (text.length >= 2) for (const [open, close] of QUOTE_PAIRS) if (text.startsWith(open) && text.endsWith(close)) return text.slice(1, -1).trim();",""]],'UI7-04'],
+ ['wrapping-quotes-not-stripped',local,[["if (!inner.includes(open) && !inner.includes(close)) return inner.trim();",""]],'UI7-04'],
  ['link-underlined',css,[["a, a:link, a:visited, a:hover, a:active { color: inherit; text-decoration: none; }","a, a:link, a:visited, a:hover, a:active { color: inherit; text-decoration: underline; }"]],'UI7-07'],
+ ['a223-page-overflow-hidden-trap',css,[[".note-page { height: 100dvh; display: flex; flex-direction: column; overflow-x: hidden; overflow-y: auto; }",".note-page { height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }"]],'UI7-08'],
+ ['a223-quote-strip-positional',local,[["if (!inner.includes(open) && !inner.includes(close)) return inner.trim();","return inner.trim();"]],'UI7-09'],
+ ['a223-omitted-optional-key-clears',api,[["for(const key of NOTE_OPTIONAL)if(fields[key]===undefined&&typeof note?.fields?.[key]==='string')fields[key]=note.fields[key];",""]],'UI7-10'],
  ['reimport-appends-second-source-entry',imp,[["(prior?.sources??[]).filter((source)=>source.sha256!==plan.sha256)","(prior?.sources??[])"]],'UI7-03'],
 ];
 const scratch=fs.mkdtempSync(path.join(os.tmpdir(),'ui7-mut-'));

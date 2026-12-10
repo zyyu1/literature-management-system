@@ -77,9 +77,9 @@ test('UI7-01 D4 note schema: optional keyQuotes/other, closed keys, persistence,
  const missing=await notePut(ctx,key,{...fields,limitations:undefined},{'If-Match':'"'+saved.body.revision+'"'})();assert.equal(missing.status,422);
  const nonString=await notePut(ctx,key,{...fields,other:5},{'If-Match':'"'+saved.body.revision+'"'})();assert.equal(nonString.status,422);
  const notObject=await notePut(ctx,key,'text',{'If-Match':'"'+saved.body.revision+'"'})();assert.equal(notObject.status,422);
- // the five-key shape (WP-04, demo) is still valid and the optional keys are absent
+ // the five-key shape (WP-04, demo) is still valid; A223 item 3: omitted optional keys keep their stored values
  const fiveOnly=await notePut(ctx,key,five('b'),{'If-Match':'"'+saved.body.revision+'"'})();assert.equal(fiveOnly.status,200);
- assert.deepEqual(Object.keys((await ctx.call('GET',route)).body.fields).sort(),[...FIVE].sort());
+ assert.deepEqual(Object.keys((await ctx.call('GET',route)).body.fields).sort(),[...FIVE,'keyQuotes','other'].sort(),'A223 item 3: omitted optional keys keep their stored values');
  const again=await notePut(ctx,key,fields,{'If-Match':'"'+fiveOnly.body.revision+'"'})();assert.equal(again.status,200);
  // size limit still applies to the new keys
  const big=await notePut(ctx,key,{...fields,other:'x'.repeat(16385)},{'If-Match':'"'+again.body.revision+'"'})();assert.notEqual(big.status,200);
@@ -172,7 +172,7 @@ test('UI7-04 D6 input clean-up: trim + one pair of wrapping quotes',()=>{
  assert.equal(cleanInputValue('"Quoted Title"'),'Quoted Title');
  assert.equal(cleanInputValue("  'Single'  "),'Single');
  assert.equal(cleanInputValue('“Curly Title”'),'Curly Title');
- assert.equal(cleanInputValue('""Nested""'),'"Nested"','only one pair is removed');
+ assert.equal(cleanInputValue('""Nested""'),'""Nested""','A223: an inner quote of the same kind keeps the value unchanged');
  assert.equal(cleanInputValue('He said "yes" today'),'He said "yes" today','inner quotes stay');
  assert.equal(cleanInputValue('"unbalanced'),'"unbalanced');
  assert.equal(cleanInputValue('"'),'"');assert.equal(cleanInputValue(''),'');assert.equal(cleanInputValue(null),'');
@@ -238,4 +238,53 @@ test('UI7-07 layout, link and chrome pins (CSS/HTML source)',async(t)=>{
  const asset=await fetch(demo.origin+'/note-outline.mjs');assert.equal(asset.status,200);assert.match(asset.headers.get('content-type'),/javascript/);
  // R1 detail pages use the shared layout in local mode too
  const ctx=await app(t);const page=await fetch(ctx.instance.origin+'/note-outline.mjs',{headers:{Origin:ctx.instance.origin}});assert.equal(page.status,200);
+});
+
+test('UI7-08 A223 item 1: short windows keep a 240px editor and the page scrolls (no overflow trap)',()=>{
+ const css=web('styles.css');
+ const rule=(selector)=>{const match=css.match(new RegExp('(?:^|\\n)'+selector.replace(/[.*+?^${}()|[\\]\\\\]/g,'\\\\$&')+' \\{([^}]*)\\}'));assert.ok(match,selector);return match[1];};
+ const page=rule('.note-page');
+ assert.ok(!/overflow:\s*hidden/.test(page),'no overflow:hidden trap on the page');assert.match(page,/overflow-y:\s*auto/);
+ assert.match(rule('.note-shell'),/grid-template-rows:\s*minmax\(26rem, 1fr\)/,'editor row keeps a minimum');
+ assert.ok(!/min-height:\s*0/.test(rule('.note-shell')),'shell may not collapse');
+ assert.match(rule('.note-field.note-panel > textarea'),/min-height:\s*240px/);
+ assert.match(css,/@media \(width < 1000px\)[\s\S]*\.note-shell \{[^}]*grid-template-rows: auto minmax\(26rem, 1fr\)/,'narrow layout keeps the minimum too');
+});
+
+test('UI7-09 A223 item 2: quotes are stripped only when the pair wraps the whole value with no same-kind quote inside',()=>{
+ assert.equal(cleanInputValue('"Attention" and "Memory"'),'"Attention" and "Memory"','QA67 P2-3 repro kept');
+ assert.equal(cleanInputValue('“A” and “B”'),'“A” and “B”');
+ assert.equal(cleanInputValue("'A' and 'B'"),"'A' and 'B'");
+ assert.equal(cleanInputValue('"Title"'),'Title');
+ assert.equal(cleanInputValue('“Kant\'s”'),"Kant's",'an apostrophe is another kind');
+ assert.equal(cleanInputValue('  "  padded  "  '),'padded');
+ assert.equal(cleanInputValue('"He said \'x\'"'),"He said 'x'",'other kind inside is fine');
+ assert.equal(cleanInputValue('""'),'');assert.equal(cleanInputValue('"a"b"'),'"a"b"');
+ assert.equal(cleanInputValue('“a“b”'),'“a“b”','same opening kind inside keeps it');
+});
+
+test('UI7-10 A223 item 3: an omitted keyQuotes/other keeps its stored value; only "" clears',async(t)=>{
+ const ctx=await app(t);const key=await newPaper(ctx);
+ const route='/api/v1/papers/local/local/'+key+'/research-note';
+ const full={...five('a'),keyQuotes:'KEEP Q',other:'KEEP O'};
+ const first=await notePut(ctx,key,full)();assert.equal(first.status,201);
+ const get=async()=>(await ctx.call('GET',route)).body;
+ // five-key PUT over a seven-key note keeps both optional values
+ const second=await notePut(ctx,key,five('b'),{'If-Match':'"'+first.body.revision+'"'})();assert.equal(second.status,200);
+ let now=await get();assert.equal(now.fields.keyQuotes,'KEEP Q');assert.equal(now.fields.other,'KEEP O');assert.equal(now.fields.researchQuestion,'b researchQuestion');
+ // only one omitted: the other changes, the omitted one stays
+ const third=await notePut(ctx,key,{...five('c'),other:'NEW O'},{'If-Match':'"'+second.body.revision+'"'})();assert.equal(third.status,200);
+ now=await get();assert.equal(now.fields.keyQuotes,'KEEP Q');assert.equal(now.fields.other,'NEW O');
+ // explicit empty string clears
+ const fourth=await notePut(ctx,key,{...five('d'),keyQuotes:'',other:''},{'If-Match':'"'+third.body.revision+'"'})();assert.equal(fourth.status,200);
+ now=await get();assert.equal(now.fields.keyQuotes,'');assert.equal(now.fields.other,'');
+ // omitted over empty stays empty; first save of a note with five keys has no optional keys
+ const fifth=await notePut(ctx,key,five('e'),{'If-Match':'"'+fourth.body.revision+'"'})();assert.equal(fifth.status,200);
+ now=await get();assert.equal(now.fields.keyQuotes,'');
+ const key2=await (async()=>{const runId=await ctx.run();const paper=await ctx.call('POST','/api/v1/projects/project_ui7_test/papers',{operationId:ctx.op(),modelRunId:runId,action:'CREATE_PAPER',title:'Second',authors:['B'],year:2031,doi:'',url:'',publication:''},{'If-None-Match':'*'});return paper.body.resource.itemKey;})();
+ const created=await notePut(ctx,key2,five('f'))();assert.equal(created.status,201);
+ assert.deepEqual(Object.keys((await ctx.call('GET','/api/v1/papers/local/local/'+key2+'/research-note')).body.fields).sort(),[...FIVE].sort());
+ // limits apply to the merged result: a kept 16 KiB value plus other fields still obeys the 48 KiB total
+ const bigNote=await notePut(ctx,key2,{...five('g'),keyQuotes:'x'.repeat(16384),other:'y'.repeat(16384)},{'If-Match':'"'+created.body.revision+'"'})();assert.equal(bigNote.status,200);
+ const tooBig=await notePut(ctx,key2,{...five('g'),researchQuestion:'z'.repeat(16384),argumentsAndContent:'z'.repeat(16384)},{'If-Match':'"'+bigNote.body.revision+'"'})();assert.equal(tooBig.status,422,'merged total over 48 KiB is rejected (kept optional values count)');
 });
