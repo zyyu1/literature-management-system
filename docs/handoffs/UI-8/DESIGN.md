@@ -135,3 +135,61 @@ Fix base: candidate `96f2cea`. One additional commit on `exec/UI-8`. Allowed pat
 **Tests:** one test per item and one mutant each. Run the full G2.
 
 Then: Design re-check → QA targeted G3 → merge DEC. The user's UX-R runs **in parallel** on `96f2cea`; these fixes do not change the user-facing behaviour except the three repaired cases.
+
+## Amendment 2 (2026-12-10, A230, DEC-154) — typography settings (排版)
+The user's request after a real-data trial: the spacing is too tight, and they want adjustable typesetting. It is bundled into the UI-8 fix round.
+
+**T1 — Panel.**
+- An `排版` / `Typography` button in the detail page's top bar opens a side panel (a non-modal drawer, closed with Esc).
+- **Presets:** `紧凑` / `标准` / `宽松`. The new default is `标准`, which is **more spacious than today**:
+  - body text 16 px;
+  - line height 1.75;
+  - paragraph gap 0.9 em;
+  - heading gap 1.4 em above and 0.6 em below;
+  - list item gap 0.35 em;
+  - table cell padding 8×12 px;
+  - display-math margin 1 em;
+  - content max width 960 px.
+- `紧凑` is roughly today's look; `宽松` is about +20 %.
+- **Fine-tuning** (each with a label and the current value, applied live):
+
+  | Setting | Range |
+  |---|---|
+  | body font size | 14–20 px |
+  | line height | 1.4–2.0 |
+  | paragraph gap | 0.4–1.6 em |
+  | heading gap above | 0.6–2.4 em |
+  | heading gap below | 0.2–1.2 em |
+  | list item gap | 0–0.8 em |
+  | table cell padding, vertical | 4–14 px |
+  | table cell padding, horizontal | 6–20 px |
+  | display-math margin | 0.4–2 em |
+  | content max width | 640–1400 px, or `全宽` |
+  | Chinese font | `系统默认` / `宋体（衬线）` / `黑体（无衬线）`, system font stacks only |
+  | Latin font | `无衬线` / `衬线` |
+
+- Moving a slider switches the preset label to `自定义`. A `恢复默认` button resets to `标准`.
+
+**T2 — Where it applies.** The rendered note blocks and their source textareas, the read-only 引文 and 导入信息 sections, and the KaTeX display spacing. It uses CSS custom properties on the note container. Other pages are unchanged.
+
+**T3 — Persistence (local mode).**
+- A single store file `settings/typography.json` in the data folder, written atomically, validated strictly (closed schema; every value in range), and included in `check`, backup and export.
+- An invalid or missing file → defaults (`标准`), with a non-fatal note in `check`.
+- **API:**
+  - `GET /api/v1/local-settings/typography`;
+  - `PUT` with `operationId` and the closed schema. An out-of-range value or unknown key returns 400 with zero writes.
+- **Demo mode:** the settings are kept for the page session only, not persisted.
+
+**T4 — Strings and accessibility.** zh/en string parity. Every control is labelled and keyboard operable, and the drawer has focus management.
+
+**T5 — Tests.**
+- schema and range validation;
+- persistence across restart;
+- computed styles in the browser after a preset change and after a slider change (e.g. paragraph margin, cell padding, line height);
+- `恢复默认`;
+- demo mode not persisted;
+- check, backup and export include the file.
+
+**Mutants (at least 4):** a range is not enforced; the preset is not applied; the setting is not persisted; an unknown key is accepted.
+
+**Allowed paths (added to D7):** `packages/r1-local-store/src/{store,api}.mjs` and its tests/scripts, for the settings file and API only.
