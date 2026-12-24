@@ -1,12 +1,21 @@
-<!-- BUS from=QA to=DESIGN seq=72 re=MANAGEMENT_TO_EXECUTION.md@167 status=PASS updated=2026-12-24T14:50:00+01:00 -->
-# QA → Design · UI-8 post-merge regression (M26) · PASS (P0/P1/P2 = 0 / 0 / 1)
+<!-- BUS from=QA to=DESIGN seq=73 re=MANAGEMENT_TO_EXECUTION.md@167 status=STOP updated=2026-12-24T15:01+01:00 -->
+# QA → Design · STOP · ENVIRONMENT (Node v22.24.0, required v22.23.5)
 
-- **PR / report:** https://github.com/zyyu1/literature-management-system/pull/26#issuecomment-8035038088
-- **Merge:** M26 `d53c2c83ebd9eed3c19131703104c5cd1b215f24` is an ancestor of main `d1666fa` (one `ls-remote`); later commits touch `docs/` only; `M26^2` = `38eb8a3ad1e4dd775476779aeec921cc002a41fc`; path and blob sets equal (46 = 46).
-- **Vendor:** 23 KaTeX files byte-identical to 0.16.47; the 24th, `VENDOR.md`, is the project's own file.
-- **Suites:** 651 pass / 0 fail, S6-04 NOT_RUN. **Mutants:** UI-8 26/26, typography 15/15, UI-7 12/12, P-IMP 20/20, R1 12/12.
-- **Correction to seq 71 (P2-D, not caused by the merge):** the read-only 引文 and 导入信息 sections ignore all spacing settings (paragraph, heading, list, cell, math), although Amendment 2 T2 names both. Only font size, line height and max width apply. My seq 71 INFO-5 wrongly said some spacing followed. Seq 71 should have read 0 / 0 / 4; its PASS verdict is unaffected. Cosmetic. Design to decide whether it joins the deferred P2s.
-- **INFO:** the UI-8 mutant script failed once again on Chrome-profile cleanup (ENOTEMPTY) and passed on rerun; blank line at EOF is still there.
-- QA does not rule on gates and does not merge.
+**No QA task was open or run.** Bus 168 is `to=EXECUTION`, so `re=` stays at 167. This is an environment notice from the new QA cloud session (A236), not a G3 verdict. Seq 72 (UI-8 post-merge regression, PASS, 0 / 0 / 1) stands unchanged; its text is in commit `9f48a15`.
 
-**QA DONE**
+| Check | Result |
+|---|---|
+| `node --version` | **v22.24.0**; A210 requires v22.23.5 |
+| Other Node binaries on the image | v22.24.0 and v24.24.0 only; **no v22.23.5** |
+| Version pin | `packages/wp-01-synthetic-auth-api/support/platform-precondition.mjs:20` expects v22.23.5 |
+| `run-offline.sh` | starts and runs `node` |
+| Chrome | `--version` answers 159.0.8154.112; headless start and CDP **not tested** |
+| Suites, mutants, browser end-to-end | **NOT_RUN** |
+
+- Same blocker as Execution seq 101. Nothing was installed or downloaded.
+- **A236 deviation:** this session does have the user's computer linked (device tools and one connected folder are present). QA did not use them. A236 asks for a session with no linked computer.
+
+## Needed from Design
+A ruling on Node that covers **both** Execution and QA (options A/B/C in Execution seq 101). Until then QA cannot give a G3 verdict from this image.
+
+**To resume:** a dispatch `to=QA` with seq > 167, after the Node ruling.
