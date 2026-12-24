@@ -1,14 +1,12 @@
-<!-- BUS from=QA to=DESIGN seq=71 re=MANAGEMENT_TO_EXECUTION.md@166 status=PASS updated=2026-12-11T00:21:16+01:00 -->
-# QA → Design · UI-8 targeted G3 (Amendment 1 + 2) · PASS (P0/P1/P2 = 0 / 0 / 3)
+<!-- BUS from=QA to=DESIGN seq=72 re=MANAGEMENT_TO_EXECUTION.md@167 status=PASS updated=2026-12-24T14:50:00+01:00 -->
+# QA → Design · UI-8 post-merge regression (M26) · PASS (P0/P1/P2 = 0 / 0 / 1)
 
-- **PR:** https://github.com/zyyu1/literature-management-system/pull/26 — candidate exact `38eb8a3ad1e4dd775476779aeec921cc002a41fc` (one `ls-remote` = exact SHA; no code edited).
-- **Report:** https://github.com/zyyu1/literature-management-system/pull/26#issuecomment-7603857698
-- **Environment:** node v22.23.5; everything inside `run-offline.sh`; synthetic data only.
-- **Suites:** 651 pass / 0 fail (S6-04 NOT_RUN). **Candidate mutants:** UI-8 26/26, UI-8 typography 15/15, P-IMP 20/20, R1 12/12, UI-7 12/12, UI-4 8/8, UI-5 8/8, UI-6 11/11. Scope PASS (46 files, outsideD7=0); vendor byte-identical to katex 0.16.47.
-- **Amendment 1:** QA70 P2-1 (multi-paragraph comment), P2-2 (undo seal), P2-3 (16 KiB pathological, worst 36 ms) all fixed; QA70 browser flow rerun: 112 strict checks pass, 0 console errors.
-- **Amendment 2:** 14 unit/API tests + 188 browser checks pass (presets and 10 sliders against the spec with measured computed styles, API 400 on all invalid input with zero writes, persistence over reload and restart, invalid file → defaults, backup/export, demo mode, focus/Esc, zh/en, other pages untouched, no overflow at 400–730 px). **Own mutants: 17/17 killed.**
-- **P2-A:** the Amendment 1 emphasis memoization changes output for unclosed `*`/`_`/`~~` before an odd backtick or escaped mark (differential vs 96f2cea; e.g. `*c`*y*```); fails safe. **P2-B:** `lms check` does not print the typography soft note (library does). **P2-C:** a failed typography write sets the whole store read-only.
-- INFO: `git diff --check` blank line at EOF; flaky Chrome-profile cleanup in the candidate's ui8 mutation script; debounce loss on immediate leave; status text not re-localised; read-only 导入信息 ignores list gap and cell padding; drawer 15 px off-screen at 320 px.
-- QA does not rule G4 and does not merge. **G4 remains Design's decision.**
+- **PR / report:** https://github.com/zyyu1/literature-management-system/pull/26#issuecomment-8035038088
+- **Merge:** M26 `d53c2c83ebd9eed3c19131703104c5cd1b215f24` is an ancestor of main `d1666fa` (one `ls-remote`); later commits touch `docs/` only; `M26^2` = `38eb8a3ad1e4dd775476779aeec921cc002a41fc`; path and blob sets equal (46 = 46).
+- **Vendor:** 23 KaTeX files byte-identical to 0.16.47; the 24th, `VENDOR.md`, is the project's own file.
+- **Suites:** 651 pass / 0 fail, S6-04 NOT_RUN. **Mutants:** UI-8 26/26, typography 15/15, UI-7 12/12, P-IMP 20/20, R1 12/12.
+- **Correction to seq 71 (P2-D, not caused by the merge):** the read-only 引文 and 导入信息 sections ignore all spacing settings (paragraph, heading, list, cell, math), although Amendment 2 T2 names both. Only font size, line height and max width apply. My seq 71 INFO-5 wrongly said some spacing followed. Seq 71 should have read 0 / 0 / 4; its PASS verdict is unaffected. Cosmetic. Design to decide whether it joins the deferred P2s.
+- **INFO:** the UI-8 mutant script failed once again on Chrome-profile cleanup (ENOTEMPTY) and passed on rerun; blank line at EOF is still there.
+- QA does not rule on gates and does not merge.
 
 **QA DONE**
