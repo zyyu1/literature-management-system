@@ -107,3 +107,13 @@ the same run references (the others read `未使用，不创建` / `Unused, not 
 - Scripts: `test/ui7.test.mjs`, `scripts/mutation-check-ui7.mjs`, `scripts/browser-smoke-ui7.mjs` (headless Chrome via CDP), `scripts/verify-ui7-scope.mjs`.
 
 UI-7 fix round (A223): the detail editor keeps ≥ 240 px and the page scrolls in short windows; quote clean-up strips a pair only when it wraps the whole value with no same-kind quote inside; a note PUT that omits `keyQuotes`/`other` keeps their stored values (only `""` clears).
+
+## FIX-1 (deferred fix pack: P-IMP / UI-7 / UI-8 backlog)
+
+- The read-only 引文 and 导入信息 sections take **every** typography setting like a note block (paragraph, heading, list, table-cell and display-math spacing as well as font size, line height and width).
+- A failed write of `settings/typography.json` affects only that request: `500 SETTINGS_WRITE_FAILED`, the store stays writable, the previous file is untouched and no temp file is left. The page shows `排版设置保存失败` / `Typography settings could not be saved`.
+- `lms check` prints the soft notes after the JSON line, one `SOFT_NOTE <CODE>` line each (for example `SOFT_NOTE INVALID_TYPOGRAPHY_SETTINGS`); they never change the exit code.
+- The emphasis scanner is linear again and renders exactly what the 96f2cea renderer rendered (`test/fixtures/note-preview-96f2cea.mjs` is the oracle, used by tests only).
+- Paper create and edit (`POST …/papers`, `PATCH … SET_PAPER_DETAILS`) apply the page's clean-up (trim; strip one wrapping quote pair that encloses the whole value) to title, DOI, publication, url and each author; authors that end up empty are dropped. The import path is unchanged.
+- Import front matter: the YAML single-quoted `''` escape works in scalars and in inline arrays, also for values that contain `,` or `#` (`authors: ['O''Brien, P.', 'D''Souza']` is two authors, `title: 'it''s # x'` is `it's # x`). Unbalanced quotes remain an error with the line number. This replaces the A215 known limitation.
+- Scripts: `test/fix1.test.mjs`, `scripts/mutation-check-fix1.mjs`, `scripts/browser-smoke-fix1.mjs`, `scripts/verify-fix1-scope.mjs`, `scripts/cleanup.mjs` (Chrome stop and `rm -rf` with retry for the UI-8 scripts).

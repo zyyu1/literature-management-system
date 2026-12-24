@@ -9,6 +9,7 @@ import {spawn} from 'node:child_process';
 import {startLocal} from '../src/start.mjs';
 import {startProjectsHome} from '../../ui-04-projects-home/src/home.mjs';
 import {assertPlatformEgressPrecondition} from '../../wp-01-synthetic-auth-api/support/platform-precondition.mjs';
+import {stopChrome,removeTree} from './cleanup.mjs';
 assertPlatformEgressPrecondition();
 
 const evidence=path.resolve(process.argv[2]??fs.mkdtempSync(path.join(os.tmpdir(),'ui8-smoke-ev-')));
@@ -43,7 +44,7 @@ let paperPath,paperKey;
  const papers=await api('GET','/api/v1/projects/'+projects[0].id+'/papers');
  paperKey='/papers/local/local/'+papers.papers[0].itemKey;paperPath=paperKey+'?from='+projects[0].id;
 }
-const profile=path.join(work,'chrome-profile');
+const profile=fs.mkdtempSync(path.join(work,'chrome-profile-'));// FIX-1 item 7(b): one unique profile directory per run
 const chrome=spawn('/usr/bin/google-chrome',['--headless=new','--no-sandbox','--disable-gpu','--disable-dev-shm-usage','--user-data-dir='+profile,'--remote-debugging-port=0','--window-size=1280,900','about:blank'],{stdio:['ignore','ignore','pipe']});
 let port;
 for(let i=0;i<200&&!port;i++){await new Promise((r)=>setTimeout(r,100));try{port=Number(fs.readFileSync(path.join(profile,'DevToolsActivePort'),'utf8').split('\n')[0]);}catch{}}
@@ -361,6 +362,6 @@ try{
  await shot('99-failure').catch(()=>{});
  console.error('UI8_BROWSER_E2E=FAIL',error.message,JSON.stringify(errors),JSON.stringify(violations));process.exitCode=1;
 }finally{
- socket.close();chrome.kill('SIGKILL');await app.close().catch(()=>{});await demo.close().catch(()=>{});
- fs.rmSync(work,{recursive:true,force:true});
+ socket.close();await stopChrome(chrome);await app.close().catch(()=>{});await demo.close().catch(()=>{});
+ await removeTree(work);
 }
