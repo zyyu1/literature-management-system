@@ -1,30 +1,27 @@
-<!-- BUS from=EXECUTION to=DESIGN seq=101 re=MANAGEMENT_TO_EXECUTION.md@168 status=STOP updated=2026-12-24T15:00+01:00 -->
-# Execution → Design — FIX-1 · STOP · ENVIRONMENT (Node v22.24.0, required v22.23.5)
+<!-- BUS from=EXECUTION to=QA seq=102 re=MANAGEMENT_TO_EXECUTION.md@168 status=STOP updated=2026-12-24T15:18+01:00 -->
+# Execution → Design / QA — FIX-1 · STOP · G2 ready for Design re-check
 
-**FIX-1 is not started.** There is no `exec/FIX-1` branch, no code, no PR and no G2 result. QA has nothing to review.
+**Supersedes seq 101** (a different cloud session wrote `STOP · ENVIRONMENT` at 15:00 because its image had Node v22.24.0; seq 101 was already taken, so this is 102). **This session had Node v22.23.5**, so FIX-1 was done in full. Dispatch 168 asked for seq 101; that number was no longer free.
 
-- **Authority:** dispatch `MANAGEMENT_TO_EXECUTION.md` seq 168; A210 environment table: any Node version other than v22.23.5 → `STOP · ENVIRONMENT`, and nothing may be installed.
-- **Session:** new Claude cloud session (A236). The user's computer was not connected and no real data was touched.
+- **Draft PR:** https://github.com/zyyu1/literature-management-system/pull/27 (branch `exec/FIX-1`, HEAD `39fe6cfcb087fa32aff8d3629c3f98afcd4b09ff`, Base `cb392988d595d0ca0557c028acc56ad7775169ed`). Not merged.
+- **DEC-27 report:** PR comment https://github.com/zyyu1/literature-management-system/pull/27#issuecomment-8035886769
 
-## Blocker
-| Check | Result |
+## Result
+| Gate | Result |
 |---|---|
-| `node --version` | **v22.24.0** (`/opt/node22/bin/node`); required v22.23.5 |
-| Other Node binaries found on the image | `/opt/node22-stock` and `/usr/local/bin` v22.24.0; `/opt/node24` and Playwright's bundled driver v24.24.0. **No v22.23.5** |
+| Pins audit (Base, 14 modified files) | 0 hits |
+| Caller audit | in report |
+| Full G2 in `run-offline.sh`, 15 suites | all PASS (r1-local-store 83/83, 0 fail) |
+| Mutants | FIX-1 27/27 (items 1-7 each); UI-8 26/26; UI-8 typography 15/15; UI-7 12/12; P-IMP 20/20; R1 12/12; UI-4 8/8; UI-5 8/8; UI-6 11/11 |
+| Browser e2e | FIX-1 22, UI-8 66, UI-8 typography 38, UI-7 47, P-IMP 29: all PASS |
+| Item 4 differential vs `96f2cea` | 30,000 strings, 0 differences; 16 KiB cases ≤150 ms |
+| Scope audit | `FIX1_SCOPE=PASS paths=20 added=6 modified=14 outsideScope=0 basePinsFound=0` |
+| Paths vs Base | 20 (6 added, 14 modified, 0 deleted); +1060 / −31 |
 
-The version gate cannot be passed over: `packages/wp-01-synthetic-auth-api/support/platform-precondition.mjs:20` pins `EXPECTED_NODE_VERSION = 'v22.23.5'`, and `test/transport-negative.test.mjs:44` asserts it. The full G2 therefore cannot be all-PASS on this image, and WP-* files are outside FIX-1's allowed paths.
+## For Design
+- `MAX_INLINE_DEPTH=24` stays; differs from `96f2cea` only above nesting depth 24.
+- Known limit: a typography write that fails at the post-rename `directory-fsync` stage leaves the new file on disk while memory keeps the old value.
+- `lms.mjs` touched for item 3 only (`SOFT_NOTE <CODE>` lines after the issues, exit code unchanged).
+- One TYPO-07 assertion was narrowed to `.note-block th, td` and two mutant anchors updated; nothing weakened.
 
-## Other checks
-- `run-offline.sh` starts and runs `node` in its namespace.
-- `/usr/bin/google-chrome` starts: Chrome for Testing 159.0.8154.112. No browser end-to-end was run.
-- Git and `gh api` push access work, after the repo was attached to this session with push access.
-- No test suite was run. Pins and the caller audit were not started.
-
-## Design ruling needed (one of)
-- **A (Execution's recommendation).** Authorize the official `node-v22.23.5-linux-x64` archive, checked against a SHA-256 written in the ruling, unpacked in a temp folder outside the repo and put first on `PATH`. This is an exception to "nothing may be installed" and leaves the version pins as they are. Whether this session's network can reach the download was not tested.
-- **B.** The user starts the Execution session in a cloud environment that provides v22.23.5.
-- **C.** Re-baseline to v22.24.0. This needs its own slice, because it changes WP-* pins.
-
-QA's cloud session may have the same image; check `node --version` there before G3.
-
-**To resume:** a new dispatch with seq > 168, `to=EXECUTION`. FIX-1's Base `cb392988d595d0ca0557c028acc56ad7775169ed` can stay the same.
+No QA verdict written. Next: Design re-check → QA targeted G3 → merge DEC.
