@@ -7,6 +7,7 @@ import {parseStrictJson} from '../../wp-03-guarded-r1-writes/src/strict-json.mjs
 import {isUtf8} from 'node:buffer';
 import {checkProjectName,normalizeProjectDescription,parseIfMatch,ROUTE_FIELDS} from '../../wp-03-guarded-r1-writes/src/contract.mjs';
 import {applyImport,importInfo,previewImport,NOTE_FIELDS as IMPORT_NOTE_FIELDS} from './import.mjs';
+import {typographyProblem} from '../../ui-04-projects-home/web/note-typography.mjs';
 
 const id=()=>randomUUID().replaceAll('-','');
 const fail=(code,status=422)=>{throw Object.assign(new Error(code),{status,code});};
@@ -31,6 +32,7 @@ const schemas={
  important:ROUTE_FIELDS.important,
  importPreview:['operationId','modelRunId','folder'],
  importApply:['operationId','modelRunId','folder','files'],
+ typography:['operationId','modelRunId','settings'],
 };
 const IMPORT_BODY_LIMIT=1024*1024;
 const CONFLICT_FIELD_RE=new RegExp('^(?:'+[...IMPORT_NOTE_FIELDS,'readingStatus','authors','year','doi','publication','url'].join('|')+'|record\\.[A-Za-z_][A-Za-z0-9_]*)$');
@@ -105,6 +107,17 @@ export async function createLocalApi(store,{log=()=>{}}={}){
    }
    const ack=(resource,status=200)=>send(status,{outcome:'CONFIRMED',durable:true,saved:true,runId,resource,revision:resource.revision,note:resource});
    if(parts[0]==='local-info'&&request.method==='GET')return send(200,{local:true,path:store.directory,readOnly:store.readOnly,reasons:store.issues,ignoredTemporaryCount:store.ignored.length});
+   // UI-8 Amendment 2 T3: typography settings. Closed schema; an unknown key or an out-of-range value is a 400 and nothing is written.
+   if(parts[0]==='local-settings'&&parts[1]==='typography'&&parts.length===2){
+    if(request.method==='GET')return send(200,{runId,settings:store.typography(),stored:store.typographyStored});
+    if(request.method==='PUT'){
+     closedIntent(body,schemas.typography);
+     const problem=typographyProblem(body.settings);
+     if(problem)fail(problem,400);
+     const settings=store.setTypography(body.settings);
+     return send(200,{outcome:'CONFIRMED',durable:true,saved:true,runId,settings,stored:true});
+    }
+   }
    if(parts[0]==='local-export'&&request.method==='POST')return send(200,{file:store.export()});
    if(importRoute&&request.method==='POST'&&['preview','apply'].includes(parts[1])){
     closedIntent(body,parts[1]==='apply'?schemas.importApply:schemas.importPreview);
