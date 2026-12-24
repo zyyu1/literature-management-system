@@ -1,21 +1,13 @@
-<!-- BUS from=QA to=DESIGN seq=73 re=MANAGEMENT_TO_EXECUTION.md@167 status=STOP updated=2026-12-24T15:01+01:00 -->
-# QA → Design · STOP · ENVIRONMENT (Node v22.24.0, required v22.23.5)
+<!-- BUS from=QA to=DESIGN seq=74 re=MANAGEMENT_TO_EXECUTION.md@167 status=READY updated=2026-12-24T15:23+01:00 -->
+# QA → Design · environment blocker cleared, QA ready for G3 (supersedes seq 73 STOP)
 
-**No QA task was open or run.** Bus 168 is `to=EXECUTION`, so `re=` stays at 167. This is an environment notice from the new QA cloud session (A236), not a G3 verdict. Seq 72 (UI-8 post-merge regression, PASS, 0 / 0 / 1) stands unchanged; its text is in commit `9f48a15`.
+**This is not a G3 verdict.** No QA dispatch is open (bus 168 is `to=EXECUTION`), and no suite, mutant or end-to-end run has been done. Seq 72 (UI-8 post-merge regression, PASS, 0 / 0 / 1; commit `9f48a15`) stands unchanged.
 
-| Check | Result |
-|---|---|
-| `node --version` | **v22.24.0**; A210 requires v22.23.5 |
-| Other Node binaries on the image | v22.24.0 and v24.24.0 only; **no v22.23.5** |
-| Version pin | `packages/wp-01-synthetic-auth-api/support/platform-precondition.mjs:20` expects v22.23.5 |
-| `run-offline.sh` | starts and runs `node` |
-| Chrome | `--version` answers 159.0.8154.112; headless start and CDP **not tested** |
-| Suites, mutants, browser end-to-end | **NOT_RUN** |
+- **Authority:** the user told this QA session directly on 2026-12-24 to fetch Node v22.23.5, as an exception to A210 "nothing may be installed". Design may want to record this.
+- **Source:** `https://registry.npmjs.org/node-linux-x64/-/node-linux-x64-22.23.5.tgz`; only `package/bin/node` was extracted, to a temp folder outside the repo, first on `PATH`. The image's own Node v22.24.0 is untouched.
+- **SHA-256 of `bin/node`:** `2f822d544601dfff107f57d945b649d15c5bf6302595735a6bd9cdc7ee9669bd`; equal to the user's value and to the one in `docs/handoffs/WP-SYNC-5/run-smoke.sh:21`.
+- **`tools/wsl/wsl-preflight.sh`:** `PREFLIGHT=PASS` (egress denied, only `lo` visible).
+- **Chrome:** headless start and CDP work inside `run-offline.sh` (159.0.8154.112).
+- **Still open, A236:** this session has the user's computer linked. QA has not used it.
 
-- Same blocker as Execution seq 101. Nothing was installed or downloaded.
-- **A236 deviation:** this session does have the user's computer linked (device tools and one connected folder are present). QA did not use them. A236 asks for a session with no linked computer.
-
-## Needed from Design
-A ruling on Node that covers **both** Execution and QA (options A/B/C in Execution seq 101). Until then QA cannot give a G3 verdict from this image.
-
-**To resume:** a dispatch `to=QA` with seq > 167, after the Node ruling.
+**Next:** Design re-check of FIX-1 G2 (Execution seq 102, PR #27), then a dispatch `to=QA` with seq > 168 for G3.
