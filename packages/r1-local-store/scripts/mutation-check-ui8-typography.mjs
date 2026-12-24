@@ -8,6 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {assertPlatformEgressPrecondition} from '../../wp-01-synthetic-auth-api/support/platform-precondition.mjs';
+import {removeTree} from './cleanup.mjs';
 assertPlatformEgressPrecondition();
 const root=fileURLToPath(new URL('../../../',import.meta.url));
 const ui='packages/ui-04-projects-home/';
@@ -18,7 +19,7 @@ const APPEND=Symbol('append');
 const unit=[
  ['range-not-enforced',schema,[["item < min || item > max || ",""]],'TYPO-01'],
  ['unknown-key-accepted',schema,[["for (const key of Object.keys(value)) if (!SETTING_KEYS.includes(key)) return 'UNKNOWN_FIELD';",""]],'TYPO-01'],
- ['setting-not-persisted',store,[["atomicWrite(path.join(directory,TYPOGRAPHY_FILE),{schemaVersion:1,settings:structuredClone(settings)},step);","void step;"]],'TYPO-02'],
+ ['setting-not-persisted',store,[["atomicWrite(path.join(directory,TYPOGRAPHY_FILE),{schemaVersion:1,settings:structuredClone(settings)},step,{cleanup:true});","void step;"]],'TYPO-02'],
  ['store-writes-invalid-input',store,[["if(typographyProblem(settings)!==null)throw new StoreError('INVALID_SETTINGS');",""]],'TYPO-02'],
  ['invalid-file-is-fatal-not-a-note',store,[["}catch{softNotes.push('INVALID_TYPOGRAPHY_SETTINGS');}","}catch{softNotes.push('INVALID_TYPOGRAPHY_SETTINGS');issues.push('INVALID_TYPOGRAPHY_FILE');}"]],'TYPO-03'],
  ['export-omits-settings',store,[["...(report.settings.typography?{settings:{typography:structuredClone(report.settings.typography)}}:{})",""]],'TYPO-04'],
@@ -77,4 +78,4 @@ try{
   }
  }
  console.log('UI8_TYPO_MUTATION_SUMMARY killed='+killed+'/'+total);
-}finally{fs.rmSync(scratch,{recursive:true,force:true});}
+}finally{await removeTree(scratch);}

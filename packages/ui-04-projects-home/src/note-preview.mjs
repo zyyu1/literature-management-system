@@ -35,8 +35,12 @@ function mathHtml(tex, display, options) {
   if (typeof options.math === 'function') return options.math(tex, display);
   return display ? '<pre class="math-source">' + escapeHtml('$$\n' + tex + '\n$$') + '</pre>' : '<code class="math-source">' + escapeHtml('$' + tex + '$') + '</code>';
 }
-// Linear-time scanning (QA70 P2-3): a failed search for a closer is remembered per delimiter (a later opener of the same kind
-// would fail too), bracket pairs come from one stack pass, link tails are length-bounded, and nesting depth is capped.
+// Linear-time scanning (QA70 P2-3): a failed search for a code-span or `$$` closer is remembered (a later opener would fail too),
+// bracket pairs come from one stack pass, link tails are length-bounded, and nesting depth is capped.
+// FIX-1 item 4 (QA71 P2-A): the emphasis closer search is NOT start-independent (it skips backslash pairs and the text between two
+// backticks, so its path depends on where it starts). It is a deterministic walk: the next position depends on the current one only.
+// A walk that fails marks the positions it landed on; a later walk that lands on a marked position can only fail too, so it stops
+// there. Every position is landed on at most once per delimiter by failing walks, and the output equals the 96f2cea renderer's.
 const MAX_INLINE_DEPTH = 24;
 const LINK_TAIL = /\(([^)\s]{0,2048})(?:\s+"[^"]{0,512}")?\)/y;
 function matchBrackets(text) {
@@ -56,6 +60,7 @@ function inline(text, options, noLink = false, depth = 0) {
   const failedFrom = new Map();
   const failed = (key, from) => failedFrom.has(key) && from >= failedFrom.get(key);
   const remember = (key, from) => { if (!failedFrom.has(key) || from < failedFrom.get(key)) failedFrom.set(key, from); };
+  const deadEnds = new Map();
   let brackets = null;
   while (i < n) {
     const char = text[i];
@@ -107,9 +112,14 @@ function inline(text, options, noLink = false, depth = 0) {
       const run = text.startsWith(char + char, i) ? 2 : 1;
       const mark = char.repeat(run);
       const intraword = char === '_' && isWord(text[i - 1]);
-      if (!intraword && !(char === '~' && run === 1) && !isSpace(text[i + run]) && depth < MAX_INLINE_DEPTH && !failed(mark, i + run + 1)) {
+      if (!intraword && !(char === '~' && run === 1) && !isSpace(text[i + run]) && depth < MAX_INLINE_DEPTH) {
+        let dead = deadEnds.get(mark);
+        if (!dead) { dead = new Uint8Array(n); deadEnds.set(mark, dead); }
+        const path = [];
         let close = -1;
         for (let j = i + run + 1; j < n; j++) {
+          if (dead[j]) break;
+          path.push(j);
           if (text[j] === '\\') { j++; continue; }
           if (text[j] === tick) { const skip = text.indexOf(tick, j + 1); if (skip > 0) j = skip; continue; }
           if (text.startsWith(mark, j) && !isSpace(text[j - 1]) && (run === 2 || text[j + 1] !== char) && !(char === '_' && isWord(text[j + run]))) { close = j; break; }
@@ -118,7 +128,7 @@ function inline(text, options, noLink = false, depth = 0) {
           const tag = char === '~' ? 'del' : run === 2 ? 'strong' : 'em';
           out += '<' + tag + '>' + inline(text.slice(i + run, close), options, noLink, depth + 1) + '</' + tag + '>'; i = close + run; continue;
         }
-        remember(mark, i + run + 1);
+        for (const at of path) dead[at] = 1;
       }
     }
     out += escapeHtml(char); i++;
