@@ -1,5 +1,7 @@
 # D007 — Architecture and Deployment Governance (D007-A33 / D007-A38 G4 partial)
 
+**D007-A234 UI-8 G5 CLOSED — 2026-12-24:** [A234](D007_A234_UI8_G5_CLOSED.md): QA72 M26 regression 651/651; UI-8 closed; P2-D and earlier P2s in fix-pack backlog; next slice = user's choice.
+
 **D007-A233 UI-8 MERGED — 2026-12-24:** [A233](D007_A233_UI8_MERGED.md): merged M26 `d53c2c8` (DEC-157=A); post-merge regression to QA (bus 167).
 
 **D007-A232 UI-8 G3 ACCEPTED — 2026-12-11:** [A232](D007_A232_UI8_G3_ACCEPTED.md): QA71 PASS 0/0/3 at `38eb8a3`; P2s deferred to backlog (DEC-156=A); user typography trial then merge.
