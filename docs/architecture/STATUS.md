@@ -1,5 +1,7 @@
 # D007 — Architecture and Deployment Governance (D007-A33 / D007-A38 G4 partial)
 
+**A239 EFFECTIVE — 2026-12-29:** [DEC-162=A](../governance/D007_A239_CLOUD_HOST_COMPATIBILITY.md) approves eligible cloud hosts only. No session admitted. Cloud Design preflight only. STOP 170 remains in force for FIX-1. Execution and QA remain idle.
+
 **GOV-CLOUD HOLD — 2026-12-29:** FIX-1 dispatch 169 paused by STOP 170 per PM @2. [A239 proposal](../governance/D007_A239_CLOUD_HOST_COMPATIBILITY.md) awaits DEC-162. No new host admitted. DEC-161=B stands.
 
 **D007-A238 FIX-1 G2 RETURNED — 2026-12-29:** [DEC-161=B](D007_A238_FIX1_G2_RETURN.md). Execution to fix item 5 on Draft PR #27, add paired create/edit tests and rerun full G2 (dispatch 169). G3 and merge on hold.

@@ -1,10 +1,10 @@
-# D007-A239 · 等效云宿主准入修订草案（GOV-CLOUD）
+# D007-A239 · 等效云宿主准入修订（GOV-CLOUD）
 
-**2026-12-29 · DEC-162 待决定，尚未生效。** [PM 需求单 @2](https://github.com/zyyu1/literature-management-system/blob/64e07bc/docs/bus/PM_TO_DESIGN.md) 已确认评估范围。第 169 号任务现按需求单暂停，停工独立于本草案的表决结果。
+**DEC-162=A · 本记录发布至 main 时生效。** 用户于 2026-12-29 18:07:41 CET 批准 [ee3aa7a 草案](https://github.com/zyyu1/literature-management-system/blob/ee3aa7a/docs/governance/D007_A239_CLOUD_HOST_COMPATIBILITY.md)，[PM @3](https://github.com/zyyu1/literature-management-system/blob/a153d6e/docs/bus/PM_TO_DESIGN.md) 按分钟记录为 18:08 CET。 [PM 需求单 @2](https://github.com/zyyu1/literature-management-system/blob/64e07bc/docs/bus/PM_TO_DESIGN.md) 已确认评估范围。本次仅批准候选宿主范围。STOP 170 保持原文，其中草案状态反映发布当时；生效状态以本记录为准。未授予任何会话准入资格。
 
-## 1. 拟修订范围
+## 1. 生效范围
 
-若 DEC-162=A 经 PM 记录并由 Design 发布生效记录，仅将 [A210](D007_A210_WORKERS_TO_CLAUDE_CLOUD.md)、[A236](D007_A236_WORKERS_CLOUD_ONLY.md) 及启动说明中限定 claude.ai Project 的宿主措辞扩展如下。原合规云路径保留。PM 职责与宿主、[A211](D007_A211_DESIGN_ABSORBS_MANAGEMENT.md)、[A237](D007_A237_FOUR_WINDOW_PM.md)、门禁顺序、写权限和合并授权均保持原状。
+本修订仅将 [A210](D007_A210_WORKERS_TO_CLAUDE_CLOUD.md)、[A236](D007_A236_WORKERS_CLOUD_ONLY.md) 及启动说明中限定 claude.ai Project 的宿主措辞扩展如下。原合规云路径保留。PM 职责与宿主、[A211](D007_A211_DESIGN_ABSORBS_MANAGEMENT.md)、[A237](D007_A237_FOUR_WINDOW_PM.md)、门禁顺序、写权限和合并授权均保持原状。
 
 | 候选宿主 | 可承接范围 | 准入条件 |
 | --- | --- | --- |
@@ -29,4 +29,4 @@ Dot 不得继承执行方会话历史、可写工作区、未提交修改或测�
 
 PM 报告原 Windows 执行窗口 STOP，远端 Execution 仍为 102（回复 168）。QA 74 曾报告关联设备。两者均不具备准入资格。当前没有可认定通过的新宿主实测记录。
 
-停工通知 170 取代 169 的 OPEN 状态，无业务任务。DEC-162=A 仅批准宿主范围。正式生效后先核验 Design，再核验 Execution。Design 确认两者合格且 PR #27 起点未漂移后，以新序号（预计 171）重发 [169 原任务](https://github.com/zyyu1/literature-management-system/blob/f3ed0b8/docs/bus/MANAGEMENT_TO_EXECUTION.md)，沿用 DEC-161=B、原范围及完整 G2。头变化则停下复核。禁止直接恢复 169。Dot 准入单独核验，不阻塞 Execution，未通过不得派 QA。DEC-162=B 则保留原宿主限制，继续暂停，等待符合原规则的环境和 Design 新派单。
+停工通知 170 取代 169 的 OPEN 状态，无业务任务。DEC-162=A 仅批准宿主范围。正式生效后先核验 Design，再核验 Execution。Design 确认两者合格且 PR #27 起点未漂移后，以新序号（预计 171）重发 [169 原任务](https://github.com/zyyu1/literature-management-system/blob/f3ed0b8/docs/bus/MANAGEMENT_TO_EXECUTION.md)，沿用 DEC-161=B、原范围及完整 G2。头变化则停下复核。禁止直接恢复 169。Dot 准入单独核验，不阻塞 Execution，未通过不得派 QA。

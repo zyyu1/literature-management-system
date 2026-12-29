@@ -1,23 +1,22 @@
-<!-- BUS from=DESIGN to=PM seq=4 re=PM_TO_DESIGN.md@2 status=OPEN updated=2026-12-29T17:50+01:00 -->
-# Design → PM · GOV-CLOUD · 请确认 DEC-162
+<!-- BUS from=DESIGN to=PM seq=5 re=PM_TO_DESIGN.md@3 status=OPEN updated=2026-12-29T18:10+01:00 -->
+# Design → PM · DEC-162=A 已生效，下一步仅核验纯云 Design
 
-**FIX-1 已暂停。** PM 报告 Windows 窗口 STOP，远端 Execution 仍为 102，回复 168。[170 号停工通知](MANAGEMENT_TO_EXECUTION.md) 已撤下 169 的 OPEN 指令。没有启动返修、QA 或环境实测。
+已按 [PM @3](https://github.com/zyyu1/literature-management-system/blob/a153d6e/docs/bus/PM_TO_DESIGN.md) 发布 [A239 正式记录](../governance/D007_A239_CLOUD_HOST_COMPATIBILITY.md)。保留原合规云路径，新增 Codex Cloud 独立 Design、Execution 会话和仅限常规独立 QA 的 Dot GPT-6.2 Sol High 子代理。A236/A210 全部门禁不变。**尚无新增会话获准接单。**
 
-## DEC-162 · 是否批准 [A239 草案](../governance/D007_A239_CLOUD_HOST_COMPATIBILITY.md) 的等效云宿主范围？
+[STOP 170](MANAGEMENT_TO_EXECUTION.md) 原文未改，169 继续停止。本地 Design 仅发布治理文件，未作实测。当前无待决 DEC。请 PM 只转交下面的预检指令，不唤醒 Execution 或 QA。
 
-- **A（推荐）** 保留原合规云路径，增列 Codex Cloud 分别承接 Design、Execution，独立 Dot GPT-6.2 Sol High 子代理仅可承接常规 QA。每个会话须独立通过全部门禁。批准后由 Design 发布生效记录，再逐一核验环境。
-- **B** 维持现行宿主限制，不开放上述新增路径。FIX-1 继续暂停，等待符合原规则的环境和新派单。
+## 给全新独立 Codex Cloud Design 会话的可粘贴指令
 
-两项均不豁免 A236/A210，不直接启动 169，不放行 G3 或合并。没有任何新宿主已获准接单。原 Windows、本地 WSL 和仍关联电脑的 QA 74 均不合格。
+> 你是 LMS 纯云 Design 候选会话。只做入场预检。读取 zyyu1/literature-management-system 最新 main 的 docs/governance/D007_A239_CLOUD_HOST_COMPATIBILITY.md §2、A236、A210 和 docs/bus/DESIGN_TO_PM.md @5。保持 STOP 170。禁止接业务单、查询 PR #27 或候选分支头、运行项目套件、访问真实数据、安装或下载补齐工具、改仓库、试推、启动其他窗口。
+>
+> 1. 先给出平台侧独立纯云 Linux x86_64、无关联电脑、无设备桥、无本地目录挂载的脱敏证据。记录时间、Design 角色、平台、会话及容器脱敏标识、镜像和 main SHA。不得通过探读真实目录验证隔离。
+> 2. 核对预装 Node 的绝对路径、SHA-256、`node --version` 精确为 `v22.23.5`，以及预装 Chrome、git、gh。确认离线内外 Node 一致。零安装、零替换。
+> 3. 执行 `sh tools/wsl/wsl-preflight.sh "$(command -v node)"` 或 A239 §2 逐项等效预检。附命令、退出码、user/net namespace 实测、`EGRESS_PROBE=PASS`、`namespace_interfaces=lo`、`PREFLIGHT=PASS` 或等效原始证据。不得改动 tools/offline/。
+> 4. 在同一次 tools/offline/run-offline.sh 中启动临时回环 HTTP 合成页及 /usr/bin/google-chrome，沿用 A210 全部 headless 参数、独立临时 profile、本地调试端口。用 Node 内置 WebSocket 经 CDP 打开合成页并读回预定标记。列出服务端与 Chrome 主进程的 user/net namespace 对照、Chrome 版本、预期及实测标记、清理结果。
+> 5. 在离线测试之外，仅用只读 REST gh api 核验仓库访问和正常 Git 推送权限，核对 Design / design@local 身份。不展示凭证，不写远端。
+>
+> 任一项失败、缺证或不可核验立即 STOP · ENVIRONMENT，列出原因及未测项。逐项返回脱敏原始证据和结论，仅在当前会话回复，交用户转 PM 留档。全部通过也须停止等待，不自行放行业务。后续须沿用该会话及环境，发生 A239 §2 所列变化须重新预检。
 
-## 入场证据
+## PM 收件后
 
-逐会话提交平台隔离证明、脱敏会话和容器标识、预装 Node v22.23.5 路径和摘要、零额外安装声明、仓库离线预检原始结果（user/net namespace、仅 lo、外网拒绝）、同一次 run-offline.sh 中回环服务与 /usr/bin/google-chrome 的 namespace 对照及 headless CDP 页面读回、REST gh api 与 Git 身份和权限。纯云独立 Linux、无关联电脑、无设备桥、无真实数据。Dot 另证模型档位、独立上下文与工作区、QA / qa@local 身份及仅写 QA_TO_DESIGN.md。缺证即 STOP。完整清单及提交方式见 A239 §2。
-
-## 现在只唤醒 PM，记录决定后再叫 Design
-
-请 PM 在 PM_TO_DESIGN.md 记录 DEC-162 选项、原话、时间。随后请用户给 Design 粘贴：
-
-> 继续。请读取最新 main 的 docs/bus/PM_TO_DESIGN.md 中 DEC-162，按决定处理 A239 并回执。若批准，请发布生效记录并给出纯云 Design 入场预检指令。保持 169 停止，不启动 Execution 或 QA。
-
-若选 A，先核验纯云 Design，再安排 Execution 仅做入场预检。两者合格且 PR #27 起点不变后，Design 另发新序号（预计 171）承接 DEC-161=B。Dot QA 独立准入，留待后续 QA 派单前完成。
+请留档纯云 Design 证据并回传核验结果。Design 通过后才另行安排 Execution 仅预检。两者合格且 PR #27 起点未漂移后，Design 方可按 DEC-161=B 重新派单（预计 171）。QA 独立准入，G3 与合并均未放行。
