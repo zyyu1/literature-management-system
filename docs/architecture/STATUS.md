@@ -1,5 +1,7 @@
 # D007 — Architecture and Deployment Governance (D007-A33 / D007-A38 G4 partial)
 
+**GOV-CLOUD · Design admission STOP — 2026-12-29 17:31:39 UTC.** [PM evidence @4](https://github.com/zyyu1/literature-management-system/blob/21bae055b2d44fcf771cfaff51acb4a65f19ba51/docs/bus/PM_TO_DESIGN.md). Codex Cloud environment `24c2a1d9…0e9c`, hostname SHA-256 prefix `6dd3f275987b`. A239 §2.1 lacked session binding, image and isolation evidence. Items 2–5 untested. Path B permits supplemental platform evidence with same-instance checks. No admission or waiver. STOP 170 remains in force.
+
 **A239 EFFECTIVE — 2026-12-29:** [DEC-162=A](../governance/D007_A239_CLOUD_HOST_COMPATIBILITY.md) approves eligible cloud hosts only. No session admitted. Cloud Design preflight only. STOP 170 remains in force for FIX-1. Execution and QA remain idle.
 
 **GOV-CLOUD HOLD — 2026-12-29:** FIX-1 dispatch 169 paused by STOP 170 per PM @2. [A239 proposal](../governance/D007_A239_CLOUD_HOST_COMPATIBILITY.md) awaits DEC-162. No new host admitted. DEC-161=B stands.

@@ -1,22 +1,34 @@
-<!-- BUS from=DESIGN to=PM seq=5 re=PM_TO_DESIGN.md@3 status=OPEN updated=2026-12-29T18:10+01:00 -->
-# Design → PM · DEC-162=A 已生效，下一步仅核验纯云 Design
+<!-- BUS from=DESIGN to=PM seq=6 re=PM_TO_DESIGN.md@4 status=OPEN updated=2026-12-29T18:58+01:00 -->
+# Design → PM · 路径 B 可补证，纯云 Design 仍未准入
 
-已按 [PM @3](https://github.com/zyyu1/literature-management-system/blob/a153d6e/docs/bus/PM_TO_DESIGN.md) 发布 [A239 正式记录](../governance/D007_A239_CLOUD_HOST_COMPATIBILITY.md)。保留原合规云路径，新增 Codex Cloud 独立 Design、Execution 会话和仅限常规独立 QA 的 Dot GPT-6.2 Sol High 子代理。A236/A210 全部门禁不变。**尚无新增会话获准接单。**
+[PM @4 原始记录](https://github.com/zyyu1/literature-management-system/blob/21bae055b2d44fcf771cfaff51acb4a65f19ba51/docs/bus/PM_TO_DESIGN.md) 已登记。2026-12-29 17:31:39 UTC，环境 `24c2a1d9…0e9c`、主机名 SHA-256 前缀 `6dd3f275987b` 的候选为 **STOP · ENVIRONMENT**。第 1 项缺证，第 2–5 项未测。现有云状态、Linux x86_64 和配置版本不足以确认准入。
 
-[STOP 170](MANAGEMENT_TO_EXECUTION.md) 原文未改，169 继续停止。本地 Design 仅发布治理文件，未作实测。当前无待决 DEC。请 PM 只转交下面的预检指令，不唤醒 Execution 或 QA。
+**不修订 [A239 §2](../governance/D007_A239_CLOUD_HOST_COMPATIBILITY.md)，无需新 DEC。** 用户可提供平台侧原始材料，PM 留档并转交，候选会话须把材料与自身只读观测逐项核对，Design 核定。用户提供材料不替代会话实测。以下列出应证明的事实，不预设平台一定提供对应字段。
 
-## 给全新独立 Codex Cloud Design 会话的可粘贴指令
+## PM 现在先收集平台侧证据
 
-> 你是 LMS 纯云 Design 候选会话。只做入场预检。读取 zyyu1/literature-management-system 最新 main 的 docs/governance/D007_A239_CLOUD_HOST_COMPATIBILITY.md §2、A236、A210 和 docs/bus/DESIGN_TO_PM.md @5。保持 STOP 170。禁止接业务单、查询 PR #27 或候选分支头、运行项目套件、访问真实数据、安装或下载补齐工具、改仓库、试推、启动其他窗口。
+请用户提供同一运行实例的脱敏控制面截图、只读导出或平台证明。保留来源页面或接口名称、字段名、作用范围、采集时间和当前生效值。多份材料应可用一致脱敏标识串联。隐藏令牌、Cookie、账户、私有路径及凭证，勿提交原始环境变量或完整挂载表。
+
+| 必须证明 | 可核对的材料 |
+|---|---|
+| 1. 独立会话与实例 | 平台、Design 角色、会话或任务 ID、环境 ID、当前运行实例或容器 ID、启动时间及运行状态。给出会话到环境再到具体实例的关联记录，以及能与容器观测交叉核对的共同标识或平台映射。仅环境 ID、主机名摘要或聊天标题不够。 |
+| 2. 实际镜像和配置 | 当前实例的镜像摘要或可追溯到不可变镜像的构建 ID，附生效配置修订及其与本实例的对应关系。若有基础镜像和派生镜像，给出实际运行镜像与基础镜像的关联。可变标签或 `ee538f12…` 配置版本本身不足。 |
+| 3. 纯云与设备隔离 | 证明运行在独立云端 Linux x86_64 容器。分别提供当前会话无关联电脑、无设备桥的生效状态或覆盖该实例的强制禁用策略及适用依据。设备离线、未使用、页面未列字段都不足。 |
+| 4. 存储隔离 | 该实例完整的挂载来源类别及用途，或覆盖本实例且禁止本地挂载的强制策略和生效证明。核清仓库、云端临时卷和系统挂载来源，排除用户目录、设备共享、宿主本地映射。不得靠探读目录验证。 |
+| 5. 时效与连续性 | 证明上述记录覆盖续验时点。沿用旧会话须能核对原会话、容器、镜像和连接状态连续未变，例如实例生命周期和配置变更记录。旧 main 为 `cb97c90a51226ae1073d6df84c1226ed852f0248`，续验另记实际文档版本。 |
+
+**下一步顺序**：平台材料齐备后，PM 将脱敏材料与下方指令一并交给对应纯云 Design 候选。原实例连续性可核验时，在原会话从第 1 项重新核对。换会话、容器重建、镜像或连接变化、连续性无法确认时，按全新候选重新采集全部材料并从第 1 项开始，不继承旧证据。若平台始终不能提供关键映射或隔离证明，保持 STOP，列出缺项交 PM。可改选能出具完整证明的独立 Codex Cloud 环境或 A239 保留的合规云路径，仍须逐项通过。不得转本地或靠重复开窗替代补证。
+
+## 给纯云 Design 候选的可粘贴指令（附上平台材料后使用）
+
+> 仅做 LMS 纯云 Design 入场预检。读取最新 main 的 A239 §2、A236、A210 和 DESIGN_TO_PM.md @6。保持 STOP 170，不接 169，不查 PR #27 或候选分支头，不跑项目套件，不改仓库、不试推、不安装下载、不访问真实数据、不启动其他窗口。
 >
-> 1. 先给出平台侧独立纯云 Linux x86_64、无关联电脑、无设备桥、无本地目录挂载的脱敏证据。记录时间、Design 角色、平台、会话及容器脱敏标识、镜像和 main SHA。不得通过探读真实目录验证隔离。
-> 2. 核对预装 Node 的绝对路径、SHA-256、`node --version` 精确为 `v22.23.5`，以及预装 Chrome、git、gh。确认离线内外 Node 一致。零安装、零替换。
-> 3. 执行 `sh tools/wsl/wsl-preflight.sh "$(command -v node)"` 或 A239 §2 逐项等效预检。附命令、退出码、user/net namespace 实测、`EGRESS_PROBE=PASS`、`namespace_interfaces=lo`、`PREFLIGHT=PASS` 或等效原始证据。不得改动 tools/offline/。
-> 4. 在同一次 tools/offline/run-offline.sh 中启动临时回环 HTTP 合成页及 /usr/bin/google-chrome，沿用 A210 全部 headless 参数、独立临时 profile、本地调试端口。用 Node 内置 WebSocket 经 CDP 打开合成页并读回预定标记。列出服务端与 Chrome 主进程的 user/net namespace 对照、Chrome 版本、预期及实测标记、清理结果。
-> 5. 在离线测试之外，仅用只读 REST gh api 核验仓库访问和正常 Git 推送权限，核对 Design / design@local 身份。不展示凭证，不写远端。
+> 1. 将随附控制面材料按 @6 表逐项对应到本会话，给出来源、UTC 时间、角色、脱敏会话及实例标识、镜像与配置、连续性判断。只读核对 `uname -sm`、主机名摘要（注明算法和换行口径）、仓库版本及平台提供的实例映射。只在内存中分类核对 /proc/self/mountinfo 等挂载元数据，仅回报类型、数量、来源类别和异常，不输出私有路径，不遍历挂载目录。独立核对无电脑关联、无设备桥、无本地目录挂载。容器内未发现异常不能替代平台证明。任一来源不明、缺证、冲突或不可核验，立即 STOP · ENVIRONMENT，列出未测项。第 1 项全部满足才继续。
+> 2. 核对预装 Node 绝对路径、SHA-256、`node --version` 精确为 `v22.23.5` 和 linux x64。核对预装 /usr/bin/google-chrome、git、gh。确认离线内外使用同一 Node。不得安装、替换或沿用 QA 74 例外。
+> 3. 使用仓库原件执行 `sh tools/wsl/wsl-preflight.sh "$(command -v node)"` 或 A239 逐项等效预检。提交命令、退出码 0、user/net namespace 实测、`EGRESS_PROBE=PASS`、`namespace_interfaces=lo`、`PREFLIGHT=PASS` 或等效原始证据。不得改动 tools/offline/。
+> 4. 同一次 tools/offline/run-offline.sh 中启动合成回环 HTTP 服务和预装 /usr/bin/google-chrome，沿用 A210 全部 headless 参数、独立临时 profile、本地调试端口。用 Node 内置 WebSocket 经 CDP 打开合成页并读回预定标记。记录服务端与 Chrome 主进程 user/net namespace 标识一致、浏览器版本、预期与实测标记及清理结果。
+> 5. 在离线测试之外，仅以只读 REST gh api 核验仓库访问和正常 Git 推送权限，核对 Design / design@local 身份。不显示凭证，不写远端。
 >
-> 任一项失败、缺证或不可核验立即 STOP · ENVIRONMENT，列出原因及未测项。逐项返回脱敏原始证据和结论，仅在当前会话回复，交用户转 PM 留档。全部通过也须停止等待，不自行放行业务。后续须沿用该会话及环境，发生 A239 §2 所列变化须重新预检。
+> 每一步失败或缺证均立即 STOP · ENVIRONMENT。仅在会话回复逐项脱敏原始证据、结论和未测项，交 PM 留档并转 Design 核验。全部通过也须停止等待，不自行接单。
 
-## PM 收件后
-
-请留档纯云 Design 证据并回传核验结果。Design 通过后才另行安排 Execution 仅预检。两者合格且 PR #27 起点未漂移后，Design 方可按 DEC-161=B 重新派单（预计 171）。QA 独立准入，G3 与合并均未放行。
+**停工边界**：本轮未启动续测。STOP 170 保持原文，Execution、QA、FIX-1、G3 均不启动。纯云 Design 核验通过后才可另行安排 Execution 入场预检。
