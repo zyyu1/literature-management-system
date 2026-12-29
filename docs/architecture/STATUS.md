@@ -1,5 +1,7 @@
 # D007 — Architecture and Deployment Governance (D007-A33 / D007-A38 G4 partial)
 
+**D007-A237 FOUR WINDOWS — 2026-12-29:** [A237](../governance/D007_A237_FOUR_WINDOW_PM.md): PM window added (requirements with the user, records user decisions, paste-ready messages); Design keeps design/architecture/gates/dispatch/merges; new bus files `PM_TO_DESIGN.md` / `DESIGN_TO_PM.md`, `docs/pm/BACKLOG.md` (DEC-160=A). FIX-1 Design re-check still pending.
+
 **D007-A236 WORKERS CLOUD-ONLY — 2026-12-24:** [A236](../governance/D007_A236_WORKERS_CLOUD_ONLY.md): local Linux out of memory; Execution and QA reopened as cloud-environment sessions (no linked computer) (DEC-159=A); bus 168 stays open for the new Execution.
 
 **D007-A235 FIX-1 APPROVED — 2026-12-24:** [A235](D007_A235_FIX1_APPROVED.md): deferred fix pack (7 items) approved (DEC-158=A), dispatched (bus 168).
