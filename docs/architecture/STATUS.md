@@ -1,5 +1,7 @@
 # D007 — Architecture and Deployment Governance (D007-A33 / D007-A38 G4 partial)
 
+**GOV-CLOUD HOLD — 2026-12-29:** FIX-1 dispatch 169 paused by STOP 170 per PM @2. [A239 proposal](../governance/D007_A239_CLOUD_HOST_COMPATIBILITY.md) awaits DEC-162. No new host admitted. DEC-161=B stands.
+
 **D007-A238 FIX-1 G2 RETURNED — 2026-12-29:** [DEC-161=B](D007_A238_FIX1_G2_RETURN.md). Execution to fix item 5 on Draft PR #27, add paired create/edit tests and rerun full G2 (dispatch 169). G3 and merge on hold.
 
 **D007-A237 FOUR WINDOWS — 2026-12-29:** [A237](../governance/D007_A237_FOUR_WINDOW_PM.md): PM window added (requirements with the user, records user decisions, paste-ready messages); Design keeps design/architecture/gates/dispatch/merges; new bus files `PM_TO_DESIGN.md` / `DESIGN_TO_PM.md`, `docs/pm/BACKLOG.md` (DEC-160=A). FIX-1 Design re-check still pending.
