@@ -4,7 +4,7 @@ Updated: 2026-12-29 (DEC-162=A recorded for A239 GOV-CLOUD host compatibility; F
 
 | ID | Requirement (user's words where available) | Priority | Status |
 |---|---|---|---|
-| GOV-CLOUD | A236/A210 最小兼容治理修订：零放宽隔离前提下评估允许等效 Codex Cloud（Design/Execution）及独立 Dot GPT-6.2 Sol High（常规 QA，须通过全部环境门禁） | P0 | DEC-162=A recorded (`PM_TO_DESIGN.md@3`); awaiting Design A239 effective record & cloud admission preflight |
+| GOV-CLOUD | A236/A210 最小兼容治理修订：零放宽隔离前提下评估允许等效 Codex Cloud（Design/Execution）及独立 Dot GPT-6.2 Sol High（常规 QA，须通过全部环境门禁） | P0 | A239 effective (`cb97c90`); 1st Codex Cloud Design preflight `STOP · ENVIRONMENT` at §2.1 archived (`PM_TO_DESIGN.md@4`); awaiting Design Path B verification spec (zero threshold lowering) |
 | FIX-1 | Deferred fix pack (7 small items) | — | Paused (`STOP 170`; `DEC-161=B` stands): forbidden to start until Design + Execution cloud admission verified and new dispatch (expected 171) issued |
 | P3b | Local drafts while writing notes（写笔记时的本地草稿保护） | P1 | Prioritized (to clarify next) |
 | P4 | Batch operations and deletion（批量操作与删除） | P2 | Prioritized |
