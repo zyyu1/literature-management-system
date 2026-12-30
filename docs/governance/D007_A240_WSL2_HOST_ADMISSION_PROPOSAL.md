@@ -42,9 +42,11 @@
 | L4：真实合成浏览器探针 | 在同一 `tools/offline/run-offline.sh` 内启动合成 loopback HTTP server 与预装 `/usr/bin/google-chrome`，A210 参数原样（headless=new/no-sandbox/disable-gpu/disable-dev-shm-usage/private user-data-dir/remote-debugging-port），只用 Node 内置 WebSocket 经 CDP 打开合成页并读回固定标记。记录前后 user/net namespace 标识一致、Chrome 版本、预期/实际标记、正常完整清理和 cgroup 证据。浏览器 --no-sandbox 仅在经验证的非特权外层隔离内允许；不接用户浏览器，不读用户 profile。 |
 | L5：只读交付与同一实例 | 离线区外通过既有受限只读 REST `gh api` 验证仓库及正常授权写权限（不试推、不读候选头）；Design/Execution/QA 各自采用 A239 角色身份；记录当前实例/镜像、根、配置、会话及权限连续性。提交脱敏证据给 PM，Design 核验并登记，不能父窗口代测代签。全部通过仍保持 STOP170 等待 Design 正式决定。 |
 
-若 L1—L5 合格且 Design、Execution 双方同一有效环境，依 A239 §3，由 Design 首次核查任务起点是否漂移（非此预检），然后发布高于 170 的新派单；DEC-161=B、FIX-1 的原范围/完整 G2 与 A205 继续，任何新候选 SHA 漂移、资源风险或环境变更导致 STOP。G3 需独立 QA 准入、另有派单；不恢复 169、不自行 merge/Ready/改 gate，不触真实数据。对于因资源失效而停工，保存证据、由 Design 重新裁决，不能以失败预检替代业务结果，不能自主重试。原记录 `STOP 170` 保持。
+若 Design、Execution 各自在**彼此完全独立**的新角色会话中通过 L1—L5，并各自保持该角色自身预检与工作为同一有效实例（不能共享工作区、卷、身份、角色凭证、进程或历史），依 A239 §3，由 Design 首次核查任务起点是否漂移（非此预检），然后发布高于 170 的新派单；DEC-161=B、FIX-1 的原范围/完整 G2 与 A205 继续，任何新候选 SHA 漂移、资源风险或环境变更导致 STOP。G3 需独立 QA 准入、另有派单；不恢复 169、不自行 merge/Ready/改 gate，不触真实数据。对于因资源失效而停工，保存证据、由 Design 重新裁决，不能以失败预检替代业务结果，不能自主重试。原记录 `STOP 170` 保持。
 
-## 5. 给 PM 的决定请求（尚无正式编号，由 Design 分配）
+## 5. 给 PM 的决定请求（候选方向 A 已有用户意向批准；尚无正式生效编号，由 Design 分配）
+
+2026-12-30 03:30:15 CET 用户通过 PM 的限定选项接受了 A 的**纸面候选方向**（[PM 留档](https://github.com/zyyu1/literature-management-system/pull/28#issuecomment-8207441768)）。独立评审仅允许编制具体方案。本记录仍为 Draft PR，不是生效 A-file，尚无实际布置/下载/安装/提权/运行、角色准入或派单批准。下列原选项保留历史及决定边界。
 
 推荐在本地替代路径可验证且用户接受受信主机差异的条件下选择 A，否则 B。A 只是批准候选宿主规则的拟议范围，**不等于批准创建/安装/提权/运行候选，更不解除 STOP170**。
 
@@ -52,3 +54,62 @@
 - **B. 保持纯云准入（不接受本地信任差异）**：保留 A239/STOP170，待 Claude 恢复或另一个能提供全套 A239 证据的合规云。没有合规具体候选时不重复开窗预检。
 
 PM 记录应引用完整候选提案 SHA、决定编号、用户原话、时间、允许范围；用户一般性意愿/按钮“继续”不能视为完整决策。若 A，先有正式设计审定和生效记录，再就实际布置/受信权限与费用（如有）另行批准。**当前实际状态：普通 WSL 明确被 A239 排除且 Node/Chrome 缺失，不准入；新候选未建立，正式 L1–L5 NOT RUN，所有业务 HOLD；没有实际新环境、运行或改动。**
+
+
+## 6. 具体部署候选 R2（纸面；C0 HOLD，不授权实际布置）
+
+### C0. 先证实角色工具控制面，再考虑安装（必须最先，当前未闭合）
+
+**可行性裁决：现有普通 Windows Native Codex / Dot 关联桌面电脑的任意 PowerShell 或宿主文件访问能力，未证明能强制收缩到某个专用 WSL2 角色容器；故当前不具备执行路线。** 启动命令改成 `wsl -d …`、工作目录改到 WSL、仅包装 shell/bash、Codex 自称 Linux Sandbox 或限制一个 subcommand 都不能改变角色会话的全部工具能力。若 agent 仍能选其他 executor、桌面工具、本机 shell、浏览器、宿主文件或 MCP 设备桥，C0 立即 STOP；不尝试靠提示词、用户临时授权、切换命令壳绕过。此次只读参考 [OpenAI Sandbox 官方文档](https://developers.openai.com/pt-BR/docs/sandboxing)：Linux/WSL2 与 native Windows 是不同命令隔离方式，未显示当前已附着桌面可以证明这一专用 WSL 映射/全部工具路由。
+
+待控制面提供以下 **受支持接口或官方可审计配置**，再由 Design 核验、不留真实凭证：
+1. 每角色有专用 agent session ID、独立 workspace/environment ID、实际执行器 PID/实例 nonce/启动时间，绑定当前 WSL distro+rootfs 摘要及独立容器。证明该会话的完整 tool inventory 中仅有这一受限 Linux executor 和 §6.4 外部限定 Git 通道，其他 Windows/WSL/浏览器、文件桥、共享 workspace、设备/凭证 MCP（以及能间接取得这些权限的管理工具）不可调用；锁定会话不可改环境、不可请求退出外层隔离提权。
+2. 如果现有 ChatGPT/Codex 账户可在 **专用受限 WSL 实例内部**启动官方 Linux worker/executor，而外部用户界面不提供任何 fallback 工具，须给控制面的强制策略、登录和模型/档位支持、会话绑定与作用域；不能只依据 Linux Codex CLI 支持文档推断现有 Desktop session 可以使用。CLI 配置可被角色改写、能访问宿主账户登录材料或工具可跳出时，仍不合格。不能用现有用户 Chrome、Windows 凭证缓存或 CodeX HOME 来迁移。
+3. 技术上另有官方 [OpenAI Agents API self-hosted sandbox](https://developers.openai.com/api/docs/guides/agents-api/environments/self-hosted)：受支持的 server 模式允许远端 harness 对每个独立环境的受限 executor 发送工具调用；有 session/environment 唯一 ID、连接事件、环境专用许可，应用 API key 在外部。但此 API 需要独立账户/权限/可能额外计费，且环境连接 key 本身可被环境内代码读取。它**未被用户批准**，也未证明所需模型/档位和 A210/A239 角色、权限、凭证边界全部满足；不能当成已有 ChatGPT/Codex 免费额度的接入方式。若未来确有必要单独申请，要求 executor key 只在外层控制器、不进入测试区、不能建立额外会话；业务 Git 凭证另隔离。当前不启动、不开 API key、不付费、不授权。若现有支持接口不能证明 C0，建议继续等待原合规云，不先下载尚不能使用的本地软件。
+
+### 6.1 独占配置、路径与存储（批准对象只限本段范围）
+
+| 项目 | 候选配置、管理员作用范围 |
+| --- | --- |
+| 发行版/路径 | 先仅建 Design：`LMS-A240-DESIGN-01`，候选专用新路径 `E:\\lms-wsl-a240\\design-01`；后续 Execution `LMS-A240-EXEC-01`（单独 `exec-01`）、QA `LMS-A240-QA-01`（单独 `qa-01`）必须按另行批准及独立准入后建立，不从 Design 已运行状态克隆。目录名供 PM 确认，不等于已存在；若冲突不复用、不覆盖。独立下载/签名/制镜缓存 `E:\\lms-wsl-a240\\build-01`、只读控制器证据目录 `E:\\lms-wsl-a240\\receipts-01`。首次需证实只读可用空间，预计申请专用 24 GiB（首次 20 GiB Design 发行版预算含独立 VHD/rootfs/workspace，4 GiB 构建缓存/证据），后续每角色另申请 20 GiB；这不是对当前磁盘容量的实测或预留成功。仅使用已批准新目录。若无法在不改全局配额的条件下用独立有界卷/文件系统配额控制 writable bytes，或证明充足自由空间和外控硬上限，则 HOLD。不能默认 WSL 稀疏 VHDX 虚拟大小是物理磁盘上限。 |
+| 角色 | Design: UID/GID 21001；Execution 21002；QA 21003（每个独立实例未占用才可使用，否则重审）。外部受信布置者是 root/Windows 管理操作者，非 PM/业务角色；创建受限 root supervisor 与对应 role user，空 group/sudo 权限，root-owned/control-only 管理目录，只允许角色操作专属 /workspace、/scratch、private HOME；禁止角色借 `wsl.exe -u root`、宿主 PowerShell 或套娃容器权限进入管理端。没有任何共享角色卷/凭证。 |
+| WSL 配置 | 仅新候选发行版 rootfs 的 /etc/wsl.conf 定义 [automount] enabled=false、mountFsTab=false；[interop] enabled=false、appendWindowsPath=false；[boot] systemd=true；[user] default=对应受限 role；若支持，候选 [gpu] enabled=false，并在外层 device allowlist 排除 dxg；不信任配置布尔本身，按 L1 实证。新 rootfs 初次启动前配置，fstab 不挂宿主；不改原 Ubuntu/global .wslconfig、不开 WSL 全局控制、安全工具权限或防火墙，不动其他服务。禁止任意主机目录映射，即使是只读。不复制旧 WSL rootfs、用户 HOME/app/setup、存档或任何真实资料。 |
+| 架构 | 从固定 base 构建 role runtime + manifest，按下述 L1 隔离 root、挂载/FD/IPC 和资源。管理员仅以明确候选名称做可信导入/局部只读根配置、创建用户与本候选监督单元、冻结依赖和专用身份的隔离，随后退出布置权限。封装层由受信监督者加载且不可由角色改写；软件冻结后关闭候选包管理器自动更新（只限该专用 rootfs），其安全版本若需更新则重新冻结/预检。没有 C0 证据不启动 role agent。 |
+| 回收与保全 | 停止时只对本 task 的 cgroup/角色监护执行清理，保持独立原始日志/构建 manifest/脱敏证据 & 用户批准的目录/VHD 保留；不删除或 unregister 任何 WSL distro，不全局 shutdown，不终止现有 Ubuntu/其他项目。明确确认后才能停止本候选发行版整实例（仅影响本新角色）；删除 VHD/证据/撤销已创建账户或远端凭证均按授权单独审议。 |
+
+### 6.2 镜像与依赖冻结清单（公开元数据阶段，不下载/不安装）
+
+| 组件 | 官方来源/版本与冻结方法 | 状态 |
+| --- | --- | --- |
+| Ubuntu WSL amd64 24.04 LTS noble rootfs | [官方发布目录](https://cloud-images.ubuntu.com/wsl/releases/noble/current/)，`ubuntu-noble-wsl-amd64-24.04lts.rootfs.tar.gz`（目录列 340 M；基础镜像发布时间 2024-04-25，不代表当前安装的软件是最新安全版）。[SHA256SUMS](https://cloud-images.ubuntu.com/wsl/releases/noble/current/SHA256SUMS) 公布 `2a790896740b14d637dbdc583cce1ba081ac53b9e9cdb46dc09a2f73abbd9934`；同目录 manifest 公布 `d3930f601ea875e3480c3383e4f5200572b749bf3a4340b81a95f14bb82ec7ea`。批准后由布置者用 Canonical 信任签名指纹验证 SHA256SUMS.gpg（[官方校验说明](https://documentation.ubuntu.com/security/software-integrity/image-verification/)），文件 bytes 与固定值一致才导入；不同就 STOP。基础镜像需补安全更新，冻结签名 snapshot（建议 UTC 20261230T020000Z，具体 availability/安全 pockets 另验）；不可直接运行 2024 原始用户态镜像。 | 只读网页 checksum 已见，文件未下载、签名/bytes NOT VERIFIED |
+| Node.js Linux x64 | 唯一 [v22.23.5 官方发布](https://nodejs.org/en/blog/release/v22.23.5/)，`node-v22.23.5-linux-x64.tar.xz` [官方文件](https://nodejs.org/dist/v22.23.5/node-v22.23.5-linux-x64.tar.xz)，官方公布 tar SHA256 `cdeb8670a0c81f51b4dc4ac61919f9b1ad917b304bf8221eb939570663d240f8`，验证 Node.js 官方发布签名和 tar 后仅解包到候选 rootfs /opt/lms/node-v22.23.5-linux-x64，不在用户发行版安装。实际 `/opt/lms/node-v22.23.5-linux-x64/bin/node` 二进制 sha 必须独立重算/冻结，与 L2/L3/L4 同一真实路径和哈希；固定 npm 版本与路径，只允许候选 bundled npm。tar SHA 不代替二进制 SHA。 | 公告 checksum 已见；签名/下载/二进制 SHA NOT VERIFIED |
+| Google Chrome Stable amd64 | 仅 Google [官方 signed Linux 仓库](https://www.google.com/linuxrepositories/) `https://dl.google.com/linux/chrome/deb/ stable main` 的 `google-chrome-stable` amd64；批准前由可信准备者取得已签名 InRelease / Packages 中 exact Version/Architecture/Filename/SHA256/Size，独立核实官方 signing key 指纹和签名链并登记，冻结明确版本 .deb 与全依赖，安装后记录 `/usr/bin/google-chrome --version`、symlink resolved 路径和 Chrome 主二进制 SHA。自动更新只在候选 rootfs 停用。不得使用 Windows Chrome/Chromium/Playwright替代。 | 官方来源已确定；本次公开索引工具未能读取 Google Packages / InRelease，精确版本和 SHA **NOT VERIFIED**，未满足实际安装批准前提；不接受 mutable stable/latest URL 自行拉取。 |
+| Git、gh、Python3、util-linux、bwrap、systemd、必要系统/浏览器依赖 | 仅 Ubuntu noble/noble-updates/noble-security signed archive（[Ubuntu Snapshot Service](https://snapshot.ubuntu.com/)，[archive integrity](https://documentation.ubuntu.com/security/software-integrity/archive-verification/)）。`git` /usr/bin/git，`gh` /usr/bin/gh，`python3` /usr/bin/python3（resolved interpreter），`util-linux` /usr/bin/unshare + 相关包，`bubblewrap` /usr/bin/bwrap，systemd 的 /usr/bin/systemd-run、/usr/bin/systemctl、必要 rootfs mount/monitor工具；只装 signed 依赖解析的明确版本，冻结 .deb 架构/版本/路径/签名 SHA256、最终 binary SHA256 与依赖清单，含 `dpkg-query` 和 rootfs package inventory。版本号与哈希在可信元数据阶段再确定；若 snapshot 时间不可访问、版本签名不可信或有未解决必要安全更新，STOP，不能借普通 WSL 已装版本。 | 版本清单与下载未冻结 / NOT VERIFIED；本轮无安装。 |
+
+布置者提交不含 token 的 lock：官方 URL、key 指纹、signed metadata digest、逐包 SHA256、镜像构建清单、配置、rootfs 输入摘要/最终不可变 runtime tree 摘要及二进制清单，外部控制器逐次复核；工具个别版本未定是**实际下载/安装前阻塞项**，不是安装后自动验收。只有用户另批精确清单及路径后才执行。若用户在评估期希望更换源或软件，重新定 SHA；不得在角色 preflight 期间用安装“补通过”。
+
+### 6.3 外层隔离配置与 Linux binfmt_misc 反逃逸硬门（具体设计，不实际操作）
+
+专用 rootfs 内外层由独立监督者启动，独立 user/mount/PID/IPC namespace、私有 proc、私有 tmpfs /dev/shm、只读 runtime 挂载及唯一角色工作卷；rootfs allowlist 明确仅只读必要 /usr、/bin、/lib、/etc（白名单文件，排除主机配置/凭据）、角色 workspace、scratch/private HOME 与必要设备 null/zero/random/urandom/tty（是否需要 tty 由所选 executor 决定；不映射其它设备）。传播 private，禁止 9p/DrvFs、/mnt/wsl、WSLg、WSLInterop sockets、跨 namespace pid/FD、Docker/systemd bus、设备、内核/sysfs 写接口、共享剪贴板、GPU、vsock/host tool 通道；检查 /proc/self/mountinfo 分类、/dev 挂载类型、传入 FD 白名单（除必要 stdio/受限命令通道外关闭），不靠查看真实数据目录证明隔离。角色不具有外层 user namespace root、不拥有管理 capability、不在 sudo group、NoNewPrivs、不可修改 supervisor/cgroup；允许内层 A210 unshare -rn 但不允许加入外层/宿主 namespace、挂载/设备桥恢复或向宿主发起任务，实际 L3 需证实兼容。
+
+**WSL 互操作特殊风险**：[内核 binfmt_misc F 标志官方语义](https://docs.kernel.org/admin-guide/binfmt-misc.html) 为注册时即固定解释器文件对象，即便随后更改 mount namespace/chroot 或遮盖 /init，原解释器仍可能调用。故仅 `[interop] enabled=false`、去掉 /mnt、遮罩 /init、清环境变量或隐藏 /proc/sys/fs/binfmt_misc 都不是足够证据。外部控制器必须根据真实 kernel/namespace 生命周期，证明该角色在自身隔离的 handler 表中**有效禁用/隔离 WSLInterop 与任何宿主/upstream handler，引继承 parent 表/固定 FD 的路径失效**，包括子 user namespace 和嵌套 A210 runner。不得修改全局 handler 或现有 WSL 实例。具体候选机制是受信监督者在独立新 user+mount namespace 建立专用 binfmt_misc 实例、检查实际 kernel 支持及 owner/namespace/handler 表分离，冻结注册表不可由角色重设；若该内核的实现不能在不碰全局的情况下证明这一点，STOP。本方案不假设 bind 隐藏等同隔离，不给危险全局 unregister 命令。还须确认 `WSL_INTEROP`/固定 ioctl/socket/vsock 等宿主通道无可达对象；控制器证明与独立角色同一实际实例。
+
+L1 无害负例：控制器在本候选新合成 scratch 内创建一个没有真实文件/宿主调用行为的不可执行语义 PE/magic 标记文件；在角色和其正常嵌套 user/net runner 内检查**可观察的内核 exec拒绝与实际解释器未被选中**，真实 handler 表/父表隔离证据相互印证。只在另行批准的无害预检执行，绝不运行真实 .exe/PowerShell，不使用或接触 Windows 应用、用户资料，不能用启动宿主程序当负例。不满足、意外调用解释器、无法观察、控制器不能不修改全局而封闭时立即 STOP。与 synthetic external canary（由受信控制器建、无真实数据）拒绝访问其他卷、host fd/pid、device bridge 合并验证；失败就停止，不补绕过路径、不开业务。
+
+资源门（候选固定 proposal，不是本机实测）：每角色外层 cgroup v2 由独立监督者创建，不可被 role 修改、移动或子进程逃离；`MemoryHigh=3584M`、`MemoryMax=4096M`、`MemorySwapMax=0`、`CPUQuota=200%`（最多 2 CPU 当量，不是假称单核）、`TasksMax=512`；外部开始 MemAvailable ≥6 GiB、保留 ≥2 GiB；专用磁盘预算见 §6.1，未证实硬限制即 STOP。外部监护在 role tool 启动前生效，记录 cgroup cpu.max/memory.max/high/swap.max/pids.max、memory.events/peak、cpu.stat、cgroup.events 与创建/终止时间；每轮 1s 心跳检查主机余量及角色资源/互斥。L1–L5 合计墙钟上限 900s（以独立单调时钟计），role 连接最长 5400s、超出生命周期必须重新准入；不得延长。若另获业务派单，业务题目须明确壁钟、剩余 role lifetime 和 G2 内存风险，不继承预检成功来放大资源；建议业务最多 3600s 且受 5400s 总限。监督者收到终止/超时/OOM/计量失败/主机 reserve 低于阈值即停止发新命令，向本角色 cgroup 整树 TERM，10s 无完整退场则 cgroup.kill，核实 `populated=0`、记录原始终态并保全输出，任何残留 HOLD；不终止其它进程。**跨项目互斥**：独立外部控制器与 FPO WSL 监督者约定同一受保护的主机 heavy-work lease，开始前实测唯一 lease；每角色重型任务期间 FPO/PW 及其他 LMS 角色不能持有。如果 FPO 或实际其他重型任务不受该控制器约束、不能证明互斥与可用余量，保持 STOP；不以嘴上说无并发代替证据、不杀外项目。仅小型不触业务的数据合成探针用于验收，不消耗原派单。
+
+### 6.4 角色凭证与 Git 有限通道
+
+外置受信 Git transport broker，role 自己编写/签署角色 outbox/候选提交，经**同一角色会话**的授权请求普通 push；broker 只做仓库传输/策略验证和留档，不代签、不代做测试。容器/候选项目进程无 Git token、私钥、宿主 credential helper、ssh-agent、用户 gh 登录缓存；离线测试运行时 broker socket 亦不可达，所有 egress 只有 loopback。只有独立 Git transport 阶段允许特定角色向其 broker 发送限型操作；不能执行任意命令或传任意 URL/ref。
+
+拟用专门 GitHub App installation 的短期、单仓库（`zyyu1/literature-management-system`）凭证，控制器生成/保存且 never echo，不在 role 或源码。按 [GitHub 官方 token 文档](https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/generating-an-installation-access-token-for-a-github-app)，installation token 一小时过期；角色会话/任务授权绑定短于或等于该寿命，只有独立审批/有效校验后可续，撤销与过期 fail closed。需要创建新 GitHub App/配置规则的情况必须另批，不修改现有全局 GitHub/用户账号权限。若现有官方受支持授权能提供相同强制效果可替换，但须原始签核。仅用户已选的模型/role/仓库/候选 SHA 绑定，不准用 `git user.name` 或 REST `permissions.push=true` 当部门权限证据。
+
+具体 broker policy：预检仅只读 REST repo metadata/权限/规则核验（不查询任何候选分支头，不做试推）。Design 可在生效后写其治理 outbox/A-files/STATUS/正式派单权限内的路径（合并仅用户精确 DEC，broker 本轮拒绝 merge）；Execution 只对派单指定分支路径和既定 `docs/bus/EXECUTION_TO_QA.md`、允许的 PR comment 操作；QA 只读候选 Git bytes、可写 `docs/bus/QA_TO_DESIGN.md` 和规范容许的 QA PR comment；不会写代码或裁决。main outbox 需要作为普通单文件更新且仅该角色合法 path/seq，broker 对比完整提交 parent/diff，拒绝代码、其他 bus、merge commit、force-push、ref 删除、非预期分支或仓库、改变起点、改规则；仅按 A52 第一次真实 ref 核验轮次，不能抢先查询。使用 GitHub repo-side 规则（如当前计划可用）和不可变外置 policy；**不是假设 token 的 repository 权限自动限定分支/path**。GitHub App 未建立、分支权限与标准 Git/gh 工具通道尚未确认；如 broker 不兼容 A210/A205 普通 push、不能检验每角色真实认证写权限或需要突破现行治理，STOP 报 Design。预检不产生实际写入，需在隔离区外取得可靠 policy 与 GitHub capability/installation metadata 脱敏实证，不以试推证明。
+
+### 6.5 后续批准清单与顺序（实际未执行）
+
+1. 纸面版本完成后交独立 Design/QA 审完整 L1–L5 和 C0；用户 03:30 已批准方向，非准入。先找受支持控制面只读证据及官方签名 manifest（不启动角色/安装、不接触主机或 PR27），补全 C0 和 §6.2 未冻结字段。如不能确认 C0，**HOLD 不申请实际布置**，等待 A239 合规云。若必须选择新的付费/账户/权限产品，独立报告费用和安全边界、请求用户决定，不默认付费。
+2. 如果 C0 成立、Design 写明正式生效候选例外后，PM 向用户一次明确提交**首次 Design 专用**环境名与路径、签名 rootfs/Node/Chrome/git/gh/Python/util-linux 完整版本+hash、磁盘 24 GiB 首次预算/真实可用量与有界证据、role UID/卷/独立控制面/无设备桥/私有 binfmt 表、管理员只对新发行版/专属路径的真实操作列表（下载签名包、导入、写新 rootfs wsl.conf/工具、创建独立 role UID 与监督器、配置限权隔离/Git transport、蒸馏证据）、资源/监护/互斥与停止保留边界，逐项确认。管理员操作不包括改全局 WSL、关闭安全机制、登录个人账户、进入旧发行版或删除用户数据。实际操作与候选运行分别批准；没有用户明确批准不调用任何。Execution/QA 各自后续按独立路径、同一标准另审。
+3. 仅在布置批准后按固定顺序新隔离 rootfs 管理者准备、冻结和独立审核；不启动业务。另行批准合成 L1–L5 后由角色与独立监护者在同一角色实例执行无害检查，不使用已冻结的真实业务 PR #27，不检查其 head、不改真实数据、不跑 G2/G3。一个不符即 STOP，不重试不安装补救；L1 明确新增 binfmt/完整 tool 场景/内存树清理证据，L2–L5 原件与标准未降。通过只说明本角色准入，可继续按 A239 原序核验下一角色；绝不把两角色合并为同一实例，未获得新 Design 正式业务派单不得改候选或合并。没有任何主机改动、实际执行、安装或真实凭证授权发生。
+
+**R2 结论：C0 未证实；普通 WSL 明确不合格；Node/rootfs 官网 checksum 可作为准备锁的一部分，其它工具版本/实际镜像/专用 handler 表/监护/凭证及角色工具绑定均 NOT VERIFIED。不得开始任何实际布置，STOP170 保持。**
