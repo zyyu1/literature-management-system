@@ -8,6 +8,7 @@ import {isUtf8} from 'node:buffer';
 import {checkProjectName,normalizeProjectDescription,parseIfMatch,ROUTE_FIELDS} from '../../wp-03-guarded-r1-writes/src/contract.mjs';
 import {applyImport,importInfo,previewImport,NOTE_FIELDS as IMPORT_NOTE_FIELDS} from './import.mjs';
 import {typographyProblem} from '../../ui-04-projects-home/web/note-typography.mjs';
+import {cleanInputValue} from '../../ui-04-projects-home/web/local-ui.mjs';
 
 const id=()=>randomUUID().replaceAll('-','');
 const fail=(code,status=422)=>{throw Object.assign(new Error(code),{status,code});};
@@ -64,6 +65,14 @@ export function validatePaper(input){
  if(input.url){let url;try{url=new URL(input.url);}catch{fail('INVALID_URL');}if(!['http:','https:'].includes(url.protocol))fail('INVALID_URL');}
  return {title:input.title.trim(),authors:input.authors,year:input.year,doi:input.doi,publication:input.publication,url:input.url};
 }
+// FIX-1 item 5: the UI-7 Amendment 1 item 2 clean-up (trim; strip one wrapping pair that encloses the whole value) also runs on the server for
+// title, DOI, publication, url and each author, so a caller that is not the page gets the same result. Only strings are cleaned; any other
+// type is left for validatePaper to refuse. Authors that are empty after the clean-up are dropped, as the page does.
+export function cleanPaperInput(input){
+ const text=(value)=>typeof value==='string'?cleanInputValue(value):value;
+ const authors=Array.isArray(input.authors)?input.authors.map(text).filter((name)=>name!==''):input.authors;
+ return {...input,title:text(input.title),doi:text(input.doi),publication:text(input.publication),url:text(input.url),authors};
+}
 export function localKey(){
  const chars='ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
  return 'L'+[...randomBytes(7)].map((byte)=>chars[byte%32]).join('');
@@ -114,7 +123,9 @@ export async function createLocalApi(store,{log=()=>{}}={}){
      closedIntent(body,schemas.typography);
      const problem=typographyProblem(body.settings);
      if(problem)fail(problem,400);
-     const settings=store.setTypography(body.settings);
+     // FIX-1 item 2: a failed write is this request's 500; the store stays writable.
+     let settings;
+     try{settings=store.setTypography(body.settings);}catch(error){if(error.code==='SETTINGS_WRITE_FAILED')fail('SETTINGS_WRITE_FAILED',500);throw error;}
      return send(200,{outcome:'CONFIRMED',durable:true,saved:true,runId,settings,stored:true});
     }
    }
@@ -169,7 +180,7 @@ export async function createLocalApi(store,{log=()=>{}}={}){
      closedIntent(body,schemas.paperCreate);
      if(project.archived)fail('PROJECT_ARCHIVED',409);
      if(body.action!=='CREATE_PAPER')fail('INVALID_ACTION');
-     const values=validatePaper(body);const duplicate=store.all('papers').some((p)=>(values.doi&&p.doi.toLowerCase()===values.doi.toLowerCase())||(p.title===values.title&&p.year===values.year));
+     const values=validatePaper(cleanPaperInput(body));const duplicate=store.all('papers').some((p)=>(values.doi&&p.doi.toLowerCase()===values.doi.toLowerCase())||(p.title===values.title&&p.year===values.year));
      const paper=store.commit('papers',{id:localKey(),...values,readingStatus:'To Read',zoteroKey:null},null);
      const now=new Date().toISOString();project.associations[paper.id]={important:false,addedAt:now,importantMarkedAt:null,revision:'rev_'+id()};project.updatedAt=now;
      try{store.commit('projects',project,project.revision);}catch{fail('ASSOCIATION_WRITE_FAILED',503);}
@@ -215,7 +226,7 @@ export async function createLocalApi(store,{log=()=>{}}={}){
      closedIntent(body,parts[4]==='reading-status'?schemas.reading:schemas.paperPatch);
      revision(request,paper);
      if(parts[4]==='reading-status'){if(body.scope!=='GLOBAL_PAPER'||body.action!=='SET_READING_STATUS')fail('INVALID_INTENT');if(!states.includes(body.value))fail('INVALID_STATUS');paper.readingStatus=body.value;}
-     else if(parts.length===4&&body.action==='SET_PAPER_DETAILS')Object.assign(paper,validatePaper(body));
+     else if(parts.length===4&&body.action==='SET_PAPER_DETAILS')Object.assign(paper,validatePaper(cleanPaperInput(body)));
      else fail('NO_ROUTE',404);
      const updated=store.commit('papers',paper,paper.revision);
      if(parts[4]==='reading-status')for(const project of store.all('projects')){

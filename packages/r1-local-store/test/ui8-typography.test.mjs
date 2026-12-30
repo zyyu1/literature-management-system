@@ -178,7 +178,7 @@ test('TYPO-06 T3 a read-only store refuses to save but still serves the setting'
 test('TYPO-07 T2/T4 wiring: variables drive the note CSS, strings in zh and en match, drawer and button exist, only the note container is styled',()=>{
  const css=web('styles.css');
  for(const rule of [/\.note-block \{ margin-block: calc\(var\(--note-paragraph-gap\) \/ 2\)/,/\.note-block p \{ margin-block: var\(--note-paragraph-gap\)/,/line-height: var\(--note-line-height\)/,
-  /padding: var\(--note-cell-y\) var\(--note-cell-x\)/,/\.katex-display \{ margin-block: var\(--note-math-margin\)/,/max-width: var\(--note-max-width\)/,/li \+ li[^{]*\{ margin-block-start: var\(--note-list-gap\)/,
+  /\.note-block th, \.note-block td \{[^}]*padding: var\(--note-cell-y\) var\(--note-cell-x\)/,/\.katex-display \{ margin-block: var\(--note-math-margin\)/,/max-width: var\(--note-max-width\)/,/li \+ li[^{]*\{ margin-block-start: var\(--note-list-gap\)/,
   /h3, \.note-block h4, \.note-block h5, \.note-block h6 \{ margin-block: var\(--note-heading-above\) var\(--note-heading-below\)/,/font-size: var\(--note-font-size\)/])assert.match(css,rule);
  assert.match(css,/\.typography-panel\[hidden\] \{ display: none; \}/);
  const mainRule=css.match(/\.note-main \{\n[\s\S]*?\n\}/)[0];assert.match(mainRule,/--note-font-size: 16px; --note-line-height: 1\.75; --note-paragraph-gap: \.9em;/,'CSS defaults equal the 标准 preset');

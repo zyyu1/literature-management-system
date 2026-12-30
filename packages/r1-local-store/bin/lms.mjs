@@ -12,6 +12,8 @@ try {
   if(command==='check'){
     const report=inspectData(directory);
     console.log(JSON.stringify({issues:report.issues,ignoredTemporaryCount:report.ignored.length,counts:Object.fromEntries(Object.entries(report.data).map(([key,rows])=>[key,Object.keys(rows).length]))}));
+    // FIX-1 item 3: soft notes (for example the typography file) follow the issues, one line each; they never change the exit code.
+    for(const note of report.softNotes)console.log('SOFT_NOTE '+note);
     process.exitCode=report.issues.length?1:0;
   }else if(command==='start'){
     let app;

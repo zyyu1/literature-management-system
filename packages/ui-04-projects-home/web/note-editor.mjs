@@ -44,7 +44,8 @@ const node=(tag,text)=>{const el=document.createElement(tag);if(text!==undefined
 const button=(text,action)=>{const el=node('button',text);el.type='button';el.addEventListener('click',action);return el;};
 // UI-8 D2: KaTeX is the vendored classic script (global); without it formulas fall back to their source text.
 const math=createMath(globalThis.katex,()=>s().mathError);
-const fill=(target,source)=>setRenderedHtml(target,renderNote(source,{math}));
+// FIX-1 item 1: rendered content of the read-only sections carries .note-rendered, so it takes every typography setting like a note block.
+const fill=(target,source)=>{target.classList.add('note-rendered');setRenderedHtml(target,renderNote(source,{math}));};
 const toolbar=node('div');
 toolbar.className='note-toolbar';
 toolbar.setAttribute('role','toolbar');

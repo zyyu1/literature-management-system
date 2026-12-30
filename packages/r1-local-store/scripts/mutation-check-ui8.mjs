@@ -8,6 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {assertPlatformEgressPrecondition} from '../../wp-01-synthetic-auth-api/support/platform-precondition.mjs';
+import {removeTree} from './cleanup.mjs';
 assertPlatformEgressPrecondition();
 const root=fileURLToPath(new URL('../../../',import.meta.url));
 const ui='packages/ui-04-projects-home/';
@@ -26,7 +27,7 @@ const unit=[
  ['javascript-link-allowed',preview,[["['http:', 'https:', 'mailto:']","['http:', 'https:', 'mailto:', 'javascript:']"]],'UI8-02'],
  ['html-comment-shown',preview,[["const open = text.indexOf('<!--', at);","const open = text.indexOf('<!--x', at);"]],'UI8-02'],
  ['multi-paragraph-comment-splits',blocks,[["if (open < 0 || run.indexOf('-->', open + 4) >= 0 || closeLine <= last) break;","if (true) break;"]],'UI8-10'],
- ['emphasis-scan-quadratic-again',preview,[["!failed(mark, i + run + 1)) {","true) {"]],'UI8-12'],
+ ['emphasis-scan-quadratic-again',preview,[["if (dead[j]) break;","if (false) break;"]],'UI8-12'],
  ['merge-inserts-newline',blocks,[["{ text: previous.text + current.text, after: current.after }","{ text: previous.text + '\\n' + current.text, after: current.after }"]],'UI8-05'],
  ['history-never-coalesces',blocks,[["if (!force && stamp && at - stamp < interval && index > 0)","if (false)"]],'UI8-05'],
  ['katex-error-fatal',math,[["return html.startsWith('<span class=\"katex-error\"') ? failed() : html;","return html;"]],'UI8-06'],
@@ -88,4 +89,4 @@ try{
   }
  }
  console.log('UI8_MUTATION_SUMMARY killed='+killed+'/'+total);
-}finally{fs.rmSync(scratch,{recursive:true,force:true});}
+}finally{await removeTree(scratch);}

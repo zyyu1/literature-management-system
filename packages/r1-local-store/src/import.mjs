@@ -83,7 +83,8 @@ function stripComment(text){
  let quote=null;let flow=false;
  for(let i=0;i<text.length;i++){
   const c=text[i];
-  if(quote){if(c==='\\'&&quote==='"'){i++;continue;}if(c===quote)quote=null;continue;}
+  // FIX-1 item 6: inside a single-quoted string a doubled quote is the YAML escape for one quote and does not close the string.
+  if(quote){if(c==='\\'&&quote==='"'){i++;continue;}if(c===quote){if(quote==="'"&&text[i+1]==="'"){i++;continue;}quote=null;}continue;}
   let p=i-1;while(p>=0&&/\s/.test(text[p]))p--;
   const before=p<0?'':text[p];
   const tokenStart=p<0||before==='['||(before===','&&flow)||(before===':'&&p<i-1);
@@ -114,7 +115,7 @@ function splitItems(inner,line){
  const items=[];let quote=null;let start=0;
  for(let i=0;i<inner.length;i++){
   const c=inner[i];
-  if(quote){if(c==='\\'&&quote==='"'){i++;continue;}if(c===quote)quote=null;continue;}
+  if(quote){if(c==='\\'&&quote==='"'){i++;continue;}if(c===quote){if(quote==="'"&&inner[i+1]==="'"){i++;continue;}quote=null;}continue;}
   if((c==='"'||c==="'")&&!inner.slice(start,i).trim())quote=c;
   else if(c===','){items.push(inner.slice(start,i));start=i+1;}else if(c==='['||c===']')throw new LineError(line);
  }

@@ -12,12 +12,19 @@ export function stableJson(value) {
     Object.fromEntries(Object.keys(item).sort().map((key)=>[key,sort(item[key])])):item;
   return JSON.stringify(sort(value),null,2)+'\n';
 }
-export function atomicWrite(file,value,step=()=>{}) {
+// FIX-1 item 2: with {cleanup:true} a failure before the rename removes the temp file, so a failed write leaves nothing behind.
+export function atomicWrite(file,value,step=()=>{},{cleanup=false}={}) {
   const temp=path.join(path.dirname(file),'.'+path.basename(file)+'.'+randomUUID()+'.tmp');
   const fd=fs.openSync(temp,'wx',0o600);
-  try { fs.writeFileSync(fd,stableJson(value));step('write');fs.fsyncSync(fd);step('fsync'); }
-  finally { fs.closeSync(fd); }
-  fs.renameSync(temp,file);step('rename');
+  try {
+    try { fs.writeFileSync(fd,stableJson(value));step('write');fs.fsyncSync(fd);step('fsync'); }
+    finally { fs.closeSync(fd); }
+    fs.renameSync(temp,file);
+  } catch(error) {
+    if(cleanup){try{fs.unlinkSync(temp);}catch{/* already gone */}}
+    throw error;
+  }
+  step('rename');
   let directory;
   try { directory=fs.openSync(path.dirname(file),'r');fs.fsyncSync(directory); }
   catch(error) { if(!['EINVAL','ENOTSUP','EISDIR','EPERM'].includes(error.code))throw error; }
@@ -196,10 +203,12 @@ export function openStore(input,{takeover=()=>false,step=()=>{},log=()=>{}}={}) 
     function setTypography(settings){
       if(readOnly)throw new StoreError('READ_ONLY');
       if(typographyProblem(settings)!==null)throw new StoreError('INVALID_SETTINGS');
+      // FIX-1 item 2: a cosmetic setting must not take the notes store down. A failure affects this request only: the store stays
+      // writable, nothing else changes, and the temp file is removed (the old file, if any, is untouched until the rename).
       try{
         fs.mkdirSync(path.join(directory,'settings'),{recursive:true});
-        atomicWrite(path.join(directory,TYPOGRAPHY_FILE),{schemaVersion:1,settings:structuredClone(settings)},step);
-      }catch(error){readOnly=true;report.issues.push('WRITE_FAILED');throw error;}
+        atomicWrite(path.join(directory,TYPOGRAPHY_FILE),{schemaVersion:1,settings:structuredClone(settings)},step,{cleanup:true});
+      }catch{throw new StoreError('SETTINGS_WRITE_FAILED');}
       report.settings.typography=structuredClone(settings);
       report.softNotes=report.softNotes.filter((note)=>note!=='INVALID_TYPOGRAPHY_SETTINGS');
       return structuredClone(settings);
