@@ -1,5 +1,7 @@
 # D007-A237 — Four-window setup: a PM (product manager) window is added
 
+> **2027-01-01 修订：** QA 的承接方式和 Dot Astra High 的范围见 [A241 §4](D007_A241_CLAUDE_CLOUD_RESUME_AND_ROLES.md)。总线文件、写权限和流程不变。
+
 **Design ruling — 2026-12-29 Europe/Berlin, at the user's request (DEC-160=A).**
 
 ## Windows and roles

@@ -1,5 +1,7 @@
 # D007-A239 · 等效云宿主准入修订（GOV-CLOUD）
 
+> **2027-01-01 修订：** §1 的 QA 档位改为 Sol Extra High，且每份派单用全新会话。§2.1 在 Claude 云的可接受证据见 [A241](D007_A241_CLAUDE_CLOUD_RESUME_AND_ROLES.md)。§2.2 的 Node 取得方式见 [A242](D007_A242_PINNED_NODE_22_23_5.md)。其余原文不变，没有会话因此获得准入。
+
 **DEC-162=A · 本记录发布至 main 时生效。** 用户于 2026-12-29 18:07:41 CET 批准 [ee3aa7a 草案](https://github.com/zyyu1/literature-management-system/blob/ee3aa7a/docs/governance/D007_A239_CLOUD_HOST_COMPATIBILITY.md)，[PM @3](https://github.com/zyyu1/literature-management-system/blob/a153d6e/docs/bus/PM_TO_DESIGN.md) 按分钟记录为 18:08 CET。 [PM 需求单 @2](https://github.com/zyyu1/literature-management-system/blob/64e07bc/docs/bus/PM_TO_DESIGN.md) 已确认评估范围。本次仅批准候选宿主范围。STOP 170 保持原文，其中草案状态反映发布当时；生效状态以本记录为准。未授予任何会话准入资格。
 
 ## 1. 生效范围

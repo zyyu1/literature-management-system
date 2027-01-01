@@ -1,5 +1,7 @@
 # D007-A210 — Execution and QA move from Codex (DESKTOP-M70S9LP) to Claude cloud sessions
 
+> **2027-01-01 修订：** 「nothing may be installed」仅新增一项例外，见 [A242](D007_A242_PINNED_NODE_22_23_5.md)（固定 Node v22.23.5）。QA 改由全新 Dot Sol Extra High 承接，见 [A241 §4](D007_A241_CLAUDE_CLOUD_RESUME_AND_ROLES.md)。其余原文不变。
+
 **Design ruling — 2026-12-09 Europe/Berlin, at the user's request (DEC-142=A).**
 
 ## What changes

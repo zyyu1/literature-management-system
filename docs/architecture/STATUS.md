@@ -1,5 +1,7 @@
 # D007 — Architecture and Deployment Governance (D007-A33 / D007-A38 G4 partial)
 
+**D007-A241 / A242 CLAUDE CLOUD PATH RESUMED — 2027-01-01:** [A241](../governance/D007_A241_CLAUDE_CLOUD_RESUME_AND_ROLES.md) registers the resumed Claude cloud path (PM @5, @6), puts PR #28 on HOLD, sets the A239 §2.1 evidence for Claude cloud and the new role routing (QA = a fresh Dot Sol Extra High per dispatch). [A242](../governance/D007_A242_PINNED_NODE_22_23_5.md) is the narrow pinned-Node v22.23.5 rule. DEC-163/164/165 numbered; **DEC-166 (no image digest) pending with the user**. No session admitted, nothing installed or run. STOP 170 remains in force.
+
 **GOV-CLOUD · Design admission STOP — 2026-12-29 17:31:39 UTC.** [PM evidence @4](https://github.com/zyyu1/literature-management-system/blob/21bae055b2d44fcf771cfaff51acb4a65f19ba51/docs/bus/PM_TO_DESIGN.md). Codex Cloud environment `24c2a1d9…0e9c`, hostname SHA-256 prefix `6dd3f275987b`. A239 §2.1 lacked session binding, image and isolation evidence. Items 2–5 untested. Path B permits supplemental platform evidence with same-instance checks. No admission or waiver. STOP 170 remains in force.
 
 **A239 EFFECTIVE — 2026-12-29:** [DEC-162=A](../governance/D007_A239_CLOUD_HOST_COMPATIBILITY.md) approves eligible cloud hosts only. No session admitted. Cloud Design preflight only. STOP 170 remains in force for FIX-1. Execution and QA remain idle.
