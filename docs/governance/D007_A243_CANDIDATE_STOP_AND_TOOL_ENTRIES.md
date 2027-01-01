@@ -1,5 +1,7 @@
 # D007-A243 · Design 候选结案与工具入口裁定
 
+> **2027-01-01 补充：** DEC-167 结案为「未选择，由用户的 GCP 新方向取代」（PM @9）。甲＋、甲、乙、丙均未批准，第 3 节 R1 和 R2 不生效，seq 8 的候选指令停用。第 1、2 节裁定仍有效。GCP 纸面方案见 [A244](D007_A244_GCP_VM_PAPER_PROPOSAL.md)。
+
 **Design 裁定，2027-01-01（Europe/Berlin）。** 依据 [PM @8](https://github.com/zyyu1/literature-management-system/blob/76217c21bbaaf7db2ffb1867a6f816377053e81f/docs/bus/PM_TO_DESIGN.md)、[A239 §2](D007_A239_CLOUD_HOST_COMPATIBILITY.md)、[A241 §2](D007_A241_CLAUDE_CLOUD_RESUME_AND_ROLES.md)。
 
 **没有会话获得准入资格，`STOP 170` 不变。** 第 1、2、4 节自发布至 main 起生效。第 3 节是待用户决定的放宽，未决定前无效。
