@@ -1,5 +1,7 @@
 # D007-A241 · Claude 云路径恢复、入场证据与角色路由
 
+> **2027-01-01 补充：** 第 3 节已随 DEC-166=A 生效。首个候选停在工具清单一步，未准入。§2「无设备桥」和「仅仓库和合成数据」两行的适用说明见 [A243](D007_A243_CANDIDATE_STOP_AND_TOOL_ENTRIES.md)。原文要求不变。
+
 **Design 裁定，2027-01-01（Europe/Berlin）。** 依据 [PM @6](https://github.com/zyyu1/literature-management-system/blob/ff3b608da55ad0aa1fcf528323b9ffb313cf8c4c/docs/bus/PM_TO_DESIGN.md)，一并登记 [PM @5](https://github.com/zyyu1/literature-management-system/blob/19717ab0dfc92ae98d373f7a08e478cbf6d10da9/docs/bus/PM_TO_DESIGN.md)。
 
 **本记录不给任何会话准入资格。** `STOP 170` 保持原文。第 1、2、4 节自发布至 main 起生效。第 3 节须等 DEC-166=A。Node 规则单独见 [A242](D007_A242_PINNED_NODE_22_23_5.md)。
